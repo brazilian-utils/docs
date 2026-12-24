@@ -77,6 +77,12 @@ export const currency: FormalDomain = {
       call: (v: number | string) => (typeof v === "number" ? brlLike(v, { signDisplay: "auto" }) : v)
     },
     { name: "cuts instead of rounding", fn: "currency.format", model: "text_trace", call: (v: number | string) => (typeof v === "number" ? brlLike(v, { roundingMode: "trunc" }) : v) },
+    ...(["text_trace_whole", "text_trace_thousandths"] as const).map((model) => ({
+      name: `always shows 2 decimals (${model})`,
+      fn: "currency.format",
+      model,
+      call: (v: number) => brlLike(v, {})
+    })),
     { name: "forgets the thousands dot", fn: "currency.format", model: "text_trace", call: (v: number | string) => (typeof v === "number" ? brlLike(v, { useGrouping: false }) : v) }
   ]
 };
