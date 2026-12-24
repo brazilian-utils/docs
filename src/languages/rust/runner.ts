@@ -175,21 +175,27 @@ function emitImpls(symbols: NativeSymbol[], crate: string, names: Record<string,
   return [...out.values()];
 }
 
+/** Calls made by one function of the program. */
+const GROUP = 200;
+
 function program(items: Prepared[], impls: string[]): { code: string; lines: Map<number, string> } {
   const head = [...fs.readFileSync(EMIT_FILE, "utf8").split("\n"), ...impls];
   const lines = new Map<number, string>();
-  const body: string[] = ["fn main() {", "    let mut out = String::from(\"[\");"];
+  const body: string[] = [];
   items.forEach((it, i) => {
+    // In groups: the time the compiler takes on one function grows much faster than its length.
+    if (i % GROUP === 0) body.push(...(i > 0 ? ["}"] : []), `fn group${i / GROUP}(out: &mut String) {`);
     const wrapped = it.isResult ? it.expr : `Ok::<_, ()>(${it.expr})`;
     const stmt = [
       i > 0 ? '    out.push(\',\');' : "",
-      `    guard(${JSON.stringify(it.id)}, &mut out, || ${wrapped});`
+      `    guard(${JSON.stringify(it.id)}, out, || ${wrapped});`
     ].filter(Boolean);
     const start = head.length + body.length + 1;
     stmt.forEach((_, k) => lines.set(start + k, it.id));
     body.push(...stmt);
   });
-  body.push("    out.push(']');", '    print!("\\u{0}JSON\\u{0}{}", out);', "}");
+  const groups = Array.from({ length: Math.ceil(items.length / GROUP) }, (_, g) => `    group${g}(&mut out);`);
+  body.push("}", "fn main() {", '    let mut out = String::from("[");', ...groups, "    out.push(']');", '    print!("\\u{0}JSON\\u{0}{}", out);', "}");
   return { code: [...head, ...body].join("\n") + "\n", lines };
 }
 
@@ -210,7 +216,7 @@ export async function runRust(ctx: AdapterContext, calls: RunnerCall[]): Promise
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });
   fs.writeFileSync(
     path.join(dir, "Cargo.toml"),
-    `[package]\nname = "apivalidator_runner"\nversion = "0.0.0"\nedition = "2021"\n\n[dependencies]\n${JSON.stringify(pkg)} = { path = ${JSON.stringify(ctx.root)} }\n${chrono ? `chrono = { version = ${JSON.stringify(chrono)}, default-features = false }\n` : ""}\n[workspace]\n`
+    `[package]\nname = "apivalidator_runner"\nversion = "0.0.0"\nedition = "2021"\n\n[dependencies]\n${JSON.stringify(pkg)} = { path = ${JSON.stringify(ctx.root)} }\n${chrono ? `chrono = { version = ${JSON.stringify(chrono)}, default-features = false }\n` : ""}\n[profile.dev]\ndebug = 0\nincremental = false\n\n[workspace]\n`
   );
   const impls = emitImpls(calls.map((c) => c.symbol), lib, names);
   if (chrono) impls.push("impl Emit for chrono::NaiveDate { fn emit(&self, out: &mut String) { esc(&self.to_string(), out) } }");

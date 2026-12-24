@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -44,6 +44,22 @@ export function run(
   });
   if (r.error) return { status: -1, stdout: r.stdout ?? "", stderr: String(r.error) };
   return { status: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+}
+
+/** `run`, without waiting: to have several commands at work at once. */
+export function runAsync(cmd: string, args: string[], opts: { input?: string } = {}): Promise<RunResult> {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args);
+    const out: Buffer[] = [];
+    const err: Buffer[] = [];
+    child.stdout.on("data", (b: Buffer) => out.push(b));
+    child.stderr.on("data", (b: Buffer) => err.push(b));
+    child.on("error", (e) => resolve({ status: -1, stdout: "", stderr: String(e) }));
+    child.on("close", (status) => resolve({ status: status ?? -1, stdout: Buffer.concat(out).toString(), stderr: Buffer.concat(err).toString() }));
+    // A command may answer before it reads everything.
+    child.stdin.on("error", () => {});
+    child.stdin.end(opts.input ?? "");
+  });
 }
 
 /** Run and throw with stderr on failure. */

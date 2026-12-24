@@ -245,11 +245,11 @@ export async function runGo(ctx: AdapterContext, calls: RunnerCall[]): Promise<R
   fs.writeFileSync(path.join(dir, "go.work"), `go ${version}\n\nuse (\n\t.\n\t${JSON.stringify(ctx.root)}\n)\n`);
   const env = { ...process.env, GOWORK: path.join(dir, "go.work"), GOTOOLCHAIN: "local", GOFLAGS: "" };
 
-  // Build, dropping calls that do not compile, until it builds (bounded).
+  // Build, dropping calls that do not compile, until it builds (bounded). `-e`: every error, not the first ten.
   for (let attempt = 0; attempt < 8 && pending.length > 0; attempt++) {
     const { code, lines } = program(pending);
     fs.writeFileSync(path.join(dir, "main.go"), code);
-    const build = run("go", ["build", "-o", "runner", "."], { cwd: dir, env });
+    const build = run("go", ["build", "-gcflags=-e", "-o", "runner", "."], { cwd: dir, env });
     if (build.status === 0) {
       const exec = run(path.join(dir, "runner"), [], { cwd: ctx.root, timeoutMs: 5 * 60 * 1000 });
       if (!exec.stdout.includes("\u0000JSON\u0000")) {
