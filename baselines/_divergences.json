@@ -7,23 +7,29 @@
     "dotnet,go,javascript,ruby | rust"
   ],
   "bank.getByCode": [
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,ruby | javascript"
+    "dotnet,go | javascript,ruby,rust",
+    "dotnet,go,ruby,rust | javascript"
   ],
   "bank.getByIspb": [
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,ruby | javascript"
+    "dotnet,go | javascript,ruby,rust",
+    "dotnet,go,ruby,rust | javascript"
   ],
   "bank.list": [
-    "dotnet,go,ruby | javascript"
+    "dotnet,go,ruby,rust | javascript"
   ],
   "bankAccount.isValid": [
-    "javascript | ruby"
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript | go,ruby,rust",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,rust | go,javascript,ruby"
   ],
   "boleto.format": [
     "dotnet,go | javascript,ruby,rust",
     "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript | ruby",
     "dotnet,ruby | javascript",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "boleto.getInfo": [
@@ -37,11 +43,12 @@
     "dotnet,javascript | go,ruby,rust"
   ],
   "boleto.parse": [
-    "dotnet,ruby | javascript",
-    "javascript | ruby"
+    "dotnet,javascript | ruby",
+    "dotnet,ruby | javascript"
   ],
   "caepf.format": [
     "dotnet | go,javascript,ruby,rust",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "caepf.isValid": [
@@ -52,7 +59,8 @@
     "javascript | ruby"
   ],
   "cbo.get": [
-    "dotnet,go,ruby | javascript"
+    "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,ruby,rust | javascript"
   ],
   "cbo.isValid": [
     "dotnet,go,javascript,ruby | rust",
@@ -60,10 +68,11 @@
   ],
   "cbo.parse": [
     "dotnet,go,ruby | javascript",
-    "go,ruby | javascript"
+    "dotnet,javascript | go,ruby"
   ],
   "cei.format": [
     "dotnet | go,javascript,ruby,rust",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "cei.isValid": [
@@ -90,25 +99,26 @@
   ],
   "certidao.format": [
     "dotnet | go,javascript,ruby,rust",
+    "dotnet,javascript | ruby",
     "dotnet,ruby | javascript",
-    "javascript | ruby"
+    "go,javascript | ruby"
   ],
   "certidao.getInfo": [
-    "dotnet | go,javascript,ruby",
-    "dotnet,go | javascript | ruby",
-    "dotnet,go,javascript | ruby",
-    "dotnet,go,ruby | javascript"
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript | ruby"
   ],
   "certidao.isValid": [
     "go,ruby,rust | javascript"
   ],
   "certidao.parse": [
-    "dotnet,ruby | javascript",
-    "javascript | ruby"
+    "dotnet,javascript | ruby",
+    "dotnet,ruby | javascript"
   ],
   "cfop.get": [
-    "dotnet,go,ruby | javascript",
-    "dotnet,javascript,ruby | go"
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript,ruby | go,rust"
   ],
   "cfop.isValid": [
     "dotnet,go,ruby,rust | javascript",
@@ -116,18 +126,20 @@
   ],
   "cfop.parse": [
     "dotnet,go,ruby | javascript",
-    "go,ruby | javascript"
+    "dotnet,javascript | go,ruby"
   ],
   "cnae.format": [
     "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript | ruby",
     "dotnet,go,ruby | javascript",
+    "dotnet,javascript | go,ruby",
     "go,javascript | ruby",
-    "go,ruby | javascript",
-    "javascript | ruby"
+    "go,ruby | javascript"
   ],
   "cnae.get": [
-    "dotnet,go,ruby | javascript",
-    "dotnet,javascript | go,ruby"
+    "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript,rust | go,ruby"
   ],
   "cnae.isValid": [
     "dotnet,go,javascript,ruby | rust",
@@ -136,11 +148,13 @@
   ],
   "cnae.parse": [
     "dotnet,go,ruby | javascript",
-    "go,ruby | javascript"
+    "dotnet,javascript | go,ruby"
   ],
   "cnh.format": [
     "dotnet,go,javascript,rust | ruby",
+    "dotnet,javascript | ruby",
     "dotnet,ruby | javascript",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "cnh.isValid": [
@@ -148,11 +162,12 @@
     "dotnet,go,javascript,ruby,rust | erlang,python"
   ],
   "cnh.parse": [
-    "dotnet,ruby | javascript",
-    "javascript | ruby"
+    "dotnet,javascript | ruby",
+    "dotnet,ruby | javascript"
   ],
   "cno.format": [
     "dotnet | go,javascript,ruby,rust",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "cno.isValid": [
@@ -171,19 +186,21 @@
     "erlang | go,javascript | python,ruby"
   ],
   "cnpj.isValid": [
-    "dotnet | erlang,go,javascript,python,ruby",
-    "dotnet,erlang,go,javascript,ruby | python",
-    "dotnet,erlang,javascript,python,ruby | go",
-    "dotnet,erlang,python | go,javascript,ruby",
-    "dotnet,go | erlang,javascript,python,ruby",
-    "dotnet,go,javascript | erlang,python,ruby",
-    "javascript | rust"
+    "dotnet | erlang,go,javascript,python,ruby,rust",
+    "dotnet,erlang,go,javascript,ruby,rust | python",
+    "dotnet,erlang,javascript,python,ruby,rust | go",
+    "dotnet,erlang,python | go,javascript,ruby,rust",
+    "dotnet,go | erlang,javascript,python,ruby,rust",
+    "dotnet,go,javascript | erlang,python,ruby,rust",
+    "go,javascript | ruby,rust",
+    "go,ruby,rust | javascript"
   ],
   "cnpj.parse": [
     "go,javascript | ruby"
   ],
   "cns.format": [
     "dotnet | go,javascript,ruby,rust",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "cns.isValid": [
@@ -208,20 +225,23 @@
     "javascript | ruby"
   ],
   "creditCard.isValid": [
+    "dotnet | javascript,ruby",
     "dotnet,go,ruby,rust | javascript",
-    "javascript | ruby"
+    "dotnet,ruby | javascript"
   ],
   "csosn.isValid": [
     "dotnet,javascript,ruby | go,rust"
   ],
   "cst.isValid": [
-    "dotnet | javascript,ruby",
+    "dotnet,go | javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby | javascript",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby",
     "dotnet,javascript | ruby",
+    "dotnet,javascript,ruby | go,rust",
+    "dotnet,javascript,ruby,rust | go",
     "dotnet,javascript,rust | ruby",
-    "dotnet,ruby | javascript",
-    "go | javascript,ruby",
-    "go,javascript | ruby",
-    "go,ruby | javascript",
     "javascript | ruby"
   ],
   "currency.convertToWords": [
@@ -246,23 +266,45 @@
     "dotnet,go,javascript,ruby | python",
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,javascript,ruby | go | python",
-    "go,javascript,ruby,rust | python",
-    "javascript | ruby"
+    "go,ruby | javascript"
   ],
   "currency.parse": [
     "dotnet | go | javascript,ruby,rust",
     "dotnet | go,javascript,ruby,rust",
     "dotnet | go,ruby | javascript,rust",
-    "dotnet,go,javascript,ruby | rust"
+    "dotnet,go,javascript,ruby | rust",
+    "go | javascript,ruby"
   ],
   "date.convertToWords": [
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,go,javascript,rust | python | ruby",
     "dotnet,javascript,rust | go,ruby | python",
-    "dotnet,ruby | go,javascript,rust | python"
+    "dotnet,ruby | go,javascript,rust | python",
+    "javascript,ruby | python"
+  ],
+  "date.differenceInBusinessDays": [
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,ruby,rust | javascript",
+    "javascript | ruby"
   ],
   "date.getHolidays": [
-    "dotnet | go | javascript"
+    "dotnet | go | javascript | rust"
+  ],
+  "date.isBusinessDay": [
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,ruby,rust | javascript",
+    "javascript | ruby"
+  ],
+  "date.isHoliday": [
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript | ruby,rust",
+    "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,ruby | javascript | rust",
+    "dotnet,go,ruby,rust | javascript",
+    "go,javascript,ruby | rust",
+    "javascript | ruby"
   ],
   "email.isValid": [
     "dotnet | go,javascript,python,ruby,rust",
@@ -272,10 +314,10 @@
     "dotnet,javascript,ruby,rust | go,python"
   ],
   "iban.getInfo": [
-    "dotnet | go,javascript,ruby",
-    "dotnet,go | javascript,ruby",
-    "dotnet,javascript | go,ruby",
-    "dotnet,javascript,ruby | go"
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,rust | go,javascript,ruby"
   ],
   "iban.isValid": [
     "dotnet,go,rust | javascript,ruby",
@@ -287,17 +329,18 @@
     "javascript | ruby"
   ],
   "ie.isValid": [
-    "dotnet,rust | javascript"
+    "dotnet,go,rust | javascript"
   ],
   "legalNature.format": [
     "dotnet | go,javascript,ruby,rust",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "legalNature.get": [
-    "dotnet | go,javascript,ruby",
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,javascript | ruby",
-    "dotnet,go,ruby | javascript",
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby",
     "javascript | ruby"
   ],
   "legalNature.getDescription": [
@@ -318,13 +361,13 @@
     "javascript,ruby | python"
   ],
   "legalNature.list": [
-    "dotnet | javascript | ruby",
-    "go,javascript,ruby | python"
+    "dotnet,go,javascript,ruby,rust | python",
+    "dotnet,go,ruby,rust | javascript"
   ],
   "legalNature.listByCategory": [
-    "dotnet | javascript | ruby",
-    "dotnet,ruby | javascript",
-    "go | javascript,ruby"
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,ruby | javascript"
   ],
   "legalNature.parse": [
     "javascript | ruby"
@@ -335,8 +378,9 @@
     "javascript | python | ruby"
   ],
   "legalProcess.generate": [
-    "javascript | python | ruby",
-    "javascript,ruby | python"
+    "dotnet | go | javascript | python | ruby | rust",
+    "dotnet,javascript,python,ruby | go",
+    "dotnet,javascript,python,ruby,rust | go"
   ],
   "legalProcess.isValid": [
     "dotnet,go,javascript,ruby,rust | python",
@@ -380,19 +424,17 @@
     "dotnet,javascript | go,ruby,rust"
   ],
   "municipality.getByCode": [
-    "dotnet,go,javascript | ruby",
-    "go,javascript | ruby"
+    "dotnet,go,javascript | ruby"
   ],
   "municipality.list": [
-    "dotnet,go,ruby | javascript",
-    "go,ruby | javascript"
+    "dotnet,go,ruby,rust | javascript"
   ],
   "ncm.format": [
     "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript | ruby",
     "dotnet,go,ruby | javascript",
-    "go,javascript | ruby",
-    "go,ruby | javascript",
-    "javascript | ruby"
+    "dotnet,javascript | go,ruby",
+    "go,javascript | ruby"
   ],
   "ncm.isValid": [
     "dotnet,go,javascript,ruby | rust",
@@ -401,17 +443,19 @@
   ],
   "ncm.parse": [
     "dotnet,go,ruby | javascript",
-    "go,ruby | javascript"
+    "dotnet,javascript | go,ruby"
   ],
   "nfeKey.format": [
     "dotnet,go,ruby,rust | javascript",
+    "go,javascript | ruby",
     "javascript | ruby"
   ],
   "nfeKey.getInfo": [
-    "dotnet | go | javascript | ruby",
-    "dotnet | go,ruby | javascript",
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,ruby | javascript"
+    "dotnet | go,ruby,rust | javascript",
+    "dotnet | go,rust | javascript | ruby",
+    "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby"
   ],
   "nfeKey.isValid": [
     "dotnet,go,javascript,ruby | rust",
@@ -424,7 +468,7 @@
     "javascript | ruby"
   ],
   "number.convertToWords": [
-    "dotnet | go,javascript,ruby"
+    "dotnet | go,javascript,ruby,rust"
   ],
   "passport.format": [
     "dotnet,go,javascript,ruby,rust | erlang,python"
@@ -439,32 +483,40 @@
     "dotnet,javascript,ruby,rust | erlang,python | go",
     "dotnet,ruby,rust | erlang,python | go | javascript",
     "erlang | javascript | python | ruby",
+    "go | javascript | ruby",
+    "go | javascript,ruby",
+    "go,javascript | ruby",
+    "go,ruby | javascript",
     "javascript | ruby"
   ],
   "phone.isValid": [
-    "dotnet | erlang,go,javascript,ruby",
-    "dotnet,erlang | go,javascript,ruby",
-    "dotnet,erlang,go,javascript | ruby",
-    "dotnet,erlang,go,ruby | javascript",
-    "dotnet,erlang,ruby | go,javascript",
-    "dotnet,go,javascript,ruby | erlang",
-    "dotnet,javascript | erlang,go,ruby",
-    "dotnet,javascript,ruby | erlang,go",
-    "dotnet,ruby | erlang,go,javascript",
-    "erlang | javascript | ruby",
-    "erlang | javascript,ruby"
+    "dotnet | erlang,go,javascript,ruby,rust",
+    "dotnet,erlang | go,javascript,ruby,rust",
+    "dotnet,erlang,go,javascript | ruby,rust",
+    "dotnet,erlang,go,ruby | javascript,rust",
+    "dotnet,erlang,ruby | go,javascript,rust",
+    "dotnet,go,javascript,ruby,rust | erlang",
+    "dotnet,javascript,ruby,rust | erlang,go",
+    "dotnet,javascript,rust | erlang,go,ruby",
+    "dotnet,ruby,rust | erlang,go,javascript",
+    "erlang | go,javascript | ruby",
+    "erlang | go,javascript,ruby",
+    "erlang | go,javascript,ruby | rust",
+    "erlang | go,javascript,ruby,rust",
+    "erlang | go,ruby | javascript",
+    "erlang | go,ruby | javascript,rust"
   ],
   "phone.isValidLandline": [
     "dotnet,ruby | go,javascript,rust",
     "dotnet,ruby,rust | go,javascript"
   ],
   "phone.isValidMobile": [
-    "dotnet | go,javascript,ruby",
-    "dotnet,javascript | go,ruby",
-    "dotnet,javascript,ruby | go",
-    "dotnet,ruby | go,javascript",
-    "javascript,ruby | rust",
-    "javascript,rust | ruby"
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,ruby,rust | go,javascript",
+    "go,javascript,ruby | rust",
+    "go,ruby | javascript,rust"
   ],
   "phone.isValidService": [
     "dotnet,go,javascript,ruby | rust",
@@ -502,31 +554,48 @@
     "javascript | ruby"
   ],
   "pixKey.getInfo": [
-    "dotnet | go,javascript,ruby",
-    "dotnet,go,javascript | ruby",
-    "dotnet,go,ruby | javascript",
-    "dotnet,javascript | go,ruby"
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby | javascript,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript | go,ruby,rust",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,rust | go,javascript,ruby"
   ],
   "pixKey.isValid": [
-    "dotnet,javascript | ruby",
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby | javascript,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript | go,ruby,rust",
+    "dotnet,javascript,rust | go,ruby",
     "dotnet,javascript,rust | ruby",
-    "go,javascript | ruby",
-    "go,ruby | javascript"
+    "dotnet,rust | go,javascript,ruby"
   ],
   "pixPayload.generate": [
-    "javascript | ruby"
+    "go | javascript | ruby",
+    "go | javascript | ruby | rust",
+    "go | javascript,ruby | rust",
+    "go | javascript,ruby,rust",
+    "go | javascript,rust | ruby",
+    "go,javascript | ruby | rust",
+    "go,javascript,rust | ruby",
+    "go,ruby,rust | javascript",
+    "go,rust | javascript | ruby"
   ],
   "pixPayload.getInfo": [
-    "dotnet | go | javascript | ruby",
-    "dotnet | go | javascript,ruby",
-    "dotnet | go,javascript | ruby",
-    "dotnet | go,javascript,ruby",
-    "dotnet | go,ruby | javascript",
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,javascript | ruby",
-    "dotnet,go,ruby | javascript",
-    "dotnet,javascript,ruby | go",
-    "dotnet,ruby | go | javascript"
+    "dotnet | go | javascript | ruby,rust",
+    "dotnet | go | javascript,ruby,rust",
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet | go,javascript,rust | ruby",
+    "dotnet | go,ruby,rust | javascript",
+    "dotnet,go | javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,ruby,rust | go | javascript",
+    "dotnet,rust | go | javascript,ruby"
   ],
   "pixPayload.isValid": [
     "dotnet | go,javascript,ruby,rust",
@@ -540,7 +609,9 @@
     "dotnet,ruby | go,javascript,rust"
   ],
   "registroProfissional.isValid": [
-    "javascript | ruby"
+    "dotnet,go,javascript | ruby,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby"
   ],
   "renavam.isValid": [
     "dotnet,erlang,go,python,ruby,rust | javascript",
@@ -555,23 +626,33 @@
     "dotnet,go,javascript,ruby,rust | python"
   ],
   "state.list": [
-    "dotnet | go | javascript,ruby"
+    "dotnet,rust | go | javascript,ruby"
   ],
   "text.capitalize": [
-    "dotnet | go | javascript | ruby",
-    "dotnet | go | javascript,ruby",
-    "dotnet | go,javascript | ruby",
-    "dotnet | go,javascript,ruby",
-    "dotnet | go,ruby | javascript",
-    "dotnet,go | javascript | ruby",
-    "dotnet,go | javascript,ruby",
-    "dotnet,go,javascript | ruby",
-    "dotnet,go,ruby | javascript",
-    "dotnet,javascript | go,ruby",
-    "dotnet,javascript,ruby | go",
-    "dotnet,ruby | go | javascript",
-    "dotnet,ruby | go,javascript",
-    "javascript | ruby"
+    "dotnet | go,javascript | ruby | rust",
+    "dotnet | go,javascript | ruby,rust",
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet | go,javascript,rust | ruby",
+    "dotnet | go,ruby,rust | javascript",
+    "dotnet | go,rust | javascript | ruby",
+    "dotnet | go,rust | javascript,ruby",
+    "dotnet,go | javascript | ruby | rust",
+    "dotnet,go | javascript | ruby,rust",
+    "dotnet,go | javascript,ruby,rust",
+    "dotnet,go,javascript | ruby,rust",
+    "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby | javascript,rust",
+    "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript | ruby",
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript | go,ruby,rust",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,ruby | go,javascript,rust",
+    "dotnet,ruby | go,rust | javascript",
+    "go | javascript,ruby,rust",
+    "go,javascript | ruby,rust",
+    "go,ruby,rust | javascript"
   ],
   "text.removeAccents": [
     "dotnet,go,javascript,rust | ruby"
@@ -593,6 +674,6 @@
   ],
   "voterId.parse": [
     "dotnet,go,ruby,rust | javascript",
-    "javascript | ruby"
+    "dotnet,ruby | javascript"
   ]
 }

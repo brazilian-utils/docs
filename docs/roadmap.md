@@ -36,9 +36,8 @@ human review, and the open behavior questions need answers.
 2. Review names: `legalProcess` or `processoJuridico` (decided: every library
    exposes `parse`, with the name and the behavior of JS `parse*`), options objects or positional parameters
    (the contract can declare the positional form and let JS keep options as an extra).
-3. Give every function test cases. `docs lint` lists the functions without any. Today,
-   the validator checks only the name and signature of those functions. Then turn on
-   `lint --strict`.
+3. Every function has cases (true since 2026-12-24). `lint --strict` keeps it that way, but it also
+   asks for the long spec of every domain, so turn it on when those are written.
 4. Review `level`. Today, `core` means "≥4 libs had it". Promote what every library must have,
    and leave the rest `extended`. Libraries `waive` what they skip on purpose.
 
