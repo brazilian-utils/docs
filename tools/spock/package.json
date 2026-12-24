@@ -1,0 +1,8 @@
+{
+  "name": "docs-spock",
+  "description": "Pins the Spock model checker that `docs verify` runs. Apart from the root package because it is large (binaries for every platform) and the libraries' CI installs the root package.",
+  "private": true,
+  "devDependencies": {
+    "spock-cli": "0.20.0"
+  }
+}

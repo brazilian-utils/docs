@@ -1,0 +1,15 @@
+[
+  {
+    "fn": "currency.format",
+    "libs": ["go", "javascript", "python", "ruby"],
+    "answer": "^\"(R\\$ )?-0(,0+)?\"$",
+    "reason": "A negative amount that rounds to zero keeps its sign (`-0,00`). https://github.com/brazilian-utils/javascript/pull/653 fixes it for JavaScript; the others need the same fix."
+  },
+  {
+    "fn": "currency.format",
+    "libs": ["python"],
+    "calls": "^\\[\"",
+    "answer": "^null$",
+    "reason": "Python does not read a Brazilian text (`1.234,56`) as an amount and returns None."
+  }
+]

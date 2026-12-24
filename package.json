@@ -8,6 +8,7 @@
     "check": "tsx src/cli.ts check",
     "lint": "tsx src/cli.ts lint && tsx src/cli.ts fmt --check",
     "typecheck": "tsc --noEmit",
+    "verify": "npm ci --prefix tools/spock --no-audit --no-fund --loglevel=error && tsx src/cli.ts verify",
     "test": "node --import tsx --test test/*.test.ts",
     "build": "tsx src/cli.ts sync && tsx src/cli.ts check --tests"
   },

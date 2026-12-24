@@ -46,4 +46,11 @@ jobs:
           ./actionlint .github/workflows/*.yml templates/lib-ci/*.yml
       - run: npm run typecheck
       - run: npm run lint
+      # Spock, pinned in tools/spock: the formal models hold, and catch the mistakes planted for them.
+      # The libraries are compared with the models in conformance.yml.
+      - run: npm ci --prefix tools/spock
+      - name: Formal models
+        run: |
+          tools/spock/node_modules/.bin/spock fmt --check contract
+          npx tsx src/cli.ts verify --models --summary "$GITHUB_STEP_SUMMARY"
       - run: npm test
