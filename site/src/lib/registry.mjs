@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isImplemented } from './text.mjs';
-import { parityState } from './parity-state.mjs';
+import { parityState, utilityState } from './parity-state.mjs';
 import { keyOf, operationLabel, opRank, resolveOperation as resolveIn, shortName, repoSlug, slugOf } from './usage-format.mjs';
 
 export { keyOf, slugOf };
@@ -266,7 +266,7 @@ export function coverage(spec, libId) {
   const n = (status) => detail.filter((d) => d.status === status).length;
   const failing = n('failing');
   const count = n('ok') + n('unverified') + failing;
-  const state = !(count + n('signature')) ? 'none' : failing ? 'failing' : n('missing') ? 'partial' : n('signature') ? 'signature' : n('unverified') ? 'unverified' : 'full';
+  const state = utilityState(detail.map((d) => d.status));
   return { state, count, failing, total, detail };
 }
 

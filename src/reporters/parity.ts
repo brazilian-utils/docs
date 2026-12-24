@@ -217,3 +217,9 @@ export function replaceBlock(text: string, block: string, file: string): string 
 
 /** The day a parity page says it was measured. */
 export const measuredOn = (page: string): string | undefined => /\*\*(\d{4}-\d{2}-\d{2})\*\*/.exec(page)?.[1];
+
+/** A page whose results did not change is still rewritten after this many days. */
+const MAX_AGE_DAYS = 30;
+
+/** Whether a page measured on `before` is too old to keep on `today`, even with the same results. */
+export const isStale = (before: string | undefined, today: string): boolean => !before || Date.parse(today) - Date.parse(before) >= MAX_AGE_DAYS * 86_400_000;

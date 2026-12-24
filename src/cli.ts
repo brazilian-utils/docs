@@ -24,7 +24,7 @@ import { getAdapter } from "./languages/registry.js";
 import type { LanguageAdapter, Tool } from "./languages/types.js";
 import { syncRepo, workspaceFor } from "./core/workspace.js";
 import { c, consoleSummary } from "./reporters/console.js";
-import { measuredOn, parityBlock, parityPage, replaceBlock, type ParityInput } from "./reporters/parity.js";
+import { isStale, measuredOn, parityBlock, parityPage, replaceBlock, type ParityInput } from "./reporters/parity.js";
 import { siteDataFiles, type SiteDataLib } from "./reporters/sitedata.js";
 import { materializeUsage, ownUsage, parseUsageDir, scaffoldUsage, summarizeUsage, usageFilesFor, usageStatus } from "./core/usage.js";
 import { repoSlug, shortName, slugOf } from "../site/src/lib/usage-format.mjs";
@@ -445,9 +445,6 @@ program
     console.log(`site-data: ${files.size} files into ${path.relative(process.cwd(), opts.out) || "."} (${libs.length} libs with status)`);
   });
 
-/** A parity page whose results did not change is still rewritten after this many days. */
-const PARITY_MAX_AGE_DAYS = 30;
-
 program
   .command("parity")
   .description("Write the parity matrix (function x library) from the last `check --tests` of every lib: docs/parity*.md, and the summary in README.md and docs/findings.md")
@@ -495,8 +492,7 @@ program
     // new commits nothing, except once in a while to show the page is still checked.
     const today = libs.map((l) => l.day).sort()[0]; // the oldest report: nothing here is older than it says
     const before = measuredOn(read("docs/parity.md"));
-    const age = before ? (Date.parse(today) - Date.parse(before)) / 86_400_000 : Infinity;
-    if (before && age < PARITY_MAX_AGE_DAYS && [...render(before)].every(([rel, content]) => read(rel) === content)) {
+    if (before && !isStale(before, today) && [...render(before)].every(([rel, content]) => read(rel) === content)) {
       console.log(`parity: nothing changed since ${before}`);
       return;
     }

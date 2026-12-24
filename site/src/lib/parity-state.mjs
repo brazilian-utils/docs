@@ -19,3 +19,14 @@ export function parityState(f) {
   if (f.failed > 0) return 'failing';
   return f.passed > 0 ? 'ok' : 'unverified';
 }
+
+/**
+ * A utility in one word, from the states of its functions: the first that applies, so the word
+ * never sounds better than the worst function. A waived function does not count as missing.
+ */
+export function utilityState(states) {
+  if (states.every((s) => s === 'missing' || s === 'waived')) return 'none';
+  if (states.includes('failing')) return 'failing';
+  if (states.includes('missing')) return 'partial';
+  return ['signature', 'unverified'].find((s) => states.includes(s)) ?? 'full';
+}

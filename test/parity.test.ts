@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 import type { Contract, ContractFunction, FunctionReport, LibConfig, LibReport, TestOutcome } from "../src/core/model.js";
-import { measuredOn, parityBlock, parityCounts, parityPage, paritySummary, replaceBlock, type ParityInput } from "../src/reporters/parity.js";
-import { PARITY_STATES, parityState } from "../site/src/lib/parity-state.mjs";
+import { isStale, measuredOn, parityBlock, parityCounts, parityPage, paritySummary, replaceBlock, type ParityInput } from "../src/reporters/parity.js";
+import { PARITY_STATES, parityState, utilityState } from "../site/src/lib/parity-state.mjs";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const OPS = ["conforms", "unverified", "fails", "known", "signature", "missing", "waived"];
@@ -85,5 +89,39 @@ describe("parity matrix", () => {
 
   it("has a mark and a heading for every state", () => {
     assert.equal(paritySummary(input, "pt-BR").split("\n")[0].split("|").length, PARITY_STATES.length + 6);
+  });
+
+  it("a utility is only as good as its worst function, and a waived one is not missing", () => {
+    assert.equal(utilityState(["missing", "waived"]), "none");
+    assert.equal(utilityState(["ok", "missing", "failing"]), "failing");
+    assert.equal(utilityState(["ok", "missing", "signature"]), "partial");
+    assert.equal(utilityState(["ok", "unverified", "signature"]), "signature");
+    assert.equal(utilityState(["ok", "unverified"]), "unverified");
+    assert.equal(utilityState(["ok", "waived"]), "full");
+  });
+
+  it("keeps an unchanged page for less than 30 days", () => {
+    assert.equal(isStale(undefined, "2026-12-24"), true);
+    assert.equal(isStale("2026-12-24", "2027-01-22"), false);
+    assert.equal(isStale("2026-12-24", "2027-01-23"), true);
+  });
+
+  it("the command refuses a library with no report, or checked without the shared tests, and writes nothing", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "parity-"));
+    const page = () => fs.readFileSync("docs/parity.md", "utf8");
+    const before = page();
+    const run = () => spawnSync(process.execPath, ["--import", "tsx", "src/cli.ts", "parity"], { env: { ...process.env, DOCS_OUTPUT_DIR: dir }, encoding: "utf8" });
+    try {
+      const none = run();
+      assert.notEqual(none.status, 0);
+      assert.match(none.stderr, /the matrix needs every lib/);
+      for (const file of fs.readdirSync("libs")) fs.writeFileSync(path.join(dir, file.replace(".json", ".report.json")), JSON.stringify({ ...report, testsRan: false }));
+      const untested = run();
+      assert.notEqual(untested.status, 0);
+      assert.match(untested.stderr, /without the shared tests/);
+      assert.equal(page(), before);
+    } finally {
+      fs.rmSync(dir, { recursive: true });
+    }
   });
 });
