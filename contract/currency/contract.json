@@ -97,6 +97,7 @@
           "Formats a number in the BRL pattern `1.234,56`.",
           "",
           "- A number keeps its sign and its decimals. `options.symbol` (default `false`) prefixes the result with `R$` (`-R$ 1,50` for a negative one). `options.precision` sets the decimal places (default 2, clamped to 0 to 20; a precision that is not a finite number is 2).",
+          "- A negative value that rounds to zero at the requested precision has no sign: `-0.001` and negative zero format as `0,00`, and `-0.001` with `precision: 3` as `-0,001`.",
           "- The function reads a string as `currency.parse` reads it, except that a value without any separator is whole units (`1234` formats as `1.234,00`).",
           "- A string with no digit reads as 0: `abc` and the empty string format as `0,00`, and `null` also gives `0,00`. A value that is not a finite number (`NaN`, infinite) or cannot be coerced to a number (a symbol, a plain object) returns an empty string. Any other non-string value goes through `Number()`, so `true` formats as `1,00` and `[]` as `0,00`.",
           "- It adds no currency symbol by default: the `R$ ` prefix is opt-in through `options.symbol`."
@@ -105,6 +106,7 @@
           "Formata um número no padrão BRL `1.234,56`.",
           "",
           "- Um número mantém o sinal e as casas decimais. `options.symbol` (padrão `false`) põe o prefixo `R$` no resultado (`-R$ 1,50` para um negativo). `options.precision` define as casas decimais (padrão 2, limitado de 0 a 20; uma precisão que não é um número finito vale 2).",
+          "- Um valor negativo que arredonda para zero na precisão pedida não tem sinal: `-0.001` e o zero negativo são formatados como `0,00`, e `-0.001` com `precision: 3` como `-0,001`.",
           "- A função lê uma string como `currency.parse` a lê, exceto que um valor sem nenhum separador vale unidades inteiras (`1234` é formatado como `1.234,00`).",
           "- Uma string sem nenhum dígito vale 0: `abc` e a string vazia são formatadas como `0,00`, e `null` também resulta em `0,00`. Um valor que não é um número finito (`NaN`, infinito) ou não pode ser convertido em número (um symbol, um objeto simples) retorna uma string vazia. Qualquer outro valor que não é string passa por `Number()`, então `true` é formatado como `1,00` e `[]` como `0,00`.",
           "- Não adiciona símbolo de moeda por padrão: o prefixo `R$ ` é opcional, via `options.symbol`."
@@ -193,7 +195,13 @@
         { "args": ["abc"], "returns": "0,00", "note": "JavaScript's docs: a string with no digit reads as 0, not as an empty string" },
         { "args": [null], "returns": "0,00", "note": "JavaScript's docs: null also gives 0,00" },
         { "args": [-1050], "returns": "-1.050,00", "note": "JavaScript docs example (a number's sign is preserved)" },
-        { "args": [10756.123, { "precision": 3 }], "returns": "10.756,123", "note": "JavaScript docs example" }
+        { "args": [10756.123, { "precision": 3 }], "returns": "10.756,123", "note": "JavaScript docs example" },
+        { "name": "negative-rounds-to-zero", "args": [-0.001], "returns": "0,00", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign" },
+        { "name": "negative-rounds-to-zero-with-symbol", "args": [-0.004, { "symbol": true }], "returns": "R$ 0,00", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign" },
+        { "name": "negative-rounds-to-zero-without-decimals", "args": [-0.4, { "precision": 0 }], "returns": "0", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign" },
+        { "name": "negative-zero-string", "args": ["-0,00"], "returns": "0,00", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign (as text: JSON has no portable negative zero, so the number -0 cannot be a shared case)" },
+        { "name": "negative-rounds-away-from-zero", "args": [-0.006], "returns": "-0,01", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" },
+        { "name": "negative-kept-by-precision", "args": [-0.001, { "precision": 3 }], "returns": "-0,001", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" }
       ]
     },
     "parse": {
