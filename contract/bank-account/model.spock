@@ -1,0 +1,276 @@
+// Bank account check digits, for the banks whose rule is known and for the generic rule of the rest.
+// The rules are data for _models/number.spock. A number is the agency (4 digits), the account and
+// the check digit, one after the other.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int>;
+const UNSEEN: Set<Int> = {};
+const P: Int = 32;
+const X: Int = 40;
+
+// The check digit after an agency and an account of `length` digits.
+fn bank(length: Int, weights: Seq<Int>, digits: Seq<Set<Int>>) -> number::Layout {
+    let at = 4 + length;
+    number::Layout {
+        ..number::plain(at + 1),
+        checks: [number::check(at, weights, digits)],
+        letters: [(at, at + 1)],
+    }
+}
+
+// The agency does not count.
+fn account(weights: Seq<Int>) -> Seq<Int> {
+    number::repeat(0, 4) ++ weights
+}
+
+// 11 minus the remainder. When that is 10, the banks write it in different ways.
+fn ten_is(symbols: Set<Int>) -> Seq<Set<Int>> {
+    number::mod11().update(1, symbols)
+}
+
+fn with_luhn(length: Int, weights: Seq<Int>) -> number::Layout {
+    number::Layout {
+        ..number::plain(length + 5),
+        checks: [number::luhn(length + 4, weights)],
+    }
+}
+
+model validate_001 {
+    const LENGTH = 0;
+    const SYMBOLS = 0..=9 | {P, X};
+    const LAYOUTS = [
+        bank(8, account(number::cycle(8, 2, 9)), ten_is({X})),
+        bank(9, account(number::cycle(9, 2, 9)), ten_is({X})),
+        bank(10, account(number::cycle(10, 2, 9)), ten_is({X})),
+    ];
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model validate_033 {
+    ..validate_001;
+    const LAYOUTS = [bank(8, [9, 7, 3, 1, 9, 7, 1, 3, 1, 9, 7, 3], number::mod10())];
+}
+
+// Remainder 1 gives 6.
+model validate_041 {
+    ..validate_001;
+    const LAYOUTS = [bank(9, account([3, 2, 4, 7, 6, 5, 4, 3, 2]), ten_is({6}))];
+}
+
+// With 12 digits, the digit of the account alone and the one of agency and account both pass.
+model validate_104 {
+    ..validate_001;
+    const LAYOUTS = [
+        bank(11, number::cycle(15, 2, 9), number::mod11()),
+        bank(12, number::cycle(16, 2, 9), number::mod11()),
+        bank(12, account(number::cycle(12, 2, 9)), number::mod11()),
+    ];
+}
+
+model validate_237 {
+    ..validate_001;
+    const LAYOUTS = [bank(7, account(number::cycle(7, 2, 7)), ten_is({P}))];
+}
+
+model validate_341 {
+    ..validate_001;
+    const LAYOUTS = [with_luhn(5, [2, 1, 2, 1, 2, 1, 2, 1, 2])];
+}
+
+model validate_399 {
+    ..validate_001;
+    const LAYOUTS = [bank(6, [8, 9] ++ number::from_to(2, 9), number::remainder11())];
+}
+
+model validate_745 {
+    ..validate_001;
+    const LAYOUTS = [bank(10, account(number::from_to(11, 2)), number::mod11())];
+}
+
+// ---------------------------------------------------------------- the other banks
+
+// For an account of 8 digits: any of three digits passes, or a pair of digits.
+const GENERIC: Seq<number::Layout> = [
+    with_luhn(8, account([1, 2, 1, 2, 1, 2, 1, 2])),
+    bank(8, account(number::cycle(8, 2, 9)), ten_is({1}).update(0, {1})),
+    bank(8, account(number::cycle(8, 2, 9)), ten_is({})),
+    number::Layout {
+        ..number::plain(14),
+        checks:
+            [
+                number::luhn(12, account([1, 2, 1, 2, 1, 2, 1, 2])),
+                number::check(13, account(number::cycle(9, 2, 9)), number::mod11()),
+            ],
+    },
+];
+
+model validate_generic {
+    ..validate_001;
+    const LAYOUTS = GENERIC;
+}
+
+// Not a bug of a library: the generic rule accepts more than one check digit for an account.
+model limit_generic_has_many_digits {
+    ..validate_generic;
+    invariants = [number::State::one_layout];
+    expect = invariant(number::State::one_layout);
+}
+
+// ---------------------------------------------------------------- Nubank: Verhoeff
+
+// The digits of the account. They count from the right, and the zeros in front do not count.
+const LENGTH: Int;
+const TIMES: Seq<Seq<Int>> = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+    [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+    [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+    [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+    [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+];
+const PERMUTED: Seq<Seq<Int>> = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+    [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+    [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+    [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+];
+
+// The product of the digits read, with one more in front of it: `place` counts from the right.
+fn times(product: Int, place: Int, d: Int) -> Int {
+    TIMES[PERMUTED[place % 8][d]][product]
+}
+
+struct Verhoeff {
+    read: Int,
+    product: Int,
+    // Only zeros so far.
+    empty: Bool,
+    last: Int,
+}
+
+impl Verhoeff {
+    fn start() -> Verhoeff {
+        Verhoeff { read: 0, product: 0, empty: true, last: 0 }
+    }
+
+    action init() -> Verhoeff {
+        Verhoeff::start()
+    }
+
+    // After the 4 digits of the agency, the account and then the check digit, at place 0.
+    action symbol(self, v: Int) -> Verhoeff {
+        require self.read < LENGTH + 5;
+        let place = LENGTH + 4 - self.read;
+        // An account of zeros alone still has one digit.
+        let empty = self.read < 4 || (self.empty && v == 0 && place > 1);
+        Verhoeff {
+            read: self.read + 1,
+            product: if empty || v > 9 { 0 } else { times(self.product, place, v) },
+            empty: empty,
+            last: if self.read == LENGTH + 4 { v } else { 0 },
+        }
+    }
+
+    fn valid(self) -> Bool {
+        self.read == LENGTH + 5 && self.last <= 9 && self.product == 0
+    }
+
+    action answer(self, valid: Bool) -> Verhoeff {
+        require valid == self.valid();
+        Verhoeff::start()
+    }
+
+    action next(self) -> Verhoeff {
+        any {
+            any v in SYMBOLS {
+                self.symbol(v)
+            },
+            any v: Bool {
+                self.answer(v)
+            },
+        }
+    }
+}
+
+model validate_260 {
+    const LAYOUTS = [];
+    const LENGTH = 8;
+    const SYMBOLS = 0..=9 | {P, X};
+    init = Verhoeff::init;
+    next = Verhoeff::next;
+}
+
+model validate_260_longest {
+    ..validate_260;
+    const LENGTH = 13;
+}
+
+// Two accounts with one digit changed, or two neighbors swapped. Without zeros in front.
+struct Slip {
+    place: Int,
+    right: Int,
+    wrong: Int,
+    changed: Bool,
+}
+
+impl Slip {
+    action init() -> Slip {
+        Slip { place: LENGTH, right: 0, wrong: 0, changed: false }
+    }
+
+    action typed(self, v: Int, w: Int) -> Slip {
+        require self.place >= 0;
+        require v == w || !self.changed;
+        Slip {
+            place: self.place - 1,
+            right: times(self.right, self.place, v),
+            wrong: times(self.wrong, self.place, w),
+            changed: self.changed || v != w,
+        }
+    }
+
+    action swapped(self, v: Int, w: Int) -> Slip {
+        require self.place >= 1 && !self.changed && v != w;
+        let p = self.place;
+        Slip {
+            place: p - 2,
+            right: times(times(self.right, p, v), p - 1, w),
+            wrong: times(times(self.wrong, p, w), p - 1, v),
+            changed: true,
+        }
+    }
+
+    action next(self) -> Slip {
+        any v in 0..=9, w in 0..=9 { self.typed(v, w), self.swapped(v, w), }
+    }
+
+    fn detected(self) -> Bool {
+        self.place == -1 && self.changed ==> !(self.right == 0 && self.wrong == 0)
+    }
+}
+
+// Verhoeff sees every wrong digit and every swap of neighbors.
+model one_slip_260 {
+    const SYMBOLS = 0..=9;
+    const LAYOUTS = [];
+    const LENGTH = 13;
+    init = Slip::init;
+    next = Slip::next;
+    invariants = [Slip::detected];
+    deadlock = false;
+}

@@ -1,0 +1,70 @@
+// Card number, 12 to 19 digits: the last one is the Luhn check digit. The rule is data for
+// _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LENGTH: Int;
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+const LAYOUTS: Seq<number::Layout> = [
+    number::Layout {
+        ..number::plain(LENGTH),
+        checks: [number::luhn(LENGTH - 1, number::cycle(LENGTH - 1, 1, 2).tail() ++ [2])],
+        varied: [(0, LENGTH)],
+    },
+];
+
+// One model for each length.
+model validate_19 {
+    const LENGTH = 19;
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model validate_18 {
+    ..validate_19;
+    const LENGTH = 18;
+}
+
+model validate_17 {
+    ..validate_19;
+    const LENGTH = 17;
+}
+
+model validate_16 {
+    ..validate_19;
+    const LENGTH = 16;
+}
+
+model validate_15 {
+    ..validate_19;
+    const LENGTH = 15;
+}
+
+model validate_14 {
+    ..validate_19;
+    const LENGTH = 14;
+}
+
+model validate_13 {
+    ..validate_19;
+    const LENGTH = 13;
+}
+
+model validate_12 {
+    ..validate_19;
+    const LENGTH = 12;
+}
+
+// Luhn sees every single wrong digit.
+model one_wrong_digit {
+    const LENGTH = 19;
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}

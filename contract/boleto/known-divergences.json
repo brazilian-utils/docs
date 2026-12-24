@@ -1,0 +1,29 @@
+[
+  {
+    "fn": "boleto.isValid",
+    "libs": ["dotnet"],
+    "calls": "^\\[\"[0-9]{44}\"",
+    "answer": "^true$",
+    "reason": "Accepts any 44-digit text as a barcode, with no check of the general digit."
+  },
+  {
+    "fn": "boleto.isValid",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]{47}\"",
+    "answer": "^true$",
+    "reason": "Accepts a bank line of a currency other than 9 (real)."
+  },
+  {
+    "fn": "boleto.isValid",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]{44,48}\"",
+    "answer": "^false$",
+    "reason": "Rejects collection boletos (first digit 8). All but .NET also reject every 44-digit barcode."
+  },
+  {
+    "fn": "boleto.generate",
+    "libs": ["go", "rust"],
+    "answer": "^\"[0-9]{47}\"$",
+    "reason": "Draws the currency digit at random, so about nine lines in ten are not of a real boleto. Its own `isValid` accepts them."
+  }
+]

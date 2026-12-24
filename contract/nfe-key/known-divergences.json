@@ -1,0 +1,21 @@
+[
+  {
+    "fn": "nfeKey.isValid",
+    "libs": ["go", "ruby"],
+    "answer": "^true$",
+    "reason": "Accepts an emission type the document model does not have (`3` in a GTV-e key)."
+  },
+  {
+    "fn": "nfeKey.isValid",
+    "libs": ["dotnet", "rust"],
+    "answer": "^true$",
+    "reason": "Accepts an emission type the document model does not have, `0` among them."
+  },
+  {
+    "fn": "nfeKey.isValid",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]*[A-Z]",
+    "answer": "^false$",
+    "reason": "Rejects a key with letters in the CNPJ, which the alphanumeric CNPJ allows."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "fn": "bankAccount.isValid",
+    "libs": ["ruby"],
+    "answer": "^true$",
+    "reason": "Accepts the check digit X or P for any bank, and either of modulus 10 or 11 for a bank that uses only one of them."
+  },
+  {
+    "fn": "bankAccount.isValid",
+    "libs": ["ruby"],
+    "answer": "^false$",
+    "reason": "Uses one modulus 10 and one modulus 11 for every bank, over the account alone. The contract has the rule of each bank, some with the branch in the sum."
+  }
+]

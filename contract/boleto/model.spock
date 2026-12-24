@@ -1,0 +1,300 @@
+// Boleto: the 47-digit line and the 44-digit barcode of a bank slip, and the 48-digit line and the
+// 44-digit barcode of a tax or utility slip (arrecadação). The rules are data for
+// _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int>;
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)>;
+
+fn zeros(n: Int) -> Seq<Int> {
+    number::repeat(0, n)
+}
+
+// `n` weights 2 and 1 from right to left, for Luhn.
+fn twos(n: Int) -> Seq<Int> {
+    if n == 0 { [] } else { [if n % 2 == 1 { 2 } else { 1 }] ++ twos(n - 1) }
+}
+
+fn slice(s: Seq<Int>, from: Int, to: Int) -> Seq<Int> {
+    if from == to { [] } else { [s[from]] ++ slice(s, from + 1, to) }
+}
+
+// The weights of the 43 other digits, with 0 for the check digit at `at`.
+fn around(weights: Seq<Int>, at: Int) -> Seq<Int> {
+    slice(weights, 0, at) ++ [0] ++ slice(weights, at, weights.len())
+}
+
+fn digit(from: Int, length: Int, values: Set<Int>) -> number::Code {
+    number::Code { from: from, length: length, values: values }
+}
+
+// ---------------------------------------------------------------- bank slips
+
+// Modulus 11 with 1 for the remainders 0 and 1 (and 10, whose digit is 1).
+fn general() -> Seq<Set<Int>> {
+    number::mod11().update(0, {1}).update(1, {1})
+}
+
+const BARCODE_WEIGHTS: Seq<Int> = around(number::cycle(43, 2, 9), 4);
+const BARCODE: number::Layout = number::Layout {
+    ..number::plain(44),
+    checks:
+        [
+            number::Check {
+                ..number::check(4, BARCODE_WEIGHTS, general()),
+                end: 43,
+            },
+        ],
+};
+// The line has the barcode in another order: bank, currency and three fields, each with its own
+// check digit, then the general check digit, the due date and the amount.
+const LINE: number::Layout = number::Layout {
+    ..number::plain(47),
+    checks:
+        [
+            number::luhn(9, twos(9)),
+            number::luhn(20, zeros(10) ++ twos(10)),
+            number::luhn(31, zeros(21) ++ twos(10)),
+            number::Check {
+                ..number::check(
+                    32,
+                    slice(BARCODE_WEIGHTS, 0, 4) ++ slice(BARCODE_WEIGHTS, 19, 24) ++ [0] ++ slice(
+                        BARCODE_WEIGHTS,
+                        24,
+                        34
+                    ) ++ [0] ++ slice(BARCODE_WEIGHTS, 34, 44) ++ [0, 0] ++ slice(
+                        BARCODE_WEIGHTS,
+                        5,
+                        19
+                    ),
+                    general(),
+                ),
+                end: 46,
+            },
+        ],
+};
+
+// The currency is 9 (real). It is 0 only in a slip of an institution with no bank code (988), whose
+// due date and first digits of the amount are zeros.
+fn currency(l: number::Layout, due_date: Int) -> Seq<number::Layout> {
+    [
+        number::Layout {
+            ..l,
+            codes: [digit(3, 1, {9})],
+        },
+        number::Layout {
+            ..l,
+            codes: [digit(0, 4, {9880})],
+            spans: [number::Span { from: due_date, low: zeros(6), high: zeros(6) }],
+        },
+    ]
+}
+
+// ---------------------------------------------------------------- arrecadação
+
+// The third digit says which rule: Luhn for 6 and 7, modulus 11 for 8 and 9.
+fn collection(length: Int, value: Set<Int>, checks: Seq<number::Check>) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        checks: checks,
+        codes: [digit(0, 1, {8}), digit(1, 1, (1..=9) - {8}), digit(2, 1, value)],
+    }
+}
+
+fn collection_check(at: Int, end: Int, weights: Seq<Int>, folds: Bool) -> number::Check {
+    number::Check {
+        ..(
+            if folds {
+                number::luhn(at, weights)
+            } else {
+                number::check(at, weights, number::mod11())
+            }
+        ),
+        end: end,
+    }
+}
+
+fn collection_weights(folds: Bool, n: Int) -> Seq<Int> {
+    if folds { twos(n) } else { number::cycle(n, 2, 9) }
+}
+
+fn collection_barcode(value: Set<Int>, folds: Bool) -> number::Layout {
+    let weights = around(collection_weights(folds, 43), 3);
+    collection(44, value, [collection_check(3, 43, weights, folds)])
+}
+
+// The line is the barcode in 4 blocks of 11, each followed by its check digit.
+fn collection_line(value: Set<Int>, folds: Bool) -> number::Layout {
+    let weights = around(collection_weights(folds, 43), 3);
+    let block = collection_weights(folds, 11);
+    collection(
+        48,
+        value,
+        [
+            collection_check(
+                3,
+                46,
+                slice(weights, 0, 11) ++ [0] ++ slice(weights, 11, 22) ++ [0] ++ slice(
+                    weights,
+                    22,
+                    33
+                ) ++ [0] ++ slice(weights, 33, 44),
+                folds,
+            ),
+            collection_check(11, 11, block, folds),
+            collection_check(23, 23, zeros(12) ++ block, folds),
+            collection_check(35, 35, zeros(24) ++ block, folds),
+            collection_check(47, 47, zeros(36) ++ block, folds),
+        ],
+    )
+}
+
+// ---------------------------------------------------------------- models
+
+model validate_bank_line {
+    const GROUPS = [];
+    const LAYOUTS = currency(LINE, 33);
+    const UNSEEN = {};
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model validate_barcode {
+    ..validate_bank_line;
+    const LAYOUTS = not_8(currency(BARCODE, 5)) ++ [
+        collection_barcode({6, 7}, true),
+        collection_barcode({8, 9}, false),
+    ];
+}
+
+// The first digit tells the two kinds of barcode apart: a bank slip never starts with 8.
+fn not_8(layouts: Seq<number::Layout>) -> Seq<number::Layout> {
+    [
+        number::Layout {
+            ..layouts[0],
+            codes: layouts[0].codes.push(digit(0, 1, (0..=9) - {8})),
+        },
+        layouts[1],
+    ]
+}
+
+model validate_collection_line {
+    ..validate_bank_line;
+    const LAYOUTS = [collection_line({6, 7}, true), collection_line({8, 9}, false)];
+}
+
+// The general check digit alone, which is all a barcode has. Remainders 0, 1 and 10 share the digit
+// 1, so a typo can pass in any position. Where the digit is written changes nothing: it is last here,
+// and the model keeps less.
+model one_wrong_digit_barcode {
+    const GROUPS = [];
+    const LAYOUTS = [
+        number::Layout {
+            ..number::plain(44),
+            checks: [number::check(43, number::cycle(43, 2, 9), general())],
+        },
+    ];
+    const UNSEEN = 0..=43;
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit_barcode;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+// The first 32 digits of the line have a check digit for each field. No typo there passes.
+model one_wrong_digit_line_fields {
+    ..one_wrong_digit_barcode;
+    const LAYOUTS = [
+        number::Layout {
+            ..number::plain(32),
+            checks: slice_checks(LINE.checks, 3),
+        },
+    ];
+    const UNSEEN = {};
+}
+
+fn slice_checks(checks: Seq<number::Check>, n: Int) -> Seq<number::Check> {
+    if n == 0 { [] } else { slice_checks(checks, n - 1).push(checks[n - 1]) }
+}
+
+model mask_bank {
+    const LAYOUTS = [];
+    const UNSEEN = {};
+    const GROUPS = [
+        (5, mask::DOT),
+        (5, mask::SPACE),
+        (5, mask::DOT),
+        (6, mask::SPACE),
+        (5, mask::DOT),
+        (6, mask::SPACE),
+        (1, mask::SPACE),
+        (14, 0),
+    ];
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_bank_trace {
+    ..mask_bank;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+model mask_collection {
+    ..mask_bank;
+    const GROUPS = [
+        (11, mask::DASH),
+        (1, mask::SPACE),
+        (11, mask::DASH),
+        (1, mask::SPACE),
+        (11, mask::DASH),
+        (1, mask::SPACE),
+        (11, mask::DASH),
+        (1, 0),
+    ];
+}
+
+model mask_collection_trace {
+    ..mask_collection;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const LAYOUTS = [];
+    const UNSEEN = {};
+    const GROUPS = [];
+    init = agreement::State::init;
+    next = agreement::State::next;
+}
