@@ -36,5 +36,19 @@
     "calls": "\"includeSaturday\":true",
     "answer": "^[0-9]+$",
     "reason": "Does not read `includeSaturday`: Saturday is never a business day."
+  },
+  {
+    "fn": "date.addBusinessDays",
+    "libs": ["ruby"],
+    "calls": "\"includeSaturday\":true",
+    "answer": "^\"",
+    "reason": "Does not read `includeSaturday`: Saturday is never a business day."
+  },
+  {
+    "fn": "date.subBusinessDays",
+    "libs": ["ruby"],
+    "calls": "\"includeSaturday\":true",
+    "answer": "^\"",
+    "reason": "Does not read `includeSaturday`: Saturday is never a business day."
   }
 ]
