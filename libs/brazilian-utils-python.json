@@ -12,6 +12,9 @@
     "state.getByIbgeCode": "ibge.uf.convert_code_to_uf"
   },
   "ignore": ["*.sieve", "*.display", "*.validate", "*remove*symbols*"],
+  "knownFailures": {
+    "cnpj.isValid#[\"00000000000000\"]": "regression in brazilian-utils/python#754 (b5714a9): the all-zero CNPJ passes the check digits and is accepted again. Remove this entry when the library rejects it."
+  },
   "site": {
     "label": "Python",
     "order": 2,

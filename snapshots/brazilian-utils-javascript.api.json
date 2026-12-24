@@ -1,7 +1,7 @@
 {
   "library": "brazilian-utils-javascript",
   "language": "typescript",
-  "revision": "d294baa588659a398337d742887944f10f5b3984",
+  "revision": "0f0f9a1539d7263a08e245e9b03f8f7dffc7cd9e",
   "symbols": [
     {
       "name": "addBusinessDays",
