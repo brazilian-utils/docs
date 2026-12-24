@@ -133,14 +133,27 @@ NETWORK = os.environ.get("API_CONTRACT_NETWORK") == "1"
 # --- Comparison (rules: api-contract/cases/index.json -> comparison) ----------
 
 
+def from_json(value):
+    """The value of a case argument: ``{"$date": "2024-01-02"}`` is a date."""
+    if isinstance(value, list):
+        return [from_json(v) for v in value]
+    if isinstance(value, dict):
+        if set(value) == {"$date"}:
+            return datetime.datetime.fromisoformat(value["$date"])
+        return {k: from_json(v) for k, v in value.items()}
+    return value
+
+
 def to_json(value):
-    """The JSON form of a result: dates as ISO strings, enums as values..."""
+    """The JSON form of a result: dates as their calendar day, enums as values..."""
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
     if isinstance(value, decimal.Decimal):
         return float(value)
     if isinstance(value, enum.Enum):
         return to_json(value.value)
+    if isinstance(value, datetime.datetime):
+        return value.date().isoformat()
     if isinstance(value, (datetime.date, datetime.time)):
         return value.isoformat()
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
@@ -202,13 +215,14 @@ def check_case(test, function, case):
         test.skipTest(f"{target} is not implemented")
     call_text = f"{function['id']}({', '.join(map(repr, case['args']))})"
     for _ in range(case.get("repeat", 1)):
+        args = from_json(case["args"])
         if expect.get("throws"):
             try:
-                result = impl(case["args"])
+                result = impl(args)
             except Exception:
                 continue
             test.fail(f"{call_text}: expected an error, got {result!r}")
-        result = to_json(impl(case["args"]))
+        result = to_json(impl(args))
         if "returns" in expect:
             if not values_equal(expect["returns"], result):
                 test.fail(

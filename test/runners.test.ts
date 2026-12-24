@@ -11,8 +11,12 @@ import { getAdapter } from "../src/languages/registry.js";
 import { fsharpLiteral } from "../src/languages/dotnet/runner.js";
 import { erlangTerm } from "../src/languages/erlang/runner.js";
 import { rustLiteral } from "../src/languages/rust/runner.js";
+import { matchFields } from "../src/languages/shared/structs.js";
+import { calendarDates, OMITTED } from "../src/core/values.js";
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
+
+const day = (date: string) => ({ $date: date });
 
 /** Extract the fixture, then call `symbol(args)` for each case through the real runner. */
 async function run(language: string, entry: string, cases: Array<[string, unknown[]]>, options: Record<string, unknown> = {}) {
@@ -26,7 +30,7 @@ async function run(language: string, entry: string, cases: Array<[string, unknow
     return { id: `c${i}`, symbol, args };
   });
   const results = await adapter.runner!.run(ctx, calls);
-  return results.map((r: RunnerResult) => (r.ok ? r.value : r.unsupported ? "<unsupported>" : "<error>"));
+  return results.map((r: RunnerResult) => (r.ok ? calendarDates(r.value) : r.unsupported ? "<unsupported>" : "<error>"));
 }
 
 const n = (name: string, ...args: TypeNode[]): TypeNode => (args.length ? { kind: "name", name, args } : { kind: "name", name });
@@ -72,9 +76,29 @@ describe("literal builders (from structured types)", () => {
 /** More calls than one function of the generated program holds, and more bad ones than a compiler lists by default. */
 const many = (name: string): Array<[string, unknown[]]> => Array.from({ length: 450 }, (_, i) => [name, [i % 4 === 0 ? i : String(i)]]);
 
+describe("dates and structs in literals", () => {
+  it("a date argument is the date type of the language", () => {
+    assert.match(goLiteral({ kind: "name", name: "time.Time", pkg: "time" }, day("2024-01-02"), "p0", "x"), /^time\.Date\(2024, 1, 2, /);
+    assert.equal(rustLiteral(n("chrono::NaiveDate"), day("2024-01-02")), "chrono::NaiveDate::from_ymd_opt(2024, 1, 2).unwrap()");
+    assert.equal(erlangTerm(day("2024-01-02")), "{2024, 1, 2}");
+    assert.equal(fsharpLiteral(n("DateTime"), day("2024-01-02")), "(System.DateTime(2024, 1, 2))");
+    assert.throws(() => rustLiteral(n("chrono::NaiveDate"), "2024-01-02"));
+    assert.throws(() => fsharpLiteral(n("DateTime"), "2024-01-02"));
+  });
+  it("an options key goes to the field of that name, or the one the lib config names; others are reported", () => {
+    const struct = { fields: [{ name: "UF", typeNode: n("string") }, { name: "IncludeSaturday", typeNode: n("bool") }] };
+    const { given, unknown } = matchFields("O", struct, { stateCode: "SP", includeSaturday: true, nope: 1 }, { "O.UF": "stateCode" });
+    assert.deepEqual([[...given], unknown], [[["UF", "SP"], ["IncludeSaturday", true]], ["nope"]]);
+  });
+});
+
 describe("runners (same protocol, every language)", () => {
   it("python", { skip: !which("python3") && "no python3" }, async () => {
     assert.deepEqual(await run("python", "pkg", [["is_valid_cpf", ["12345678901"]], ["cpf.format_cpf", ["x"]], ["cpf.generate", []], ["cep.format", ["1"]], ["is_valid_cpf", []], ["is_valid_cpf", ["1", "2", "3"]]]), [true, "x", [], null, "<unsupported>", "<unsupported>"]);
+    assert.deepEqual(
+      await run("python", "pkg", [["cpf.due", [day("2024-01-30"), 2, "SP"]], ["cpf.due", [day("2024-01-30"), OMITTED, "SP"]], ["cpf.due", [day("2024-01-30"), 1, "SP", 4]]]),
+      [{ date: "2024-02-01", state_code: "SP" }, { date: "2024-01-30", state_code: "SP" }, "<unsupported>"]
+    );
   });
   it("typescript", async () => {
     assert.deepEqual(await run("typescript", "src/index.ts", [["isValidCpf", ["12345678901"]], ["formatCpf", [5]], ["generateCpf", []]]), [true, "5", "00000000000"]);
@@ -84,6 +108,11 @@ describe("runners (same protocol, every language)", () => {
       await run("ruby", "lib", [["CPFUtils.valid?", ["12345678901"]], ["CPFUtils.generate", []], ["CPFUtils.valid?", []], ["CPFUtils.format_cpf", ["1", { pad: true }]], ["CPFUtils.format_cpf", ["1", { nope: 1 }]]], { namespace: "Demo" }),
       [true, "00000000000", "<unsupported>", "1", "<unsupported>"]
     );
+    assert.deepEqual(await run("ruby", "lib", [["CPFUtils.state", [{ stateCode: "SP" }]]], { namespace: "Demo", fields: { "CPFUtils.uf": "stateCode" } }), ["SP"]);
+    assert.deepEqual(
+      await run("ruby", "lib", [["CPFUtils.due", [day("2024-01-30"), { stateCode: "SP", days: 2 }]], ["CPFUtils.due", [day("2024-01-30"), OMITTED, 2]], ["CPFUtils.due", [day("2024-01-30"), { nope: 1 }]]], { namespace: "Demo" }),
+      [{ date: "2024-02-01", stateCode: "SP" }, { date: "2024-02-01", stateCode: null }, "<unsupported>"]
+    );
   });
   it("go (generated program in a go.work)", { skip: !which("go") && "no go" }, async () => {
     assert.deepEqual(
@@ -91,6 +120,10 @@ describe("runners (same protocol, every language)", () => {
       [true, "<error>", null, "-", "<unsupported>"]
     );
     assert.deepEqual(await run("go", ".", many("cpf.IsValid")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : false)));
+    assert.deepEqual(
+      await run("go", ".", [["cpf.Due", [day("2024-01-30"), { stateCode: "SP", days: 2, skip: ["a", "b"] }]], ["cpf.Due", [day("2024-01-30")]], ["cpf.Due", [day("2024-01-30"), { nope: 1 }]]], { fields: { "DueOptions.UF": "stateCode", "DueInfo.UF": "stateCode" } }),
+      [{ Date: "2024-02-01", stateCode: "SP", Skips: 2, Note: null }, { Date: "2024-01-30", stateCode: "", Skips: 0, Note: null }, "<unsupported>"]
+    );
   });
   it("erlang (erlc + escript)", { skip: !which("erlc") && "no erlang" }, async () => {
     assert.deepEqual(
@@ -103,6 +136,10 @@ describe("runners (same protocol, every language)", () => {
       await run("dotnet", "Lib", [["Cpf.IsValid", ["x"]], ["Cpf.Format", ["1"]], ["Cpf.Generate", []], ["Nested.Inner", [1, 2]], ["Cpf.IsValid", [1]], ["Cpf.Codes", []]]),
       [true, "1", "00000000000", 3, "<unsupported>", [1, 2]]
     );
+    assert.deepEqual(
+      await run("dotnet", "Lib", [["Cpf.Due", [day("2024-01-30"), { stateCode: "SP", days: 2 }]], ["Cpf.Due", [day("2024-01-30")]], ["Cpf.Due", ["2024-01-30"]]], { fields: { "DueOptions.State": "stateCode", "DueInfo.State": "stateCode" } }),
+      [{ stateCode: "SP", Date: "2024-02-01" }, { stateCode: null, Date: "2024-01-30" }, "<unsupported>"]
+    );
   });
   it("rust (generated crate)", { skip: !which("cargo") && "no cargo", timeout: 240_000 }, async () => {
     assert.deepEqual(
@@ -110,5 +147,9 @@ describe("runners (same protocol, every language)", () => {
       [true, "1", false, 2, "<unsupported>"]
     );
     assert.deepEqual(await run("rust", "src/lib.rs", many("cpf.format_cpf")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : v)));
+    assert.deepEqual(
+      await run("rust", "src/lib.rs", [["cpf.due", ["1", { stateCode: "SP" }]], ["cpf.due", ["1"]], ["cpf.due", [""]], ["cpf.due", ["1", { nope: 1 }]]], { fields: { "DueOptions.uf": "stateCode", "DueInfo.uf": "stateCode" } }),
+      [{ stateCode: "SP", days: 0 }, { stateCode: null, days: 0 }, null, "<unsupported>"]
+    );
   });
 });

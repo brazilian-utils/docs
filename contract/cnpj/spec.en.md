@@ -81,7 +81,7 @@ Examples:
 
 - Valid: `03560714000142` (valid numeric CNPJ)
 - Valid: `9359QAG9000184` (valid alphanumeric CNPJ)
-- `03.560.714/0001-42`: pending decision. The reference (JS) accepts it, the other libraries do not.
+- Valid: `03.560.714/0001-42` (the mask is ignored)
 - Invalid: `00111222000133` (invalid check digits)
 - Invalid: `12ABC34501DE3X` (the check digits must be numeric)
 - Invalid: `12ABC34501DE3` (must contain exactly 14 characters)

@@ -1,6 +1,7 @@
 import type { LanguageAdapter } from "../languages/types.js";
 import { checkParam, checkReturn, parseCType } from "./ctype.js";
 import type { ContractFunction, Issue, NativeSymbol } from "./model.js";
+import { OMITTED } from "./values.js";
 
 /**
  * Compare a native symbol to the contract signature ("input API -> output API").
@@ -55,7 +56,7 @@ export function nativeArgs(fn: ContractFunction, symbol: NativeSymbol, adapter: 
   if (!spread || args.length <= spread.index || !options || typeof options !== "object" || Array.isArray(options)) return args;
   const values = spread.fields.map((f) => (options as Record<string, unknown>)[f]);
   while (values.length && values[values.length - 1] === undefined) values.pop();
-  return [...args.slice(0, spread.index), ...values.map((v) => (v === undefined ? null : v))];
+  return [...args.slice(0, spread.index), ...values.map((v) => (v === undefined ? (adapter.namedArgs ? OMITTED : null) : v))];
 }
 
 function checkFlat(fn: ContractFunction, symbol: NativeSymbol, adapter: LanguageAdapter): Issue[] {

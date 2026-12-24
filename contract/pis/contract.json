@@ -25,7 +25,7 @@
           "- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).",
           "- A value with no digits (empty, or only letters and symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the full zero mask (`000.00000.00-0`).",
           "- Digits after the 11th are dropped.",
-          "- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has and returns an empty string for empty or invalid input. Other libraries return `null`."
+          "- It formats only the characters an incomplete value has and returns an empty string for empty or invalid input."
         ],
         "pt-BR": [
           "Formata um PIS como `000.00000.00-0`.",
@@ -37,7 +37,7 @@
           "- Um número só é lido se for um inteiro seguro não negativo. Número negativo, fracionário, não finito ou inseguro retorna uma string vazia (a 2.4.0 lia os dígitos de qualquer número, descartando sinal e ponto decimal).",
           "- Um valor sem dígitos (vazio, ou só letras e símbolos) retorna uma string vazia mesmo com `options.pad`. Até a 2.4.0, `pad` retornava a máscara inteira de zeros (`000.00000.00-0`).",
           "- Os dígitos depois do 11º são descartados.",
-          "- Decisão pendente (findings §2 #2, #3): a referência (JS) formata só os caracteres que um valor incompleto tem e retorna uma string vazia para entrada vazia ou inválida. Outras bibliotecas retornam `null`."
+          "- Formata só os caracteres que um valor incompleto tem e retorna uma string vazia para entrada vazia ou inválida."
         ]
       },
       "references": [
@@ -123,7 +123,9 @@
         { "args": ["", { "pad": true }], "returns": "", "note": "JavaScript's own test: should return an empty string for a value without digits even when padding" },
         { "args": ["abc", { "pad": true }], "returns": "", "note": "JavaScript's own test: should return an empty string for a value without digits even when padding" },
         { "args": ["12345678901"], "returns": "123.45678.90-1", "note": "JavaScript docs example" },
-        { "args": ["123456789", { "pad": true }], "returns": "001.23456.78-9", "note": "JavaScript docs example" }
+        { "args": ["123456789", { "pad": true }], "returns": "001.23456.78-9", "note": "JavaScript docs example" },
+        { "name": "decision-incomplete", "args": ["1234"], "returns": "123.4", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does" },
+        { "name": "decision-no-digits", "args": ["--"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null" }
       ]
     },
     "generate": {
@@ -166,8 +168,8 @@
           "- The function ignores whitespace and the characters `.`, `-`, `/`, `(`, `)`, `,` and `*`, in any number and position. Any other character makes the value invalid. Exactly 11 digits are required once they are removed, and the check digit must match.",
           "- The check-digit weights are 3, 2, 9, 8, 7, 6, 5, 4, 3 and 2 over the first 10 digits, with modulus 11.",
           "- Only a string is read. Any other type returns `false`.",
-          "- Pending decision (findings §1): the reference (JS) rejects a value whose digits are all the same as a reserved number. The other libraries accept them when the check digit matches.",
-          "- Pending decision (findings §2 #1): the reference (JS) ignores those formatting characters and whitespace. Other libraries accept digits only."
+          "- Rejects a value whose digits are all the same as a reserved number. Of those, only `00000000000` has a matching check digit.",
+          "- It ignores those formatting characters and whitespace."
         ],
         "pt-BR": [
           "Valida um PIS/PASEP/NIT: 10 dígitos base e um dígito verificador por módulo 11.",
@@ -176,8 +178,8 @@
           "- A função ignora espaços em branco e os caracteres `.`, `-`, `/`, `(`, `)`, `,` e `*`, em qualquer quantidade e posição. Qualquer outro caractere torna o valor inválido. São exigidos exatamente 11 dígitos depois de removidos, e o dígito verificador precisa conferir.",
           "- Os pesos do dígito verificador são 3, 2, 9, 8, 7, 6, 5, 4, 3 e 2 sobre os 10 primeiros dígitos, com módulo 11.",
           "- Só uma string é lida. Qualquer outro tipo retorna `false`.",
-          "- Decisão pendente (findings §1): a referência (JS) rejeita como número reservado um valor com todos os dígitos iguais. As outras bibliotecas aceitam esses valores quando o dígito verificador confere.",
-          "- Decisão pendente (findings §2 #1): a referência (JS) ignora esses caracteres de formatação e os espaços em branco. Outras bibliotecas aceitam apenas dígitos."
+          "- Rejeita como número reservado um valor com todos os dígitos iguais. Desses, só `00000000000` tem o dígito verificador correto.",
+          "- Ignora esses caracteres de formatação e os espaços em branco."
         ]
       },
       "references": [
@@ -220,7 +222,8 @@
         { "args": ["120/56874/10-7"], "returns": true, "note": "JavaScript's own test: should return true when is valid PIS with a slash mask" },
         { "args": ["120 56874 10 7"], "returns": true, "note": "JavaScript's own test: should return true when is valid PIS with a whitespace mask" },
         { "args": ["120.1213.266-0"], "returns": true, "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0" },
-        { "args": ["120.7041.469-0"], "returns": true, "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0" }
+        { "args": ["120.7041.469-0"], "returns": true, "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0" },
+        { "name": "decision-masked", "args": ["120.56412.84-7"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
       ]
     },
     "parse": {

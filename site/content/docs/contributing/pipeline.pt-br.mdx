@@ -34,7 +34,7 @@ Um push novo no mesmo pull request cancela a execução em andamento. Esses jobs
 
 ## O que roda num merge em main
 
-Um merge em main inicia o workflow Conformance quando muda os mesmos caminhos acima, ou `site/`. O workflow tem três jobs.
+Um merge em main inicia o workflow Conformance quando muda os mesmos caminhos acima, ou `site/`. O workflow tem quatro jobs.
 
 <Steps>
 
@@ -42,7 +42,9 @@ Um merge em main inicia o workflow Conformance quando muda os mesmos caminhos ac
 
 2. O **lib-repos** só roda quando o `LIBS_TOKEN` existe. Ele começa de um checkout limpo e não roda código de biblioteca. Ele abre uma issue `Implement <função>` em cada biblioteca que não tem uma função que o merge adicionou. Ele abre uma issue `Fix <função>` em cada biblioteca que falha num caso que o merge adicionou ou mudou. Ele atualiza cada issue `api-contract` aberta e fecha as que estão resolvidas. Por último, envia cada patch da suíte para um branch `api-contract/cases` na biblioteca e abre um PR, se nenhum estiver aberto.
 
-3. O **publish** publica o site no Cloudflare Pages. Ele só roda quando o site está completo e `PUBLISH_SITE` é `true`.
+3. O **parity** escreve a [matriz de paridade](https://github.com/brazilian-utils/docs/blob/main/docs/parity.pt-br.md) do repositório docs a partir dos relatórios desta execução e faz o commit em main. Ele só faz o commit quando um resultado ou o commit de uma biblioteca mudou, ou quando a última matriz tem 30 dias.
+
+4. O **publish** publica o site no Cloudflare Pages. Ele só roda quando o site está completo e `PUBLISH_SITE` é `true`.
 
 </Steps>
 
@@ -141,6 +143,8 @@ Um build fora do pipeline não precisa de variável. Estas são opcionais:
 | Aviso: `vars.PUBLISH_SITE is not 'true'` | falta a variável | Defina `PUBLISH_SITE` como `true`. O site foi montado mas não foi publicado. |
 | Alerta: `the site did not build` | o build do site falhou | Leia o log do passo de build e corrija. O último site continua no ar. |
 | Alerta: `N of M libs have a report` | uma biblioteca quebrou, por exemplo o branch padrão dela não compila | Leia o log do passo de verificação. O último site continua no ar até cada biblioteca receber um relatório. |
+| A execução noturna parou e a aba Actions diz que o workflow está desativado | o GitHub desativa os agendamentos de um repositório sem commit há 60 dias | Vá em Actions, depois Conformance, depois Enable workflow. A partir daí, os commits do job parity mantêm o agendamento ligado. |
+| O job parity falhou | uma biblioteca não tem relatório, ou main recusa pushes do workflow | Leia o log do job. A última matriz continua lá. |
 | Um merge não abriu issues | a execução falhou antes do passo das issues | Rode o workflow à mão com `since` apontando para o commit antes do merge. |
 | Alerta: `<commit> is not in the repository` | um force-push apagou o commit antes do merge | Rode o workflow à mão com `since` apontando para um commit antes do merge. |
 | Duas issues abertas para a mesma função | duas execuções abriram a issue ao mesmo tempo | Nada. A próxima execução fecha a mais nova e mantém a mais antiga. |

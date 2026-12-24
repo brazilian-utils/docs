@@ -199,6 +199,7 @@
     "licensePlate.isValid#[\"kds4w15\"]",
     "licensePlate.isValid#[\"wdg1s21\"]",
     "passport.format#[\"AB123456\"]",
+    "passport.format#decision-lowercase",
     "passport.format#strips-symbols",
     "passport.generate#generated-is-valid",
     "passport.isValid#[\"1\"]",

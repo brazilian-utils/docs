@@ -24,6 +24,12 @@ let rec toJson (o: obj) : string =
     | :? IDictionary as d ->
         let items = [ for k in d.Keys -> str (string k) + ":" + toJson d.[k] ]
         "{" + String.Join(",", items) + "}"
+    | :? IEnumerable as e when o.GetType().IsGenericType && o.GetType().GetGenericTypeDefinition() = typedefof<Map<_, _>> ->
+        // An F# Map is not an IDictionary: a sequence of KeyValuePair.
+        let item (kv: obj) =
+            let get (name: string) = kv.GetType().GetProperty(name).GetValue kv
+            str (string (get "Key")) + ":" + toJson (get "Value")
+        "{" + String.Join(",", [ for kv in e -> item kv ]) + "}"
     | :? IEnumerable as e when not (FSharpType.IsUnion(o.GetType(), true)) || o.GetType().IsGenericType && o.GetType().GetGenericTypeDefinition() = typedefof<list<_>> ->
         // F# lists are unions too: encode every sequence (lists, arrays, seqs) as a JSON array.
         "[" + String.Join(",", [ for x in e -> toJson x ]) + "]"

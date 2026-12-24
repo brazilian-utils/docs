@@ -24,5 +24,5 @@ under its domain, mapping the contract function id to a lambda that takes the ca
 
 Constants resolve inside `BrazilianUtils` (the module is included). Adapt idioms in the lambda
 (keyword options, argument order, ...). Results are converted to JSON form (`ApiContract.json_form`:
-symbols -> strings, BigDecimal -> Float, Date/Time -> ISO-8601, Struct/objects -> Hash) before
+symbols -> strings, BigDecimal -> Float, Date/Time -> calendar day, Struct/objects -> Hash) before
 comparison. An id that is not in the suite makes the "registers only contract functions" example fail.

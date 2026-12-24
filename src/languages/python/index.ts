@@ -65,6 +65,7 @@ export const python: LanguageAdapter = {
   id: "python",
   aliases: ["py"],
   displayName: "Python",
+  namedArgs: true,
   candidates: (fn) => [
     snake(fn.flatName), // facade: brutils.is_valid_cpf
     `${snake(fn.domain)}.${snake(fn.operation)}`, // module: brutils.cpf.is_valid
