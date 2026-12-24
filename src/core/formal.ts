@@ -21,7 +21,7 @@ import type { DiffLib } from "./differential.js";
 import type { Contract, RunnerCall, RunnerResult } from "./model.js";
 import { CONTRACT_DIR, PACKAGE_ROOT } from "./paths.js";
 import { runAsync, type RunResult } from "./shell.js";
-import { nativeArgs } from "./signature.js";
+import { nativeCall } from "./signature.js";
 import { slugOf } from "../../site/src/lib/usage-format.mjs";
 
 const SPOCK_DIR = path.join(PACKAGE_ROOT, "tools", "spock");
@@ -232,9 +232,11 @@ export async function recordCalls(contract: Contract, lib: DiffLib, calls: Forma
   const planned: Array<{ call: FormalCall; id: string }> = [];
   const runs: RunnerCall[] = [];
   const missing = new Set<string>();
+  const refused: RunnerResult[] = [];
   const plan = (id: string, fn: string, args: unknown[]) => {
-    const symbol = boundById.get(fn)!;
-    runs.push({ id, symbol, args: nativeArgs(contract.functions.get(fn)!, symbol, lib.adapter, args) });
+    const call = nativeCall(contract.functions.get(fn)!, boundById.get(fn)!, lib.adapter, args);
+    if (call.unsupported) refused.push({ id, ok: false, error: call.unsupported, unsupported: true });
+    else runs.push({ id, symbol: call.symbol, args: call.args });
   };
   calls.forEach((call, i) => {
     if (!boundById.has(call.fn) || (call.also && !boundById.has(call.also.fn))) return void missing.add(call.fn);
@@ -242,7 +244,7 @@ export async function recordCalls(contract: Contract, lib: DiffLib, calls: Forma
     plan(`v${i}`, call.fn, call.args);
     if (call.also) plan(`w${i}`, call.also.fn, call.also.args);
   });
-  const results = new Map((runs.length ? await lib.adapter.runner!.run(lib.ctx, runs) : []).map((r) => [r.id, r]));
+  const results = new Map([...refused, ...(runs.length ? await lib.adapter.runner!.run(lib.ctx, runs) : [])].map((r) => [r.id, r]));
   const recorded: Recorded[] = [];
   const answerTo = (id: string): RunnerResult => results.get(id) ?? { id, ok: false, error: "no result", unsupported: true };
   for (const { call, id } of planned) {

@@ -66,7 +66,7 @@ São os únicos. O Spock prova que qualquer outro dígito errado, um por vez, é
 - Máscaras, espaços e outros textos em `isValid`. Os modelos leem dígitos, e o que fazer com o resto ainda é uma decisão pendente no contrato.
 - Valores bem no meio de duas unidades, como `0.125`. O contrato não diz para onde eles vão, e as bibliotecas divergem, então o modelo aceita os dois vizinhos.
 - O prefixo `R$ `, que também é uma decisão pendente.
-- Chamadas que o executor de uma linguagem não consegue fazer. O comando as lista como "not run". Por exemplo, o Go não recebe as opções de `cnpj.isValid`, e o .NET não recebe um valor fracionário.
+- Chamadas que o executor de uma linguagem não consegue fazer. O comando as lista como "not run". Por exemplo, `currency.format` não tem opções em Python.
 - O próprio Spock. Ele é novo, por isso a versão é fixa.
 
 ## Divergências conhecidas
