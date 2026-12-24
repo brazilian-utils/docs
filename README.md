@@ -19,6 +19,11 @@ behavior.
   in every library that does not have it. A merged bug-fix case opens an issue in every
   library that fails it. The pipeline closes these issues automatically when the work is
   done. A bot also opens a PR in a library when its copy of the suite changes.
+- **Formal models**: for some rules (CPF, CNPJ, currency) the contract also has a model that
+  [Spock](https://spock.leostera.dev) checks for every input. The answers of every library are
+  compared with the same model. Read
+  [Formal models](site/content/docs/contributing/formal-models.mdx) for what this proves and
+  what it only tests.
 - **Documented once**: the docs site ([`site/`](site), Next.js + Fumadocs, English and Portuguese) is
   built from the contract. It has one page per utility with the spec, the signature of each
   function, its status in every library, a usage tab per library (from the
@@ -96,6 +101,7 @@ language.
 | `site-data [--out site]` | Exports the latest reports for the docs site: `site/.generated/status.json` (status per library and function, failing cases, usage), badges, the JSON suite |
 | `usage [--scaffold] [--materialize] [--path .] [--strict]` | Shows which implemented functions each library documents (its usage files and reference page, else `site/fixtures/usage/<lib>/`). `--scaffold` writes the missing sections from the cases the library passes. `--materialize` writes a reference page out as usage files |
 | `diff [--fn 'cpf.*']` | Runs differential testing across libraries. `--baseline` records the current splits. `--fail-on-new` fails only on new splits. `--propose [--unanimous] [--apply]` turns agreed answers into contract tests |
+| `verify [--models] [-d <domain>]` | Checks the formal models (`contract/<domain>/model.spock`) with [Spock](https://spock.leostera.dev), then compares what every library answers with them. `npm run verify` installs the pinned Spock first |
 | `changelog [--from ref] [--to ref]` | Writes the contract changes between git refs (new functions, signature changes, new or changed cases) as markdown |
 | `doctor` | Lists the toolchains that every configured library needs, and what is missing |
 | `probe <fn> <args...>` | Calls one function with the same arguments in every library and shows the results side by side |
@@ -223,15 +229,18 @@ For the contract and library config format, read [docs/contract.md](docs/contrac
 
 ```
 contract/        the shared contract: one folder per domain (kebab-case), contract.json with
-                 functions and test cases, plus optional specs and references
+                 functions and test cases, plus optional specs, references and a formal model
+                 (model.spock, with known-divergences.json)
 libs/            one JSON per implementation: repo, language, bindings, ignores, waivers
 baselines/       what conforms today, per lib (CI fails on regressions); _corpus.json = the mined inputs `diff` compares; _divergences.json = known splits
 snapshots/       extracted public API per lib (API changes show up in PR diffs)
 src/core/        contract, types, matching, signatures, conformance, diff, baselines
 src/languages/   one adapter per language (+ helper scripts in the language itself)
+src/formal/      the calls `verify` makes for each formal model, and the mistakes planted for it
 src/reporters/   console, markdown, brief, HTML dashboard
 test/            unit + integration tests, fixtures per language
 action.yml       GitHub Action for the libs' CI
+tools/spock/     the pinned Spock model checker
 templates/       workflows and test harnesses to copy into each lib repo
 site/            the docs site (Next.js + Fumadocs), built from all of the above
 ```
