@@ -377,11 +377,6 @@
     "dotnet,python,ruby,rust | go,javascript",
     "javascript | python | ruby"
   ],
-  "legalProcess.generate": [
-    "dotnet | go | javascript | python | ruby | rust",
-    "dotnet,javascript,python,ruby | go",
-    "dotnet,javascript,python,ruby,rust | go"
-  ],
   "legalProcess.isValid": [
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,go,python,ruby,rust | javascript",

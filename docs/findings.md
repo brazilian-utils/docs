@@ -30,7 +30,7 @@ Every function in every library: **[parity matrix](parity.md)** · **[matriz de 
 
 The contract has 182 functions in 52 domains and 5,200 cases. 48 domains have no long spec yet, and 0 functions have no cases.
 
-`diff` also compares the 1,420 mined inputs of `baselines/_corpus.json`. It knows 441 splits in 118 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
+`diff` also compares the 1,420 mined inputs of `baselines/_corpus.json`. It knows 438 splits in 117 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
 <!-- parity:end -->
 
 The runners pass dates, parameter structs and options in every language. A function is "not verified"

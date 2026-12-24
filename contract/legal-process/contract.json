@@ -112,12 +112,12 @@
       "returns": "string?",
       "tests": [
         { "name": "generated-is-valid", "args": [], "satisfies": "legalProcess.isValid", "repeat": 5, "note": "every generated value must pass the lib's own validator" },
-        { "args": [{ "year": 10000 }], "returns": null, "note": "JavaScript's own test: should return null for years above 9999" },
-        { "args": [{ "year": 99999 }], "returns": null, "note": "JavaScript's own test: should return null for years above 9999" },
-        { "args": [{ "court": 0 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": 10 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": 1.5 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": -1 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "year": 10000 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for years above 9999" },
+        { "args": [{ "year": 99999 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for years above 9999" },
+        { "args": [{ "court": 0 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": 10 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": 1.5 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": -1 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
         { "name": "year-in-range", "args": [{ "year": 2099 }], "matches": "^\\d{20}$", "note": "JavaScript docs: year sets the AAAA field, from the current year to 9999" },
         { "name": "court-5", "args": [{ "year": 2099, "court": 5 }], "matches": "^\\d{13}5\\d{6}$", "repeat": 5, "note": "JavaScript docs example: court sets the órgão J" }
       ]
