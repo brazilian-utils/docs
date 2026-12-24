@@ -217,7 +217,8 @@
         { "args": [{ "bankCode": "246", "agency": "1234", "account": "123456", "digit": "3" }], "returns": false, "note": "a digit that none of the three generic checks gives is rejected" },
         { "args": [{ "bankCode": "001", "agency": "1-584", "account": "0021.0169", "digit": "6" }], "returns": true, "note": "non-digits are removed from agency and account" },
         { "args": [null], "returns": false, "note": "a value that is not an object is invalid" },
-        { "args": [{ "bankCode": 1, "agency": "1", "account": "1", "digit": "1" }], "returns": false, "note": "a field that is not a string makes the account invalid" }
+        { "args": [{ "bankCode": 1, "agency": "1", "account": "1", "digit": "1" }], "returns": false, "note": "a field that is not a string makes the account invalid" },
+        { "name": "itau-digit-is-never-a-letter", "args": [{ "bankCode": "341", "agency": "2545", "account": "02366", "digit": "P" }], "returns": false }
       ]
     }
   }

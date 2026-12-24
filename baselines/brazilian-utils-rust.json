@@ -1,7 +1,6 @@
 {
   "library": "brazilian-utils-rust",
   "ok": [
-    "boleto.generate",
     "boleto.parse",
     "caepf.format",
     "caepf.isValid",
@@ -183,6 +182,7 @@
     "bankAccount.isValid#[{\"bankCode\":\"998\",\"agency\":\"1234\",\"account\":\"123456\",\"digit\":\"1\"}]",
     "bankAccount.isValid#[{\"bankCode\":\"999\",\"agency\":\"1234\",\"account\":\"123456\",\"digit\":\"6\"}]",
     "bankAccount.isValid#[{\"bankCode\":\"abc\",\"agency\":\"def\",\"account\":\"ghi\",\"digit\":\"j\"}]",
+    "bankAccount.isValid#itau-digit-is-never-a-letter",
     "boleto.format#[\"00190000090114971860168524522114675860000102656\"]",
     "boleto.format#[\"1\"]",
     "boleto.format#[\"10\"]",
@@ -1872,6 +1872,7 @@
     "phone.isValidLandline#[\"1172654321\"]",
     "phone.isValidLandline#[\"551130000000\"]",
     "phone.isValidLandline#[\"5530000000\"]",
+    "phone.isValidLandline#area-code-23-does-not-exist",
     "phone.isValidLandline#country-code",
     "phone.isValidLandline#empty",
     "phone.isValidLandline#mobile",

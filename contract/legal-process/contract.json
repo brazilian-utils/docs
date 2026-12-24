@@ -207,7 +207,10 @@
         { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" },
         { "name": "decision-year-2026-state", "args": ["1234567-42.2026.8.26.0100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
         { "name": "decision-year-2026-labor", "args": ["7654321-88.2026.5.02.0011"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
-        { "name": "decision-year-2026-federal", "args": ["0001234-20.2026.4.03.6100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" }
+        { "name": "decision-year-2026-federal", "args": ["0001234-20.2026.4.03.6100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
+        { "args": ["79173484620262020000"], "returns": false },
+        { "args": ["26102246220263030000"], "returns": false },
+        { "args": ["00001005820081010000"], "returns": false }
       ]
     },
     "parse": {

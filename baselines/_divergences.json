@@ -205,6 +205,7 @@
   ],
   "cns.isValid": [
     "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,ruby | rust",
     "dotnet,go,javascript,rust | ruby",
     "dotnet,go,ruby,rust | javascript",
     "javascript | ruby"
@@ -472,7 +473,8 @@
     "javascript | ruby"
   ],
   "number.convertToWords": [
-    "dotnet | go,javascript,ruby,rust"
+    "dotnet | go,javascript,ruby,rust",
+    "javascript | ruby"
   ],
   "passport.format": [
     "dotnet,go,javascript,ruby,rust | erlang,python"
@@ -511,6 +513,7 @@
     "erlang | go,ruby | javascript,rust"
   ],
   "phone.isValidLandline": [
+    "dotnet,javascript,rust | go,ruby",
     "dotnet,ruby | go,javascript,rust",
     "dotnet,ruby,rust | go,javascript"
   ],
