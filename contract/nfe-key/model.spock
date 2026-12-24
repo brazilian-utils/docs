@@ -1,0 +1,125 @@
+// Access key of a DF-e (NF-e, NFC-e, CT-e, ...), 44 characters. The rule is data for
+// _models/number.spock.
+//
+// Left out: rule B03-10, which refuses a random code equal to the document number or to one of 20
+// listed values. Comparing two fields would need both in the state.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int>;
+const UNSEEN: Set<Int> = 0..=42;
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = fours(10) ++ [(4, 0)];
+
+fn fours(n: Int) -> Seq<(Int, Int)> {
+    if n == 0 { [] } else { fours(n - 1).push((4, mask::SPACE)) }
+}
+
+const STATES: Set<Int> = 11..=17 | 21..=29 | 31..=33 | {35} | 41..=43 | 50..=53;
+const KEY: number::Layout = number::Layout {
+    ..number::plain(44),
+    checks: [number::check(43, number::cycle(43, 2, 9), number::mod11())],
+    spans:
+        [
+            // The month, and a document number that is not all zeros.
+            number::Span { from: 4, low: [0, 1], high: [1, 2] },
+            number::Span {
+                from: 25,
+                low: number::repeat(0, 8).push(1),
+                high: number::repeat(9, 9),
+            },
+        ],
+    // The root and the order of the issuer's CNPJ.
+    letters: [(6, 18)],
+};
+
+// The document models, and the emission types each one has.
+fn document(models: Set<Int>, emissions: Set<Int>) -> number::Layout {
+    number::Layout {
+        ..KEY,
+        codes:
+            [
+                number::Code { from: 0, length: 2, values: STATES },
+                number::Code { from: 20, length: 2, values: models },
+                number::Code { from: 34, length: 1, values: emissions },
+            ],
+    }
+}
+
+model validate {
+    const SYMBOLS = 0..=9 | 17..=42;
+    const LAYOUTS = [
+        document({55, 65}, 1..=7 | {9}),
+        document({57}, {1, 3, 4, 5, 7, 8}),
+        document({58}, 1..=3),
+        document({62, 63, 66}, {1, 2}),
+        document({64}, {1, 2, 7, 8}),
+        document({67}, {1, 5, 7, 8}),
+    ];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+// Of the check digit alone, with digits: remainders 0 and 1 share the digit 0, so a typo can pass
+// in any position.
+model one_wrong_digit {
+    const SYMBOLS = 0..=9;
+    const LAYOUTS = [
+        number::Layout {
+            ..number::plain(44),
+            checks: KEY.checks,
+        },
+    ];
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    const SYMBOLS = {};
+    const LAYOUTS = [];
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const LAYOUTS = [];
+    const SYMBOLS = {};
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

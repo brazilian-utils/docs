@@ -1,0 +1,28 @@
+// CSOSN: ten codes of 3 digits. The model only says what `verify` compares.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+const LAYOUTS: Seq<number::Layout> = [
+    number::Layout {
+        ..number::plain(3),
+        codes:
+            [
+                number::Code {
+                    from: 0,
+                    length: 3,
+                    values: {101, 102, 103, 201, 202, 203, 300, 400, 500, 900},
+                },
+            ],
+    },
+];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+}

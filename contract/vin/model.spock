@@ -1,0 +1,80 @@
+// VIN, 17 characters. The check digit is North American (49 CFR 565.15) and asked for with an
+// option. The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+// Every digit and letter but I, O and Q.
+const SYMBOLS: Set<Int> = 0..=9 | 17..=42;
+const UNSEEN: Set<Int> = (0..=16) - {8};
+// What each character counts as: a digit its value, the letters 1 to 9 in rows.
+const READS: Seq<Int> = number::from_to(0, 9) ++ number::repeat(0, 7) ++ [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    7,
+    0,
+    9,
+] ++ number::from_to(2, 9);
+
+fn position(at: Int, values: Set<Int>) -> number::Code {
+    number::Code { from: at, length: 1, values: values }
+}
+
+const ALLOWED: Set<Int> = (0..=9 | 17..=42) - {25, 31, 33};
+
+fn allowed(at: Int, last: Int) -> Seq<number::Code> {
+    if at > last { [] } else { [position(at, ALLOWED)] ++ allowed(at + 1, last) }
+}
+
+const VIN: number::Layout = number::Layout {
+    ..number::plain(17),
+    codes: allowed(0, 16),
+    varied: [(0, 17)],
+    letters: [(0, 17)],
+};
+
+model validate {
+    const LAYOUTS = [VIN];
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model validate_check_digit {
+    ..validate;
+    const LAYOUTS = [
+        number::Layout {
+            ..VIN,
+            checks:
+                [
+                    number::Check {
+                        ..number::check(
+                            8,
+                            [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2],
+                            [{0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {40}],
+                        ),
+                        end: 16,
+                        reads: READS,
+                    },
+                ],
+            // The model year is not U, Z or 0.
+            codes: allowed(0, 8) ++ [position(9, ALLOWED - {0, 37, 42})] ++ allowed(10, 16),
+        },
+    ];
+}

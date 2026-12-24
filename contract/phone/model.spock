@@ -1,0 +1,95 @@
+// Phone numbers: mobile, landline and service. No check digit: the model shows that no number is of
+// two kinds, with or without the country code.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+const AREA_CODES: Set<Int> = 11..=19 | {21, 22, 24, 27, 28} | 31..=35 | {37, 38} | 41..=49 | {
+    51,
+    53,
+    54,
+    55,
+} | 61..=69 | {71, 73, 74, 75, 77, 79} | 81..=89 | 91..=99;
+
+// The area code and what follows it, after `skip` digits of country code (55).
+fn subscriber(skip: Int, digits: Int, first: Set<Int>) -> number::Layout {
+    let codes = [
+        number::Code { from: skip, length: 2, values: AREA_CODES },
+        number::Code { from: skip + 2, length: 1, values: first },
+    ];
+    number::Layout {
+        ..number::plain(skip + 2 + digits),
+        codes:
+            if skip == 0 {
+                codes
+            } else {
+                [number::Code { from: 0, length: 2, values: {55} }] ++ codes
+            },
+    }
+}
+
+const MOBILE: Seq<number::Layout> = [subscriber(0, 9, {7, 8, 9}), subscriber(2, 9, {7, 8, 9})];
+const LANDLINE: Seq<number::Layout> = [subscriber(0, 8, 2..=6), subscriber(2, 8, 2..=6)];
+
+fn service(length: Int, prefix: Int, values: Set<Int>) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        codes: [number::Code { from: 0, length: prefix, values: values }],
+    }
+}
+
+const SERVICE: Seq<number::Layout> = [
+    // 0300, 0303, 0500, 0800 and 0900; 300x and 400x; and the public utility codes.
+    service(11, 4, {300, 303, 500, 800, 900}),
+    service(8, 3, {300, 400}),
+    service(3, 3, UTILITY),
+];
+const UTILITY: Set<Int> = {
+    100,
+    111,
+    112,
+    121,
+    123,
+    125,
+    138,
+    141,
+    142,
+    174,
+    180,
+    181,
+    185,
+    188,
+} | 102..=106 | 115..=118 | 127..=130 | 132..=136 | 145..=148 | 150..=168 | 190..=199;
+
+model validate_mobile {
+    const LAYOUTS = MOBILE;
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model validate_landline {
+    ..validate_mobile;
+    const LAYOUTS = LANDLINE;
+}
+
+model validate_service {
+    ..validate_mobile;
+    const LAYOUTS = SERVICE;
+}
+
+model validate_line {
+    ..validate_mobile;
+    const LAYOUTS = MOBILE ++ LANDLINE;
+}
+
+model one_kind {
+    ..validate_mobile;
+    const LAYOUTS = MOBILE ++ LANDLINE ++ SERVICE;
+    invariants = [number::State::one_layout];
+}

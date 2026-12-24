@@ -27,7 +27,7 @@ PR refreshing its `api-contract/` copy of the suite.
 ## Changing a formal model
 
 `contract/<domain>/model.spock` states the rule of a domain for every input, and
-`src/formal/<domain>.ts` lists the calls that compare the libraries with it. Run
+`src/formal/` lists the calls that compare the libraries with it. Run
 `npm run verify`. For how to write one, read
 [Formal models](site/content/docs/contributing/formal-models.mdx).
 

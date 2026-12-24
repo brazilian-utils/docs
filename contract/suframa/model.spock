@@ -1,0 +1,67 @@
+// SUFRAMA registration: 8 digits and 1 check digit, or one digit less when it starts with 0.
+// The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {0, 1, 2, 3, 4, 5, 6, 7};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [(2, mask::DOT), (4, mask::DOT), (3, 0)];
+const LAYOUTS: Seq<number::Layout> = [
+    number::Layout {
+        ..number::plain(9),
+        checks: [number::check(8, number::cycle(8, 2, 9), number::mod11())],
+        // The sector is not 00.
+        spans: [number::Span { from: 0, low: [0, 1], high: [9, 9] }],
+    },
+    number::Layout {
+        ..number::plain(8),
+        checks: [number::check(7, number::cycle(7, 2, 9), number::mod11())],
+        spans: [number::Span { from: 0, low: [1], high: [9] }],
+    },
+];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model one_wrong_digit {
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}

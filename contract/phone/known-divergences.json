@@ -1,0 +1,51 @@
+[
+  {
+    "fn": "phone.isValidMobile",
+    "libs": ["go", "ruby"],
+    "answer": "^true$",
+    "reason": "Accepts area codes that do not exist (23, 25, 26, 29, 36, 39, 52, 56 to 59, 72, 76, 78)."
+  },
+  {
+    "fn": "phone.isValidMobile",
+    "libs": ["go", "ruby"],
+    "answer": "^false$",
+    "reason": "Takes only mobile numbers that start with 9. The contract follows the numbering plan, which gives 7, 8 and 9 to mobile service."
+  },
+  {
+    "fn": "phone.isValidMobile",
+    "libs": ["dotnet"],
+    "answer": "^true$",
+    "reason": "Accepts mobile numbers that start with 6, and numbers longer than 11 digits."
+  },
+  {
+    "fn": "phone.isValidLandline",
+    "libs": ["go", "ruby"],
+    "answer": "^true$",
+    "reason": "Accepts area codes that do not exist (23, 25, 26, 29, 36, 39, 52, 56 to 59, 72, 76, 78)."
+  },
+  {
+    "fn": "phone.isValidLandline",
+    "libs": ["dotnet", "ruby"],
+    "answer": "^false$",
+    "reason": "Rejects landlines whose number starts with 6, which the contract allows."
+  },
+  {
+    "fn": "phone.isValid",
+    "libs": ["erlang"],
+    "calls": "\"accept\"",
+    "answer": "^error: ",
+    "reason": "Its second argument is not the options of the contract, so a call with `accept` raises."
+  },
+  {
+    "fn": "phone.isValid",
+    "libs": ["dotnet", "erlang", "go", "ruby"],
+    "answer": "^(true|false)$",
+    "reason": "The same area codes and first digits as `isValidMobile` and `isValidLandline`, or the country code left unread."
+  },
+  {
+    "fn": "phone.isValidService",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "answer": "^(true|false)$",
+    "reason": "Keeps its own list of service numbers, which is not the one of Anatel the contract has."
+  }
+]

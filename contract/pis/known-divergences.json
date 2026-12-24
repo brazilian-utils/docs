@@ -1,0 +1,9 @@
+[
+  {
+    "fn": "pis.isValid",
+    "libs": ["erlang", "python"],
+    "calls": "^\\[\"0{11}\"\\]$",
+    "answer": "^true$",
+    "reason": "Accepts `00000000000`, the one PIS of repeated digits with the right check digit. A bug in the library."
+  }
+]

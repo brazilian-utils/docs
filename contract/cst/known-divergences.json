@@ -1,0 +1,8 @@
+[
+  {
+    "fn": "cst.isValid",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "answer": "^false$",
+    "reason": "Its ICMS table lacks codes (02, 15, 53, 61) and it rejects the form of two digits."
+  }
+]

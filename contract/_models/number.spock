@@ -1,0 +1,456 @@
+// Numbers with check digits, read one symbol at a time. A domain gives its rule as data (LAYOUTS),
+// and this module reads it, so a rule is written once and is short enough to compare with its spec.
+//
+// A state keeps the sums modulo m, never the digits. So the states that can be reached stand for
+// every number of that layout, and exploring all of them is exhaustive, not a sample.
+//
+// A symbol is its ASCII code minus 48: 0 to 9 for the digits, 17 (A) to 42 (Z) for the letters.
+
+struct Check {
+    // The position of the check digit, and the last position the rule needs before comparing it.
+    at: Int,
+    end: Int,
+    // By position. A position after the last one counts 0.
+    weights: Seq<Int>,
+    // Add the digits of each product (Luhn).
+    folds: Bool,
+    modulus: Int,
+    // For each remainder, the symbols the check digit may be.
+    digits: Seq<Set<Int>>,
+    // What each symbol counts as. Empty: its own value.
+    reads: Seq<Int>,
+}
+
+// The symbols from position `from` are between `low` and `high`, in order.
+struct Span {
+    from: Int,
+    low: Seq<Int>,
+    high: Seq<Int>,
+}
+
+// The number at position `from` is one of `values`. Codes of one layout do not overlap. A letter
+// takes two digits: SP is 3532.
+struct Code {
+    from: Int,
+    length: Int,
+    values: Set<Int>,
+}
+
+struct Layout {
+    length: Int,
+    checks: Seq<Check>,
+    spans: Seq<Span>,
+    codes: Seq<Code>,
+    // From position .0 to before .1, the symbols are not all the same.
+    varied: Seq<(Int, Int)>,
+    // From position .0 to before .1, letters are allowed.
+    letters: Seq<(Int, Int)>,
+}
+
+// What the number may be. It is valid when it fits one of them.
+const LAYOUTS: Seq<Layout>;
+const SYMBOLS: Set<Int>;
+// Positions where one wrong symbol can go unseen.
+const UNSEEN: Set<Int>;
+
+// ---------------------------------------------------------------- to write a layout
+
+fn plain(length: Int) -> Layout {
+    Layout { length: length, checks: [], spans: [], codes: [], varied: [], letters: [] }
+}
+
+fn check(at: Int, weights: Seq<Int>, digits: Seq<Set<Int>>) -> Check {
+    Check {
+        at: at,
+        end: at,
+        weights: weights,
+        folds: false,
+        modulus: digits.len(),
+        digits: digits,
+        reads: [],
+    }
+}
+
+fn luhn(at: Int, weights: Seq<Int>) -> Check {
+    Check {
+        ..check(at, weights, mod10()),
+        folds: true,
+    }
+}
+
+// These symbols, from position `from`.
+fn word(from: Int, symbols: Seq<Int>) -> Span {
+    Span { from: from, low: symbols, high: symbols }
+}
+
+fn repeat(x: Int, n: Int) -> Seq<Int> {
+    if n <= 0 { [] } else { repeat(x, n - 1).push(x) }
+}
+
+// The numbers from `a` to `b`, up or down.
+fn from_to(a: Int, b: Int) -> Seq<Int> {
+    if a == b { [a] } else { [a] ++ from_to(if a < b { a + 1 } else { a - 1 }, b) }
+}
+
+// `n` weights that go up from `low` to `high` from right to left, and start again.
+fn cycle(n: Int, low: Int, high: Int) -> Seq<Int> {
+    if n == 0 { [] } else { [low + (n - 1) % (high - low + 1)] ++ cycle(n - 1, low, high) }
+}
+
+// Modulus 11: 11 minus the remainder, and 0 for the remainders 0 and 1.
+fn mod11() -> Seq<Set<Int>> {
+    [{0}, {0}, {9}, {8}, {7}, {6}, {5}, {4}, {3}, {2}, {1}]
+}
+
+fn mod10() -> Seq<Set<Int>> {
+    [{0}, {9}, {8}, {7}, {6}, {5}, {4}, {3}, {2}, {1}]
+}
+
+// The remainder itself, and 0 for 10.
+fn remainder11() -> Seq<Set<Int>> {
+    [{0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {0}]
+}
+
+// Any digit when the remainder is `r`, none otherwise: a rule on the sum, not on one digit.
+fn only(r: Int, modulus: Int) -> Seq<Set<Int>> {
+    if modulus == 0 {
+        []
+    } else {
+        only(r, modulus - 1).push(if r == modulus - 1 { 0..=9 } else { {} })
+    }
+}
+
+// ---------------------------------------------------------------- reading a layout
+
+// One layout, as far as it was read. A number that does not fit it is not `fits` any more.
+struct Track {
+    fits: Bool,
+    sums: Seq<Int>,
+    // The check digits read before their sum is complete.
+    written: Seq<Int>,
+    // Each span so far against its low and high ends: -1 below, 0 equal, 1 above.
+    low: Seq<Int>,
+    high: Seq<Int>,
+    code: Int,
+    first: Int,
+    same: Bool,
+}
+
+fn outside() -> Track {
+    Track { fits: false, sums: [], written: [], low: [], high: [], code: 0, first: 0, same: false }
+}
+
+fn start_track(l: Layout) -> Track {
+    Track {
+        fits: true,
+        sums: repeat(0, l.checks.len()),
+        written: repeat(0, l.checks.len()),
+        low: repeat(0, l.spans.len()),
+        high: repeat(0, l.spans.len()),
+        code: 0,
+        first: 0,
+        same: false,
+    }
+}
+
+fn sum_after(c: Check, sum: Int, at: Int, v: Int) -> Int {
+    let read = if c.reads.len() == 0 { v } else { c.reads[v] };
+    let product = if at < c.weights.len() { c.weights[at] * read } else { 0 };
+    (sum + (if c.folds && product > 9 { product - 9 } else { product })) % c.modulus
+}
+
+// What is kept of a check after position `at`: nothing, once it was compared.
+fn sums_after(l: Layout, t: Track, at: Int, v: Int, k: Int) -> Seq<Int> {
+    if k == l.checks.len() {
+        []
+    } else {
+        let c = l.checks[k];
+        [if at >= c.end { 0 } else { sum_after(c, t.sums[k], at, v) }] ++ sums_after(
+            l,
+            t,
+            at,
+            v,
+            k + 1
+        )
+    }
+}
+
+fn written_after(l: Layout, t: Track, at: Int, v: Int, k: Int) -> Seq<Int> {
+    if k == l.checks.len() {
+        []
+    } else {
+        let c = l.checks[k];
+        [if at >= c.end { 0 } else if at == c.at { v } else { t.written[k] }] ++ written_after(
+            l,
+            t,
+            at,
+            v,
+            k + 1
+        )
+    }
+}
+
+fn checks_match(l: Layout, t: Track, at: Int, v: Int) -> Bool {
+    all k in 0..l.checks.len() {
+        let c = l.checks[k];
+        at != c.end
+        || (if at == c.at { v } else { t.written[k] }) in c.digits[sum_after(c, t.sums[k], at, v)]
+    }
+}
+
+// `so_far` after one more symbol, against the end `bound` of a span that starts at `from`.
+fn against(so_far: Int, bound: Seq<Int>, from: Int, at: Int, v: Int) -> Int {
+    let i = at - from;
+    if i < 0 || i >= bound.len() || so_far != 0 {
+        so_far
+    } else if v < bound[i] {
+        -1
+    } else if v > bound[i] {
+        1
+    } else {
+        0
+    }
+}
+
+fn low_after(l: Layout, t: Track, at: Int, v: Int, k: Int) -> Seq<Int> {
+    if k == l.spans.len() {
+        []
+    } else {
+        let s = l.spans[k];
+        let ends = at >= s.from + s.low.len() - 1;
+        [if ends { 0 } else { against(t.low[k], s.low, s.from, at, v) }] ++ low_after(
+            l,
+            t,
+            at,
+            v,
+            k + 1
+        )
+    }
+}
+
+fn high_after(l: Layout, t: Track, at: Int, v: Int, k: Int) -> Seq<Int> {
+    if k == l.spans.len() {
+        []
+    } else {
+        let s = l.spans[k];
+        let ends = at >= s.from + s.low.len() - 1;
+        [if ends { 0 } else { against(t.high[k], s.high, s.from, at, v) }] ++ high_after(
+            l,
+            t,
+            at,
+            v,
+            k + 1
+        )
+    }
+}
+
+fn spans_match(l: Layout, t: Track, at: Int, v: Int) -> Bool {
+    all k in 0..l.spans.len() {
+        let s = l.spans[k];
+        at != s.from + s.low.len() - 1
+        || (
+            against(t.low[k], s.low, s.from, at, v) >= 0
+            && against(t.high[k], s.high, s.from, at, v) <= 0
+        )
+    }
+}
+
+fn code_after(l: Layout, t: Track, at: Int, v: Int) -> Int {
+    let inside = exists k in 0..l.codes.len() {
+        l.codes[k].from <= at && at < l.codes[k].from + l.codes[k].length
+    };
+    if !inside { 0 } else if v > 9 { 100 * t.code + v } else { 10 * t.code + v }
+}
+
+fn code_ends(l: Layout, at: Int) -> Bool {
+    exists k in 0..l.codes.len() {
+        at == l.codes[k].from + l.codes[k].length - 1
+    }
+}
+
+fn codes_match(l: Layout, t: Track, at: Int, v: Int) -> Bool {
+    all k in 0..l.codes.len() {
+        at != l.codes[k].from + l.codes[k].length - 1
+        || code_after(l, t, at, v) in l.codes[k].values
+    }
+}
+
+fn within(ranges: Seq<(Int, Int)>, at: Int) -> Bool {
+    exists k in 0..ranges.len() {
+        ranges[k].0 <= at && at < ranges[k].1
+    }
+}
+
+fn read(l: Layout, t: Track, at: Int, v: Int) -> Track {
+    if !t.fits || at >= l.length || (v > 9 && !within(l.letters, at)) {
+        outside()
+    } else {
+        let starts = exists k in 0..l.varied.len() {
+            l.varied[k].0 == at
+        };
+        let ends = exists k in 0..l.varied.len() {
+            l.varied[k].1 - 1 == at
+        };
+        let same = within(l.varied, at) && (starts || (t.same && v == t.first));
+        let fits = checks_match(l, t, at, v)
+        && spans_match(l, t, at, v)
+        && codes_match(l, t, at, v)
+        && !(ends && same);
+        if !fits {
+            outside()
+        } else {
+            Track {
+                fits: true,
+                sums: sums_after(l, t, at, v, 0),
+                written: written_after(l, t, at, v, 0),
+                low: low_after(l, t, at, v, 0),
+                high: high_after(l, t, at, v, 0),
+                code: if code_ends(l, at) { 0 } else { code_after(l, t, at, v) },
+                first: if same && !ends { v } else { 0 },
+                same: same && !ends,
+            }
+        }
+    }
+}
+
+fn start_all(k: Int) -> Seq<Track> {
+    if k == LAYOUTS.len() { [] } else { [start_track(LAYOUTS[k])] ++ start_all(k + 1) }
+}
+
+fn read_all(tracks: Seq<Track>, at: Int, v: Int, k: Int) -> Seq<Track> {
+    if k == LAYOUTS.len() {
+        []
+    } else {
+        [read(LAYOUTS[k], tracks[k], at, v)] ++ read_all(tracks, at, v, k + 1)
+    }
+}
+
+fn some_fit(tracks: Seq<Track>) -> Bool {
+    exists k in 0..tracks.len() {
+        tracks[k].fits
+    }
+}
+
+fn complete(tracks: Seq<Track>, length: Int) -> Set<Int> {
+    {k for k in 0..tracks.len() if tracks[k].fits && LAYOUTS[k].length == length}
+}
+
+// ---------------------------------------------------------------- validating
+
+struct State {
+    // Symbols read. -1: no layout fits any more, whatever comes next.
+    length: Int,
+    tracks: Seq<Track>,
+}
+
+impl State {
+    fn start() -> State {
+        State { length: 0, tracks: start_all(0) }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    fn with_symbol(self, v: Int) -> State {
+        if self.length < 0 {
+            self
+        } else {
+            let tracks = read_all(self.tracks, self.length, v, 0);
+            State { length: if some_fit(tracks) { self.length + 1 } else { -1 }, tracks: tracks }
+        }
+    }
+
+    fn valid(self) -> Bool {
+        complete(self.tracks, self.length) != {}
+    }
+
+    action symbol(self, v: Int) -> State {
+        self.with_symbol(v)
+    }
+
+    // The library's answer about the symbols read so far.
+    action answer(self, valid: Bool) -> State {
+        require valid == self.valid();
+        State::start()
+    }
+
+    action next(self) -> State {
+        any {
+            any v in SYMBOLS {
+                self.symbol(v)
+            },
+            any v: Bool {
+                self.answer(v)
+            },
+        }
+    }
+
+    // Two layouts never claim the same number: what it is has one answer.
+    fn one_layout(self) -> Bool {
+        complete(self.tracks, self.length).len() <= 1
+    }
+}
+
+// ---------------------------------------------------------------- one wrong symbol
+
+type Change =
+    | None
+    // In a position of UNSEEN, or in another one.
+    | Known
+    | Other
+
+// Two numbers that differ in one symbol. The order does not matter, so `wrong` has the greater one.
+struct Typo {
+    length: Int,
+    right: Seq<Track>,
+    wrong: Seq<Track>,
+    change: Change,
+}
+
+impl Typo {
+    action init() -> Typo {
+        Typo { length: 0, right: start_all(0), wrong: start_all(0), change: None }
+    }
+
+    // Runs that can no longer end in two valid numbers are left out.
+    action typed(self, v: Int, w: Int) -> Typo {
+        require v == w || (v < w && self.change == None);
+        let right = read_all(self.right, self.length, v, 0);
+        require some_fit(right);
+        let wrong = if self.change == None && v == w {
+            right
+        } else {
+            read_all(self.wrong, self.length, w, 0)
+        };
+        require some_fit(wrong);
+        Typo {
+            length: self.length + 1,
+            right: right,
+            wrong: wrong,
+            change:
+                if v == w { self.change } else if self.length in UNSEEN { Known } else { Other },
+        }
+    }
+
+    action next(self) -> Typo {
+        any v in SYMBOLS,
+        w in SYMBOLS {
+            self.typed(v, w)
+        }
+    }
+
+    fn missed(self) -> Bool {
+        self.change != None
+        && complete(self.right, self.length) != {}
+        && complete(self.wrong, self.length) != {}
+    }
+
+    fn every_typo_detected(self) -> Bool {
+        !self.missed()
+    }
+
+    fn other_typos_detected(self) -> Bool {
+        self.missed() ==> self.change == Known
+    }
+}

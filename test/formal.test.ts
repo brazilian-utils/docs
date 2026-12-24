@@ -9,8 +9,10 @@ import { checkModels, compareKnown, followTraces, loadKnown, modelFile, recordCa
 import type { NativeSymbol, RunnerCall } from "../src/core/model.js";
 import { CONTRACT_DIR } from "../src/core/paths.js";
 import { runAsync } from "../src/core/shell.js";
+import { agreement, masks, numbers, testedTexts } from "../src/formal/builders.js";
 import { cpf } from "../src/formal/cpf.js";
 import { FORMAL_DOMAINS } from "../src/formal/registry.js";
+import { wordsOf } from "../src/formal/words.js";
 import { getAdapter } from "../src/languages/registry.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "formal-"));
@@ -34,6 +36,11 @@ function mutated(domain: string, from: string, to: string): string {
   return file;
 }
 const failing = async (file: string, domain: string) => (await checkModels(bin!, file, domain)).filter((m) => !m.passed).map((m) => m.model);
+/** The calls of a domain that one of its models follows, answered by `call`. */
+const answeredBy = (domain: string, model: string, call: (...args: any[]) => unknown, other?: (...args: any[]) => unknown) => {
+  const calls = FORMAL_DOMAINS.find((d) => d.domain === domain)!.calls(fn).filter((c) => c.model === model && !c.fn.endsWith(".generate"));
+  return followTraces(bin!, modelFile(CONTRACT_DIR, domain), model, calls.flatMap((c) => recordPlanted({ name: "", fn: c.fn, model, call, other }, [c])), path.join(tmp(), "log.jsonl"));
+};
 
 describe("formal models", withSpock, () => {
   it("notice a wrong rule", async () => {
@@ -49,6 +56,11 @@ describe("formal models", withSpock, () => {
 
   it("a spec that does not compile is an error, not a pass", async () => {
     await assert.rejects(checkModels(bin!, mutated("cpf", "type Rem = 0..=10;", ""), "cpf"), /failed \(exit 150\)/);
+  });
+
+  it("notice a modulus that misses typos", async () => {
+    // Modulus 97 sees any wrong character of an IBAN. 96 does not.
+    assert.deepEqual(await failing(mutated("iban", "else { 10 }) % 97", "else { 10 }) % 96"), "iban"), ["one_wrong_character"]);
   });
 });
 
@@ -75,10 +87,76 @@ describe("traces", withSpock, () => {
     const call = { ...calls[0], input: [{ action: "nothing", args: [] }] };
     await assert.rejects(follow([{ call, answer: { id: "a", ok: true, value: true } }]), /spock trace .* failed/);
   });
+
+  it("the shared models tell right answers from wrong ones", async () => {
+    // Known numbers: the rule of the model, against values from outside this repo.
+    const valid = new Set(["9780306406157", "4006381333931"]);
+    const list = ["9780306406157", "9780306406158", "4006381333931", "4006381333932"];
+    const gtin = numbers({ domain: "gtin", model: "validate", like: ["9780306406157"], tested: false, only: (v) => list.includes(v), more: list }).calls(fn);
+    const file = modelFile(CONTRACT_DIR, "gtin");
+    const say = (answer: (v: string) => boolean) => recordPlanted({ name: "", fn: "gtin.isValid", model: "validate", call: answer }, gtin);
+    assert.equal(gtin.length, 4);
+    assert.deepEqual(await followTraces(bin!, file, "validate", say((v) => valid.has(v)), path.join(tmp(), "log.jsonl")), []);
+    assert.equal((await followTraces(bin!, file, "validate", say((v) => !valid.has(v)), path.join(tmp(), "log.jsonl"))).length, 4);
+  });
+
+  it("a business day is not a Saturday, unless the options say so", async () => {
+    const saturday = (o?: { includeSaturday?: boolean }) => o?.includeSaturday === true;
+    const calls = FORMAL_DOMAINS.find((d) => d.domain === "date")!.calls(fn).filter((c) => c.fn === "date.isBusinessDay" && (c.args[0] as { $date: string }).$date === "2024-01-06");
+    const follow = (call: (...args: any[]) => unknown) => followTraces(bin!, modelFile(CONTRACT_DIR, "date"), "business_trace", recordPlanted({ name: "", fn: "date.isBusinessDay", model: "business_trace", call }, calls), path.join(tmp(), "log.jsonl"));
+    assert.equal(calls.length, 3);
+    assert.deepEqual(await follow((_, o) => saturday(o)), []);
+    assert.equal((await follow(() => false)).length, 1);
+  });
+
+  it("isValid and getInfo must agree, and an answer that is missing is not agreement", async () => {
+    assert.deepEqual(await answeredBy("iban", "agree", () => ({}), () => true), []);
+    assert.deepEqual(await answeredBy("iban", "agree", () => null, () => false), []);
+    assert.ok((await answeredBy("iban", "agree", () => null, () => true)).length > 0);
+    assert.ok((await answeredBy("iban", "agree", () => null, () => undefined)).length > 0);
+  });
 });
 
-describe("runAsync", () => {
-  it("gives the input, and an exit code for a command that is not there", async () => {
+describe("the parts of a domain", () => {
+  it("numbers: every check digit, neighbors swapped, other lengths and the texts of the contract", () => {
+    const { calls, planted } = numbers({ domain: "cpf", like: ["40364478829"], checks: [9, 10], bases: 1, generate: { fn: "cpf.generate" } });
+    const values = calls(fn).filter((c) => c.fn === "cpf.isValid").map((c) => c.args[0] as string);
+    assert.equal(new Set(values).size, values.length, "no call twice");
+    for (const base of new Set(values.filter((v) => v.length === 11).map((v) => v.slice(0, 9)))) assert.match(base, /^\d{9}$/);
+    assert.ok(["", "04364478829", "4036447882", "403644788290", "11111111111"].every((v) => values.includes(v)));
+    assert.ok(testedTexts(fn("cpf.isValid")).filter((v) => /^\d*$/.test(v)).every((v) => values.includes(v)));
+    assert.equal(calls(fn).filter((c) => c.fn === "cpf.generate").length, 10);
+    assert.deepEqual(planted.map((p) => p.call("x")), [true, false]);
+  });
+
+  it("numbers: a text the model cannot say has no steps", () => {
+    const [call] = numbers({ domain: "cpf", like: ["40364478829"], generate: { fn: "cpf.generate" } }).calls(fn).filter((c) => c.fn === "cpf.generate");
+    assert.equal(call.answer("403.644.788-29"), undefined);
+    assert.equal(call.answer(null), undefined);
+    assert.deepEqual(call.answer("1Z"), [{ action: "symbol", args: [1] }, { action: "symbol", args: [42] }, { action: "answer", args: [true] }]);
+  });
+
+  it("masks: format gets the bare value, parse the masked one", () => {
+    const [format, parse] = masks({ domain: "cpf", mask: "000.000.000-00", values: ["40364478829"] }).calls(fn);
+    assert.deepEqual([format.args, parse.args], [["40364478829"], ["403.644.788-29"]]);
+    assert.deepEqual(format.answer("4.3"), [{ action: "formatted", args: [[4, -2, 3]] }]);
+    assert.equal(format.answer(null), undefined);
+  });
+
+  it("agreement: null is an answer, undefined is not", () => {
+    const [call] = agreement("iban", "getInfo", ["x"]).calls(fn);
+    assert.equal(call.also?.fn, "iban.isValid");
+    assert.deepEqual(call.answer(null, false)?.map((s) => s.args[0]), [false, false]);
+    assert.equal(call.answer(undefined, false), undefined);
+    assert.equal(call.answer({}, "true"), undefined);
+  });
+
+  it("words: read whatever the case and commas, and refuse a word that is not a number word", () => {
+    assert.deepEqual(wordsOf("Mil, e cem"), wordsOf("mil e cem"));
+    assert.equal(wordsOf("mil e catorze x"), undefined);
+  });
+
+  it("runAsync gives the input, and an exit code for a command that is not there", async () => {
     assert.deepEqual(await runAsync("cat", [], { input: "é" }), { status: 0, stdout: "é", stderr: "" });
     assert.equal((await runAsync("no-such-command", [])).status, -1);
   });
@@ -123,9 +201,7 @@ describe("formal domains", () => {
     const symbol = (name: string) => ({ name, kind: "function", params: [{ name: "value", type: "string", optional: false }], returns: "boolean" }) as unknown as NativeSymbol;
     const adapter = { ...getAdapter("typescript"), runner: { requires: [], run: async (_: unknown, calls: RunnerCall[]) => calls.map((c) => ({ id: c.id, ok: true as const, value: c.symbol.name === "isValidIban" ? true : null })) } };
     const lib = { name: "x", adapter, ctx: { lib: { name: "x", bindings: {}, waivers: {}, ignore: [] } }, surface: { symbols: [symbol("isValidIban"), symbol("getIbanInfo")] } } as unknown as DiffLib;
-    const r = await recordCalls(contract, lib, [
-      { fn: "iban.getInfo", model: "agree", args: ["x"], also: { fn: "iban.isValid", args: ["x"] }, input: [], answer: () => undefined }
-    ]);
+    const r = await recordCalls(contract, lib, agreement("iban", "getInfo").calls(fn));
     assert.ok(r.recorded.length > 0 && r.recorded.every((x) => x.answer.ok && x.answer.value === null && x.other?.ok && x.other.value === true));
   });
 

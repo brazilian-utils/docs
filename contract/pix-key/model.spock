@@ -1,0 +1,11 @@
+// Pix keys. isValid and getInfo must agree about every value.
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

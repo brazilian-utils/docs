@@ -1,0 +1,186 @@
+// Numbers written out in Portuguese (por extenso): writing them, and reading them back.
+
+type Word =
+// One word for a value: zero to dezenove, vinte ... noventa, cem, duzentos ... novecentos.
+    | N(Int)
+    // The same, feminine: uma, duas, duzentas ... novecentas.
+    | F(Int)
+    // cento
+    | Cento
+    | E
+    | Mil
+    // milhão (2), bilhão (3), trilhão (4), and their plurals.
+    | Lhao(Int)
+    | Lhoes(Int)
+    | De
+    | Menos
+    | Real
+    | Reais
+    | Centavo
+    | Centavos
+
+fn joined(a: Seq<Word>, b: Seq<Word>) -> Seq<Word> {
+    if a == [] { b } else if b == [] { a } else { a ++ [E] ++ b }
+}
+
+// 1 to 999.
+fn group(n: Int, feminine: Bool) -> Seq<Word> {
+    if n == 0 {
+        []
+    } else if n == 100 {
+        [N(100)]
+    } else if n > 100 {
+        let hundreds = n - n % 100;
+        joined(
+            [if hundreds == 100 { Cento } else if feminine { F(hundreds) } else { N(hundreds) }],
+            group(n % 100, feminine),
+        )
+    } else if n >= 20 {
+        joined([N(n - n % 10)], group(n % 10, feminine))
+    } else {
+        [if feminine && n <= 2 { F(n) } else { N(n) }]
+    }
+}
+
+fn scaled(n: Int, scale: Int, feminine: Bool) -> Seq<Word> {
+    if scale == 0 {
+        group(n, feminine)
+    } else if n == 0 {
+        []
+    } else if scale == 1 {
+        // 1000 is mil, not um mil.
+        (if n == 1 { [] } else { group(n, feminine) }) ++ [Mil]
+    } else {
+        // The number before milhão is masculine.
+        group(n, false) ++ [if n == 1 { Lhao(scale) } else { Lhoes(scale) }]
+    }
+}
+
+fn power(scale: Int) -> Int {
+    if scale == 0 { 1 } else { 1000 * power(scale - 1) }
+}
+
+// The groups of three digits from `scale` down, after `before`.
+fn groups(n: Int, scale: Int, feminine: Bool, before: Seq<Word>) -> Seq<Word> {
+    let g = n / power(scale) % 1000;
+    let last = n % power(scale) == 0;
+    // "e" goes before the last group only when it is below 100 or a round hundred.
+    let and = before != [] && last && (g < 100 || g % 100 == 0);
+    let so_far = if g == 0 {
+        before
+    } else {
+        before ++ (if and { [E] } else { [] }) ++ scaled(g, scale, feminine)
+    };
+    if last { so_far } else { groups(n, scale - 1, feminine, so_far) }
+}
+
+fn cardinal(n: Int, feminine: Bool) -> Seq<Word> {
+    if n == 0 { [N(0)] } else { groups(n, 4, feminine, []) }
+}
+
+fn sign(minus: Bool) -> Seq<Word> {
+    if minus { [Menos] } else { [] }
+}
+
+fn integer(n: Int, feminine: Bool) -> Seq<Word> {
+    if n < 0 { [Menos] ++ cardinal(-n, feminine) } else { cardinal(n, feminine) }
+}
+
+fn reais(n: Int) -> Seq<Word> {
+    let round_million = n >= 1000000 && n % 1000000 == 0;
+    cardinal(n, false) ++ (if round_million { [De] } else { [] }) ++ [
+        if n == 1 { Real } else { Reais },
+    ]
+}
+
+fn centavos(n: Int) -> Seq<Word> {
+    cardinal(n, false) ++ [if n == 1 { Centavo } else { Centavos }]
+}
+
+// An amount, in cents.
+fn amount(cents: Int) -> Seq<Word> {
+    if cents < 0 {
+        [Menos] ++ amount(-cents)
+    } else if cents == 0 {
+        [N(0), Reais]
+    } else {
+        joined(
+            if cents < 100 { [] } else { reais(cents / 100) },
+            if cents % 100 == 0 { [] } else { centavos(cents % 100) },
+        )
+    }
+}
+
+// ---------------------------------------------------------------- reading
+
+struct Reading {
+    minus: Bool,
+    group: Int,
+    total: Int,
+    cents: Int,
+}
+
+fn word(r: Reading, w: Word) -> Reading {
+    match w {
+        N(v) => Reading {
+            ..r,
+            group: r.group + v,
+        },
+        F(v) => Reading {
+            ..r,
+            group: r.group + v,
+        },
+        Cento => Reading {
+            ..r,
+            group: r.group + 100,
+        },
+        Mil => Reading {
+            ..r,
+            group: 0,
+            total: r.total + 1000 * (if r.group == 0 { 1 } else { r.group }),
+        },
+        Lhao(s) => Reading {
+            ..r,
+            group: 0,
+            total: r.total + r.group * power(s),
+        },
+        Lhoes(s) => Reading {
+            ..r,
+            group: 0,
+            total: r.total + r.group * power(s),
+        },
+        Menos => Reading {
+            ..r,
+            minus: true,
+        },
+        Real => Reading {
+            ..r,
+            group: 0,
+            total: 0,
+            cents: 100 * (r.total + r.group),
+        },
+        Reais => Reading {
+            ..r,
+            group: 0,
+            total: 0,
+            cents: 100 * (r.total + r.group),
+        },
+        E => r,
+        De => r,
+        Centavo => r,
+        Centavos => r,
+    }
+}
+
+fn read(words: Seq<Word>, r: Reading) -> Int {
+    if words == [] {
+        let n = r.cents + r.total + r.group;
+        if r.minus { -n } else { n }
+    } else {
+        read(words.tail(), word(r, words.head()))
+    }
+}
+
+fn value(words: Seq<Word>) -> Int {
+    read(words, Reading { minus: false, group: 0, total: 0, cents: 0 })
+}

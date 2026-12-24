@@ -1,0 +1,124 @@
+// Voter ID: up to 8 digits, 2 of the state and 2 check digits. The rule is data for
+// _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {0, 1, 2, 3, 4, 5, 6, 7, 9};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [(4, mask::SPACE), (4, mask::SPACE), (2, mask::SPACE), (2, 0)];
+
+// In São Paulo (01) and Minas Gerais (02), the remainder 0 gives 1.
+fn voter(sequence: Int, states: Set<Int>, digits: Seq<Set<Int>>) -> number::Layout {
+    number::Layout {
+        ..number::plain(sequence + 4),
+        checks:
+            [
+                number::check(sequence + 2, number::from_to(10 - sequence, 9), digits),
+                number::check(sequence + 3, number::repeat(0, sequence) ++ [7, 8, 9], digits),
+            ],
+        codes: [number::Code { from: sequence, length: 2, values: states }],
+    }
+}
+
+// The digits of the sequence: its leading zeros may be left out.
+const SEQUENCE: Int;
+const LAYOUTS: Seq<number::Layout> = [
+    voter(SEQUENCE, {1, 2}, number::remainder11().update(0, {1})),
+    voter(SEQUENCE, 3..=28, number::remainder11()),
+];
+
+// One model for each length.
+model validate_12 {
+    const SEQUENCE = 8;
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model validate_11 {
+    ..validate_12;
+    const SEQUENCE = 7;
+}
+
+model validate_10 {
+    ..validate_12;
+    const SEQUENCE = 6;
+}
+
+model validate_9 {
+    ..validate_12;
+    const SEQUENCE = 5;
+}
+
+model validate_8 {
+    ..validate_12;
+    const SEQUENCE = 4;
+}
+
+model validate_7 {
+    ..validate_12;
+    const SEQUENCE = 3;
+}
+
+model validate_6 {
+    ..validate_12;
+    const SEQUENCE = 2;
+}
+
+model validate_5 {
+    ..validate_12;
+    const SEQUENCE = 1;
+}
+
+model one_wrong_digit {
+    const SEQUENCE = 8;
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    const SEQUENCE = 8;
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const SEQUENCE = 0;
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

@@ -1,0 +1,109 @@
+// The CRC at the end of a Pix payload: CRC-16 with polynomial 0x1021, starting at 0xFFFF, over every
+// byte up to `6304`. The fields of the payload are not modelled.
+
+fn bit(crc: Int) -> Int {
+    if crc >= 32768 { xor(2 * crc - 65536, 4129) } else { 2 * crc }
+}
+
+fn xor(a: Int, b: Int) -> Int {
+    (a.to_u32() ^ b.to_u32()).to_int()
+}
+
+fn bits(crc: Int, n: Int) -> Int {
+    if n == 0 { crc } else { bits(bit(crc), n - 1) }
+}
+
+fn with_byte(crc: Int, byte: Int) -> Int {
+    bits(xor(crc, 256 * byte), 8)
+}
+
+struct State {
+    crc: Int,
+}
+
+impl State {
+    fn start() -> State {
+        State { crc: 65535 }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    action byte(self, v: Int) -> State {
+        State { crc: with_byte(self.crc, v) }
+    }
+
+    // The library said that the payload, with `crc` written at its end, is valid, or generated it.
+    action accepted(self, crc: Int) -> State {
+        require crc == self.crc;
+        State::start()
+    }
+
+    // It refused the payload. The CRC may be right: other rules refuse it too.
+    action refused(self) -> State {
+        State::start()
+    }
+
+    action next(self) -> State {
+        any {
+            any v in 0..=255 {
+                self.byte(v)
+            },
+            self.accepted(self.crc),
+            self.refused(),
+        }
+    }
+
+    fn short(self) -> Bool {
+        self.crc == 65535
+    }
+}
+
+// The model `verify` compares pixPayload.isValid and generate with. `check` reads one byte.
+model checksum_trace {
+    init = State::init;
+    next = State::next;
+    constraints = [State::short];
+}
+
+// ---------------------------------------------------------------- what the CRC detects
+
+// Two payloads of the same length that differ in one byte or in two neighbors. The CRC is linear, so
+// the difference of their CRCs depends only on the difference of the bytes, and goes on as if zeros
+// were read. No length limit.
+struct Difference {
+    of: Int,
+}
+
+impl Difference {
+    action init() -> Difference {
+        any two_bytes in 1..=65535 {
+            Difference { of: bits(two_bytes, 16) }
+        }
+    }
+
+    action one_more_byte(self) -> Difference {
+        Difference { of: with_byte(self.of, 0) }
+    }
+
+    fn detected(self) -> Bool {
+        self.of != 0
+    }
+}
+
+model two_wrong_bytes {
+    init = Difference::init;
+    next = Difference::one_more_byte;
+    invariants = [Difference::detected];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

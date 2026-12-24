@@ -307,3 +307,115 @@ model text_trace_thousandths {
     ..text_trace;
     const PRECISION = 3;
 }
+
+// ---------------------------------------------------------------- convertToWords
+
+use _models::words;
+
+struct Written {
+    // An amount was asked, and not written yet.
+    asked: Bool,
+    cents: Int,
+}
+
+impl Written {
+    fn ready() -> Written {
+        Written { asked: false, cents: 0 }
+    }
+
+    action init() -> Written {
+        Written::ready()
+    }
+
+    action amount(self, cents: Int) -> Written {
+        require !self.asked;
+        Written { asked: true, cents }
+    }
+
+    // The same, typed in cents: a trace may have any amount.
+    action digit(self, d: Int) -> Written {
+        require self.cents >= 0;
+        Written { asked: true, cents: 10 * self.cents + d }
+    }
+
+    action negative(self) -> Written {
+        require self.asked && self.cents > 0;
+        Written {
+            ..self,
+            cents: -self.cents,
+        }
+    }
+
+    action typed(self) -> Written {
+        any {
+            any d in 0..=9 {
+                self.digit(d)
+            },
+            self.negative(),
+            self.written(words::amount(self.cents)),
+        }
+    }
+
+    fn short(self) -> Bool {
+        self.cents <= 99
+    }
+
+    // What the library's convertToWords returned.
+    action written(self, words: Seq<words::Word>) -> Written {
+        require self.asked;
+        require words == words::amount(self.cents);
+        Written::ready()
+    }
+
+    action next(self) -> Written {
+        any {
+            any reais in REAIS,
+            cents in CENTS,
+            minus: Bool {
+                self.amount((if minus { -1 } else { 1 }) * (100 * reais + cents))
+            },
+            self.written(words::amount(self.cents)),
+        }
+    }
+
+    // The words of an amount are of no other: reading them gives it back.
+    fn reads_back(self) -> Bool {
+        words::value(words::amount(self.cents)) == self.cents
+    }
+}
+
+// The groups of the integer part are explored in contract/number/model.spock. Here, every cent, and
+// what the amount adds: singular and plural, and "de" after a round million.
+const REAIS: Set<Int> = {
+    0,
+    1,
+    2,
+    100,
+    1000,
+    1001,
+    1000000,
+    1000230,
+    2000000,
+    1001000000,
+    1000000000,
+    999999999999,
+    1000000000000,
+    90000000000000,
+};
+const CENTS: Set<Int> = 0..=99;
+
+model words {
+    const PRECISION = 2;
+    const LONGEST = 0;
+    const DIGITS = {};
+    init = Written::init;
+    next = Written::next;
+    invariants = [Written::reads_back];
+}
+
+// The model `verify` compares convertToWords with. `check` stops at two digits.
+model words_trace {
+    ..words;
+    next = Written::typed;
+    constraints = [Written::short];
+}
