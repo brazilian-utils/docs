@@ -451,6 +451,19 @@ describe("options object spread into separate parameters", () => {
     assert.deepEqual(call("options"), ["A", { format: "x" }]);
   });
 
+  it("a lib that takes only the short form of `1 | 2 | Options` takes the fields as parameters", () => {
+    const base = contract.functions.get("plate.isValid")!;
+    const fn = { ...base, params: [base.params[0], { ...base.params[1], type: "1 | 2 | Options", fields: [{ name: "version", type: "1 | 2", optional: true }, { name: "branch", type: "integer", optional: true }] }] };
+    const symbol = sym("plate.is_valid", ["plate:str", "version?:int", "branch?:int"], "bool");
+    const call = (options: unknown) => nativeCall(fn, symbol, { ...fakeAdapter(impls), namedArgs: false }, ["A", options]).args;
+    assert.deepEqual([call(2), call({ version: 2, branch: 3 }), call({ branch: 3 })], [["A", 2], ["A", 2, 3], ["A", null, 3]]);
+    const branchFirst = sym("plate.is_valid", ["plate:str", "branch?:int", "version?:int"], "bool");
+    assert.deepEqual(nativeCall(fn, branchFirst, { ...fakeAdapter(impls), namedArgs: false }, ["A", 2]).args, ["A", null, 2]);
+    // `generate(branch)`: a 2 there would be branch 2, not version 2.
+    const branchOnly = sym("plate.is_valid", ["plate:str", "branch?:int"], "bool");
+    assert.ok(nativeCall(fn, branchOnly, fakeAdapter(impls), ["A", 2]).unsupported);
+  });
+
   it("null options are no options; what cannot be written is skipped, not called", () => {
     const fn = contract.functions.get("plate.isValid")!;
     const symbol = surface.symbols[0];
