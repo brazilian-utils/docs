@@ -4,6 +4,15 @@
   "language": "dotnet",
   "repo": "https://github.com/brazilian-utils/dotnet",
   "entry": "BrazilianUtils",
+  "options": {
+    "fields": {
+      "BusinessDayOptions.IncludeOptionalHolidays": "includeOptional",
+      "BusinessDayOptions.State": "stateCode",
+      "IsHolidayParams.Date": "targetDate",
+      "IsHolidayParams.State": "stateCode",
+      "IsValidRegistroProfissionalParams.State": "stateCode"
+    }
+  },
   "ignore": ["Helpers.*", "*remove*symbols*"],
   "site": {
     "label": ".NET",

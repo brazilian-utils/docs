@@ -11,13 +11,13 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 | Library | ✅ Conforms | ❔ Not verified | ❌ Fails cases | ⚠️ Other signature | ⬜ Missing | ➖ Waived | Cases: pass / fail / not run | Commit | Commit date |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5058 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
-| Python | 9 | 0 | 31 | 7 | 135 | 0 | 504 / 515 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 51 | 9 | 76 | 2 | 44 | 0 | 2137 / 570 / 1364 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2598 / 1036 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1741 / 492 / 1788 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2212 / 691 / 1079 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
-| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 341 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
+| JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5196 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
+| Python | 9 | 0 | 31 | 7 | 135 | 0 | 509 / 517 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
+| Go | 46 | 2 | 90 | 0 | 44 | 0 | 2847 / 905 / 457 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 24 | 1 | 110 | 3 | 44 | 0 | 2705 / 1072 / 150 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 52 | 2 | 80 | 3 | 45 | 0 | 2491 / 794 / 874 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 37 | 3 | 95 | 1 | 46 | 0 | 2551 / 801 / 765 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 342 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 - ✅ conforms: every shared case that could run passes
 - ❔ exists, not verified: no shared case could run (the validator cannot make the call, the function has no cases, or it calls a remote service)
@@ -28,14 +28,22 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 Every function in every library: **[parity matrix](parity.md)** · **[matriz de paridade](parity.pt-br.md)**.
 
-The contract has 182 functions in 52 domains and 5,075 cases. 48 domains have no long spec yet, and 5 functions have no cases (`bank.list`, `date.addBusinessDays`, `date.differenceInBusinessDays`, `date.isBusinessDay`, `date.subBusinessDays`).
+The contract has 182 functions in 52 domains and 5,213 cases. 48 domains have no long spec yet, and 0 functions have no cases.
 
-`diff` also compares the 1,177 mined inputs of `baselines/_corpus.json`. It knows 366 splits in 115 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
+`diff` also compares the 1,420 mined inputs of `baselines/_corpus.json`. It knows 446 splits in 119 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
 <!-- parity:end -->
 
-"Not verified" matters most in the typed libraries: the Go, Rust and .NET runners cannot build some
-arguments (parameter structs, options). The harness of the library can run those cases (see
-[harness.md](harness.md)).
+The runners pass dates, parameter structs and options in every language. A function is "not verified"
+only when it calls a remote service, or when none of its cases can be written in the library
+(`voterId.generate` in .NET, where the state is a required parameter).
+
+The cases "not run" are calls that the library cannot take:
+
+- An option that the library does not have (`pad`, `obfuscate`, `includeSaturday`…). This is a gap
+  in the library, and more than half of the cases not run are of this kind. A function can show "conforms"
+  while its cases with that option were not run: the count is next to it in the report of the library.
+- A value that the type of the parameter cannot hold: `null`, or a number where a string goes. There
+  is nothing to fix.
 
 ## 1. Cases in the contract that some libraries fail
 
@@ -64,9 +72,10 @@ stays as it is in every row.
 |---|---|---|---|
 | `currency.convertToWords` | Python | capitalized ("Um real") | JS, Go, Ruby, Rust and .NET write lower case, which fits in the middle of a sentence. These four fail only edge cases (values below one cent, amounts of 100 trillion or more) |
 | `currency.format` | Python | prefix `R$ ` by default, and no string input | The other five that have it add no symbol by default. Ruby writes the sign after the symbol (`R$ -1,00`). Go and .NET read some strings differently (`"R$ 1.234"`) |
-| `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Ruby and .NET fail only the case that includes the retired codes | The 92 codes are those of [CONCLA's 2021 table](https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf). Go and Rust return the same one as JS |
+| `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Go, Ruby, Rust and .NET fail only the case that includes the retired codes | The 92 codes are those of [CONCLA's 2021 table](https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf). Go, Ruby, Rust and .NET return the same ones as JS |
 | `licensePlate.convertToMercosul("ABC-1234")` | Erlang, Python (`null`) | reject the hyphen | The other five accept it, and so does decision 1 below for the validators |
 | `date.convertToWords` | Python | capitalized, and ISO strings (`"2024-12-25"`) not read | JS, Go, Ruby, Rust and .NET write lower case and read ISO strings |
+| `date.addBusinessDays`, `date.subBusinessDays` | Ruby | never return when the walk leaves the years 1900 to 2099 (`2099-12-31` plus 1). The runner stops the call after 5 seconds | JS, Go, Rust and .NET return `null` |
 
 ## 2. Decisions taken
 

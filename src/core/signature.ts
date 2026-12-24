@@ -1,6 +1,7 @@
 import type { LanguageAdapter } from "../languages/types.js";
-import { checkParam, checkReturn, parseCType } from "./ctype.js";
+import { checkParam, checkReturn, isUnknown, parseCType } from "./ctype.js";
 import type { ContractFunction, Issue, NativeSymbol } from "./model.js";
+import { OMITTED } from "./values.js";
 
 /**
  * Compare a native symbol to the contract signature ("input API -> output API").
@@ -36,8 +37,12 @@ export function spreadOptions(fn: ContractFunction, symbol: NativeSymbol, adapte
   if (!options?.fields?.length) return undefined;
   const trailing = symbol.params.filter((p) => !p.rest).slice(index);
   if (trailing.length === 0 || trailing.length > options.fields.length) return undefined;
-  if (checkParam(parseCType(options.type), adapter.mapType(trailing[0].typeNode, "param", symbol)).level !== "error") return undefined;
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // A parameter of any type (`cst: obj`) could be the object: its name says it is one of the fields.
+  const native = adapter.mapType(trailing[0].typeNode, "param", symbol);
+  const isField = norm(trailing[0].name) !== norm(options.name) && options.fields.some((f) => norm(f.name) === norm(trailing[0].name));
+  const open = isUnknown(native) || (native.k === "union" ? native.of : [native]).some((t) => t.k === "any");
+  if (!(open && isField) && checkParam(parseCType(options.type), native).level !== "error") return undefined;
   const left = options.fields.map((f) => f.name);
   const named = trailing.map((p) => {
     const n = norm(p.name);
@@ -48,14 +53,49 @@ export function spreadOptions(fn: ContractFunction, symbol: NativeSymbol, adapte
   return { index, fields: named.map((f) => f ?? left.shift()!) };
 }
 
-/** The arguments of a contract call as the lib takes them (an options object spread, see above). */
-export function nativeArgs(fn: ContractFunction, symbol: NativeSymbol, adapter: LanguageAdapter, args: unknown[]): unknown[] {
+/** A contract call as the lib takes it, or why the lib has no way to write it (the case is skipped). */
+export interface NativeCall {
+  symbol: NativeSymbol;
+  args: unknown[];
+  unsupported?: string;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Whether a value that is not an object is one the contract lists for the parameter (`1 | 2 | Options`). */
+const listed = (type: string, value: unknown) => {
+  const t = parseCType(type);
+  return (t.k === "union" ? t.of : [t]).some((a) => (a.k === "literal" ? a.value === value : a.k === typeof value || (a.k === "integer" && Number.isInteger(value))));
+};
+
+/**
+ * The contract call `fn(...args)` written for `symbol`: an options object is spread over the
+ * lib's parameters (see `spreadOptions`), and a call without options goes to the plain function
+ * of a `<Function>WithOptions` pair.
+ */
+export function nativeCall(fn: ContractFunction, symbol: NativeSymbol, adapter: LanguageAdapter, args: unknown[]): NativeCall {
   const spread = spreadOptions(fn, symbol, adapter);
-  const options = spread && args[spread.index];
-  if (!spread || args.length <= spread.index || !options || typeof options !== "object" || Array.isArray(options)) return args;
-  const values = spread.fields.map((f) => (options as Record<string, unknown>)[f]);
-  while (values.length && values[values.length - 1] === undefined) values.pop();
-  return [...args.slice(0, spread.index), ...values.map((v) => (v === undefined ? null : v))];
+  const index = fn.params.length - 1;
+  const param = fn.params[index];
+  const options = args.length > index ? args[index] : undefined;
+  const given = param?.fields?.length && isObject(options) ? options : undefined;
+  // Where an option left out is written as null (`None`, `nil`), an explicit null is the same call.
+  if (given && (adapter.optionalParams === false || (spread && !adapter.namedArgs))) {
+    const field = param.fields!.find((f) => f.optional && given[f.name] === null);
+    if (field) return { symbol, args, unsupported: `null for "${field.name}" cannot be told from leaving it out` };
+  }
+  let native = args;
+  if (spread && args.length > index) {
+    if (given) {
+      const values = spread.fields.map((f) => given[f]);
+      while (values.length && values[values.length - 1] === undefined) values.pop();
+      native = [...args.slice(0, index), ...values.map((v) => (v === undefined ? (adapter.namedArgs ? OMITTED : null) : v))];
+    } else if (options === null || options === undefined) native = args.slice(0, index);
+    else if (!listed(param.type, options)) {
+      return { symbol, args, unsupported: `the options are separate parameters: ${JSON.stringify(options)} cannot take their place` };
+    }
+  }
+  return { symbol: symbol.plain && native.length <= symbol.plain.params.length ? symbol.plain : symbol, args: native };
 }
 
 function checkFlat(fn: ContractFunction, symbol: NativeSymbol, adapter: LanguageAdapter): Issue[] {
@@ -150,7 +190,10 @@ export function requiredParamsCompatible(fn: ContractFunction, symbol: NativeSym
   return !checkSignature({ ...fn, params: required }, symbol, adapter).some((i) => i.severity === "error");
 }
 
-/** Pick the overload with the fewest errors, then warnings. */
+/**
+ * Pick the overload with the fewest errors, then warnings. When it has a `<Function>WithOptions`
+ * pair that fits the contract, that one is the match: it takes the options too.
+ */
 export function bestOverload(fn: ContractFunction, overloads: NativeSymbol[], adapter: LanguageAdapter) {
   const scored = overloads.map((symbol) => {
     const issues = checkSignature(fn, symbol, adapter);
@@ -159,6 +202,11 @@ export function bestOverload(fn: ContractFunction, overloads: NativeSymbol[], ad
     return { symbol, issues, rank: errors * 100 + warnings };
   });
   scored.sort((a, b) => a.rank - b.rank);
-  return scored[0];
+  const best = scored[0];
+  const pair = best?.symbol.withOptions;
+  if (!pair) return best;
+  const issues = checkSignature(fn, pair, adapter);
+  if (issues.some((i) => i.severity === "error")) return best;
+  return { symbol: { ...pair, plain: best.symbol }, issues, rank: issues.filter((i) => i.severity === "warning").length };
 }
 

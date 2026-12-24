@@ -10,23 +10,58 @@ import type { NativeSymbol, RunnerCall, RunnerResult, TypeNode } from "../../cor
 import { LANGUAGES_DIR } from "../../core/paths.js";
 import { parseJsonOutput, run } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
+import { dateParts } from "../../core/values.js";
+import { fieldNames, isRecord, matchFields, renameFields, structsOf, type Structs } from "../shared/structs.js";
 
 /** A value or call the F# literal builders cannot express (the call is reported as unsupported). */
 export class Unsupported extends Error {}
 
+/** What a literal builder knows about the lib: its records, and the contract names of their fields. */
+interface Shapes {
+  structs: Structs;
+  names: Record<string, string>;
+}
+
+/** Types without null: F# rejects the literal, so the call cannot be written. */
+const NOT_NULL = new Set(["bool", "char", "int", "int64", "int16", "byte", "float", "float32", "decimal", "list", "DateTime", "DateOnly"]);
+const FLOATS = new Set(["float", "float32"]);
+const INT32 = 2 ** 31;
+
 /** Render a JSON value as an F# literal of type `t` (from the assembly's reflection). */
-export function fsharpLiteral(t: TypeNode | undefined, value: unknown): string {
+export function fsharpLiteral(t: TypeNode | undefined, value: unknown, shapes: Shapes = { structs: {}, names: {} }): string {
   if (t?.kind === "union") {
     // C# nullable reference type: T | null
     const inner = t.of.find((x) => !(x.kind === "name" && x.name === "null"));
-    return value === null ? "null" : fsharpLiteral(inner, value);
+    return value === null ? "null" : fsharpLiteral(inner, value, shapes);
   }
   if (t?.kind === "name" && (t.name === "option" || t.name === "voption")) {
     const some = t.name === "option" ? "Some" : "ValueSome";
-    return value === null ? (t.name === "option" ? "None" : "ValueNone") : `(${some} ${fsharpLiteral(t.args?.[0], value)})`;
+    return value === null ? (t.name === "option" ? "None" : "ValueNone") : `(${some} ${fsharpLiteral(t.args?.[0], value, shapes)})`;
   }
-  if (value === null) return "null";
   const name = t?.kind === "name" ? t.name : undefined;
+  const record = t?.kind === "name" && t.pkg ? shapes.structs[t.pkg] : undefined;
+  if (value === null) {
+    if (record || (name && NOT_NULL.has(name))) throw new Unsupported(`null for ${name}`);
+    return "null";
+  }
+  if (record) {
+    const pkg = (t as { pkg: string }).pkg;
+    if (!isRecord(value)) throw new Unsupported(`expected an object for ${name}, got ${JSON.stringify(value)}`);
+    const { given, unknown } = matchFields(name!, record, value, shapes.names);
+    if (unknown.length) throw new Unsupported(`${name} has no field for ${unknown.join(", ")}`);
+    // A record literal has every field: an option left out is None, a string left out is null.
+    const fields = record.fields.map((f) => `${pkg}.${f.name} = ${fsharpLiteral(f.typeNode, given.has(f.name) ? given.get(f.name) : null, shapes)}`);
+    return `{ ${fields.join("; ")} }`;
+  }
+  if (name === "DateTime" || name === "DateOnly") {
+    const date = dateParts(value);
+    if (!date) throw new Unsupported(`expected a date, got ${JSON.stringify(value)}`);
+    return `(System.${name}(${date.join(", ")}))`;
+  }
+  if (name && name !== "obj" && ["string", "number", "boolean"].includes(typeof value)) {
+    const kind = name === "string" || name === "char" ? "string" : name === "bool" ? "boolean" : "number";
+    if (NOT_NULL.has(name) || name === "string") if (typeof value !== kind) throw new Unsupported(`expected ${name}, got ${JSON.stringify(value)}`);
+  }
   if (typeof value === "string") {
     if (name === "char") {
       if ([...value].length !== 1) throw new Unsupported("expected a 1-char string");
@@ -36,24 +71,33 @@ export function fsharpLiteral(t: TypeNode | undefined, value: unknown): string {
   }
   if (typeof value === "boolean") return String(value);
   if (typeof value === "number") {
-    if (name === "float" || name === "float32" || (!name && !Number.isInteger(value))) return Number.isInteger(value) ? `${value}.0` : String(value);
+    if ((name && FLOATS.has(name)) || ((!name || name === "obj") && !Number.isInteger(value))) return Number.isInteger(value) ? `${value}.0` : String(value);
     if (name === "decimal") return `${value}M`;
     if (name === "int64") return `${value}L`;
     if (!Number.isInteger(value)) throw new Unsupported(`non-integer for ${name}`);
+    if (Math.abs(value) >= INT32) {
+      if (name && name !== "obj") throw new Unsupported(`${value} does not fit ${name}`);
+      return Number.isSafeInteger(value) ? `${value}L` : `${BigInt(value)}.0`;
+    }
     return String(value);
   }
   if (Array.isArray(value)) {
     const el = t?.kind === "list" ? t.of : t?.kind === "name" ? t.args?.[0] : undefined;
-    const items = value.map((v) => fsharpLiteral(el, v)).join("; ");
+    const items = value.map((v) => fsharpLiteral(el, v, shapes)).join("; ");
     return t?.kind === "list" ? `[| ${items} |]` : `[ ${items} ]`;
   }
   throw new Unsupported("objects are not supported as .NET arguments");
 }
 
-/** F# call of `call.symbol` with its JSON args (curried or tupled as the function declares). */
-function callExpr(call: Pick<RunnerCall, "symbol" | "args">): string {
+const isOption = (t: TypeNode | undefined) => t?.kind === "name" && (t.name === "option" || t.name === "voption");
+
+/** F# call of `call.symbol` with its JSON args (curried or tupled as the function declares); an `option` left out is None. */
+function callExpr(call: Pick<RunnerCall, "symbol" | "args">, names: Record<string, string>): string {
   const params = call.symbol.params;
-  return applyExpr(call.symbol, call.args.map((a, k) => () => fsharpLiteral(params[k]?.typeNode, a)));
+  const shapes = { structs: structsOf(call.symbol), names };
+  const args = [...call.args];
+  while (args.length < params.length && isOption(params[args.length].typeNode)) args.push(null);
+  return applyExpr(call.symbol, args.map((a, k) => () => fsharpLiteral(params[k]?.typeNode, a, shapes)));
 }
 
 /** F# application of `symbol` to already rendered argument expressions (thunks, rendered in order). */
@@ -140,7 +184,7 @@ export async function runDotnet(ctx: AdapterContext, calls: RunnerCall[]): Promi
   let pending: Array<{ id: string; expr: string }> = [];
   for (const c of calls) {
     try {
-      pending.push({ id: c.id, expr: callExpr(c) });
+      pending.push({ id: c.id, expr: callExpr(c, fieldNames(ctx.lib)) });
     } catch (e) {
       if (!(e instanceof Unsupported)) throw e;
       results.set(c.id, { id: c.id, ok: false, error: `unsupported by .NET runner: ${e.message}`, unsupported: true });
@@ -199,5 +243,9 @@ export async function runDotnet(ctx: AdapterContext, calls: RunnerCall[]): Promi
     for (const [id, msg] of failing) results.set(id, { id, ok: false, error: `does not compile: ${msg}`, unsupported: true });
     pending = pending.filter((p) => !failing.has(p.id));
   }
-  return calls.map((c) => results.get(c.id) ?? { id: c.id, ok: false, error: "no result", unsupported: true });
+  const names = fieldNames(ctx.lib);
+  return calls.map((c) => {
+    const r = results.get(c.id) ?? { id: c.id, ok: false, error: "no result", unsupported: true };
+    return r.ok ? { ...r, value: renameFields(c.symbol.returnsNode, r.value, structsOf(c.symbol), names, (t) => t.pkg) } : r;
+  });
 }

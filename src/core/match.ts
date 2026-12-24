@@ -61,12 +61,21 @@ export function resolve(
   index: SymbolIndex
 ): Resolution | { overloads: []; issues: Issue[] } {
   const issues: Issue[] = [];
+  // Attach the `<Function>WithOptions` pair of each symbol, when the contract has options.
+  const paired = (overloads: NativeSymbol[]): NativeSymbol[] => {
+    const last = fn.params[fn.params.length - 1];
+    if (!adapter.optionsSuffix || !(last?.optional || last?.fields?.length)) return overloads;
+    return overloads.map((s) => {
+      const withOptions = index.get(s.name + adapter.optionsSuffix).find((o) => !o.deprecated && o.params.length > s.params.length);
+      return withOptions ? { ...s, withOptions } : s;
+    });
+  };
   const binding = lib.bindings[fn.id];
   if (binding !== undefined) {
     const names = Array.isArray(binding) ? binding : [binding];
     for (const name of names) {
       const overloads = index.get(name);
-      if (overloads.length > 0) return { overloads, matchedBy: "binding", issues };
+      if (overloads.length > 0) return { overloads: paired(overloads), matchedBy: "binding", issues };
     }
     issues.push({
       severity: "error",
@@ -85,7 +94,7 @@ export function resolve(
       deprecatedHit ??= overloads;
       continue;
     }
-    return { overloads: overloads.filter((s) => !s.deprecated), matchedBy: "convention", issues };
+    return { overloads: paired(overloads.filter((s) => !s.deprecated)), matchedBy: "convention", issues };
   }
   if (deprecatedHit) {
     issues.push({ severity: "warning", code: "deprecated-only", message: `only a deprecated symbol implements this (${deprecatedHit[0].name})` });

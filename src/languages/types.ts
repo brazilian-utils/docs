@@ -43,6 +43,18 @@ export interface LanguageAdapter {
   optionalParams?: boolean;
 
   /**
+   * The runner can pass an argument by name, so it takes an omitted option (`{"$omitted": true}`,
+   * src/core/values.ts) as left out. Without it, an omitted option arrives as null.
+   */
+  namedArgs?: boolean;
+
+  /**
+   * Suffix of the function that takes the options of another one, in a language that writes them as
+   * two functions: `"WithOptions"` pairs `Cpf.Format value` with `Cpf.FormatWithOptions value pad`.
+   */
+  optionsSuffix?: string;
+
+  /**
    * Native symbol names (as produced by `extract`) that would implement `fn` when the lib
    * follows the language's idiomatic naming, most preferred first. Lookup is case- and
    * separator-insensitive, so `cpf.IsValid` also finds `cpf.isValid`.

@@ -14,11 +14,11 @@ import { formatJson, orderDomain } from "./core/jsonfmt.js";
 import { loadLibConfigs, validateLibAgainstContract } from "./core/libs.js";
 import { answerKey, corpora, differential, diffDivergences, minedValues, partition, divergenceBaseline, proposal, type Corpus, type DiffLib, type DivergenceBaseline } from "./core/differential.js";
 import { SymbolIndex, proposeBindings, resolve } from "./core/match.js";
-import type { ApiSurface, Contract, LibConfig, LibReport } from "./core/model.js";
+import type { RunnerResult, ApiSurface, Contract, LibConfig, LibReport } from "./core/model.js";
 import { globMatch } from "./core/naming.js";
 import { parseCType } from "./core/ctype.js";
 import { BASELINES_DIR, CONTRACT_DIR, LIBS_DIR, OUTPUT_DIR, PACKAGE_ROOT, REPOS_DIR, SCHEMA_DIR, SNAPSHOTS_DIR } from "./core/paths.js";
-import { bestOverload, nativeSig } from "./core/signature.js";
+import { bestOverload, nativeCall, nativeSig } from "./core/signature.js";
 import { run, which } from "./core/shell.js";
 import { getAdapter } from "./languages/registry.js";
 import type { LanguageAdapter, Tool } from "./languages/types.js";
@@ -786,8 +786,9 @@ program
       if (res.overloads.length === 0) [line, key] = [c.dim("(not implemented)"), "not implemented"];
       else if (!adapter.runner) [line, key] = [c.dim(`(no ${adapter.displayName} runner)`), "no runner"];
       else {
-        const symbol = bestOverload(fn, res.overloads, adapter).symbol;
-        const [r] = await adapter.runner.run(ctx, [{ id: "probe", symbol, args }]);
+        const { unsupported, ...call } = nativeCall(fn, bestOverload(fn, res.overloads, adapter).symbol, adapter, args);
+        const symbol = call.symbol;
+        const [r]: RunnerResult[] = unsupported ? [{ id: "probe", ok: false, error: unsupported, unsupported: true }] : await adapter.runner.run(ctx, [{ id: "probe", ...call }]);
         line = r.ok ? JSON.stringify(r.value) : r.absent ? `null ${c.dim(`(${r.error})`)}` : `${r.unsupported ? "unsupported" : "error"}: ${r.error}`;
         line = `${line}  ${c.dim(nativeSig(symbol))}`;
         key = r.ok ? answerKey(r) : r.absent ? "null" : r.unsupported ? "unsupported" : "error";

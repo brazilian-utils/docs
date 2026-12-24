@@ -390,6 +390,26 @@ describe("divergence baseline", () => {
     assert.ok(!calls.some((c) => c.startsWith("b:date.is_weekend")), "signature mismatch not called");
     assert.deepEqual(rows, []);
   });
+
+  it("does not compare a generator that needs no input: its answers are random", async () => {
+    const contract = contractFrom({
+      domain: "plate",
+      functions: {
+        generate: { params: [{ name: "options", type: "object", optional: true }], returns: "string?", tests: [{ args: [{ year: 0 }], returns: null }] },
+        generatePayload: { params: [{ name: "value", type: "string" }], returns: "string", tests: [{ args: ["a"], returns: "b" }] }
+      }
+    });
+    const mk = (name: string) => {
+      const symbols = [
+        { name: "plate.generate", params: [{ name: "options", type: "dict", optional: true }] },
+        { name: "plate.generate_payload", params: [{ name: "value", type: "str", typeNode: { kind: "name" as const, name: "str" } }], returns: "str" }
+      ];
+      const adapter = { ...getAdapter("python"), runner: { requires: [], run: async (_ctx: unknown, cs: RunnerCall[]) => cs.map((c) => ({ id: c.id, ok: true as const, value: name })) } };
+      return { name, adapter, ctx: { lib: lib({ name }), root: ".", workDir: "." }, surface: { library: name, language: "python", symbols, warnings: [] } };
+    };
+    const rows = await differential(contract, [...contract.functions.values()], [mk("a"), mk("b")], "a", new Map());
+    assert.deepEqual([...new Set(rows.map((r) => r.fn))], ["plate.generatePayload"]);
+  });
 });
 
 

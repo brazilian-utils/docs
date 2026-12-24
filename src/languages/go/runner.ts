@@ -13,6 +13,8 @@ import path from "node:path";
 import type { NativeSymbol, RunnerCall, RunnerResult, TypeNode } from "../../core/model.js";
 import { parseJsonOutput, run, runOrThrow } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
+import { dateParts } from "../../core/values.js";
+import { fieldNames, isRecord, matchFields, renameFields, structsOf, type Structs } from "../shared/structs.js";
 
 const INTS = new Set(["int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "byte", "uintptr"]);
 const FLOATS = new Set(["float32", "float64"]);
@@ -43,18 +45,41 @@ function goType(t: TypeNode, alias: string, self: string): string {
   }
 }
 
+/** What a literal builder knows about the lib: its structs, and the contract names of their fields. */
+interface Shapes {
+  structs: Structs;
+  names: Record<string, string>;
+}
+
+/** A JSON value as a Go expression of type `any` (what encoding/json would decode). */
+function goAny(value: unknown): string {
+  if (value === null) return "nil";
+  const date = dateParts(value);
+  if (date) return goDate(date);
+  if (Array.isArray(value)) return `[]any{${value.map(goAny).join(", ")}}`;
+  if (isRecord(value)) return `map[string]any{${Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}: ${goAny(v)}`).join(", ")}}`;
+  return JSON.stringify(value);
+}
+
+const goDate = ([y, m, d]: [number, number, number]) => `time.Date(${y}, ${m}, ${d}, 0, 0, 0, 0, time.Local)`;
+
 /** Render a JSON value as a Go expression of type `t` (types of package `self` via `alias`). */
-export function goLiteral(t: TypeNode, value: unknown, alias: string, self: string): string {
+export function goLiteral(t: TypeNode, value: unknown, alias: string, self: string, shapes: Shapes = { structs: {}, names: {} }): string {
   if (value === null) {
     if (t.kind === "ref" || t.kind === "list" || (t.kind === "name" && ["map", "any", "error"].includes(t.name) && !t.pkg)) return "nil";
     throw new Unsupported(`null for non-nillable ${t.kind === "name" ? t.name : t.kind}`);
   }
-  if (t.kind === "ref") return `ptr(${goLiteral(t.of, value, alias, self)})`;
+  if (t.kind === "ref") return `ptr(${goLiteral(t.of, value, alias, self, shapes)})`;
   if (t.kind === "list") {
     if (!Array.isArray(value)) throw new Unsupported("expected an array");
-    return `${goType(t, alias, self)}{${value.map((v) => goLiteral(t.of, v, alias, self)).join(", ")}}`;
+    return `${goType(t, alias, self)}{${value.map((v) => goLiteral(t.of, v, alias, self, shapes)).join(", ")}}`;
   }
   if (t.kind !== "name") throw new Unsupported(`cannot build a ${t.kind} argument`);
+  if (!t.pkg && t.name === "map" && t.args?.length === 2 && Array.isArray(value)) {
+    // `map[string]bool`: a set, the Go way.
+    const [key, of] = t.args;
+    if (of.kind === "name" && of.name === "bool") return `${goType(t, alias, self)}{${value.map((v) => `${goLiteral(key, v, alias, self, shapes)}: true`).join(", ")}}`;
+  }
   if (!t.pkg) {
     if (t.name === "string") {
       if (typeof value !== "string") throw new Unsupported(`expected string, got ${JSON.stringify(value)}`);
@@ -72,8 +97,22 @@ export function goLiteral(t: TypeNode, value: unknown, alias: string, self: stri
       if (typeof value !== "number") throw new Unsupported(`expected number for ${t.name}`);
       return `${t.name}(${value})`;
     }
-    if (t.name === "any" && ["string", "number", "boolean"].includes(typeof value)) return JSON.stringify(value);
+    if (t.name === "any") return goAny(value);
     throw new Unsupported(`cannot build a ${t.name} argument`);
+  }
+  if (t.pkg === "time" && t.name === "time.Time") {
+    const date = dateParts(value);
+    if (date) return goDate(date);
+  }
+  const struct = t.pkg === self ? shapes.structs[t.name] : undefined;
+  if (struct) {
+    if (!isRecord(value)) throw new Unsupported(`expected an object for ${t.name}, got ${JSON.stringify(value)}`);
+    const { given, unknown } = matchFields(t.name, struct, value, shapes.names);
+    if (unknown.length) throw new Unsupported(`${t.name} has no field for ${unknown.join(", ")}`);
+    const fields = struct.fields.filter((f) => given.has(f.name)).map((f) => `${f.name}: ${goLiteral(f.typeNode, given.get(f.name), alias, self, shapes)}`);
+    // `HasX bool` next to `X`: the Go way to tell a zero value from one that is not set.
+    for (const f of struct.fields) if (!given.has(f.name) && f.name.startsWith("Has") && given.has(f.name.slice(3))) fields.push(`${f.name}: true`);
+    return `${alias}.${t.name}{${fields.join(", ")}}`;
   }
   // A named type of the lib's own package with a primitive underlying type: Go conversion
   // (if the underlying type does not fit, the call fails to compile and is skipped).
@@ -91,7 +130,8 @@ function callBody(
   meta: Meta,
   args: unknown[],
   alias: string,
-  literal: (t: TypeNode, value: unknown) => string = (t, v) => goLiteral(t, v, alias, meta.importPath)
+  names: Record<string, string>,
+  literal: (t: TypeNode, value: unknown) => string = (t, v) => goLiteral(t, v, alias, meta.importPath, { structs: structsOf(symbol), names })
 ): string {
   const params = symbol.params;
   const rendered: string[] = [];
@@ -132,8 +172,11 @@ function program(calls: Array<{ id: string; meta: Meta; body: string }>): { code
     '\t"encoding/json"',
     '\t"fmt"',
     '\t"os"',
+    '\t"time"',
     ...imports.map((p) => `\t${aliasOf.get(p)} ${JSON.stringify(p)}`),
     ")",
+    "",
+    "var _ = time.Local",
     "",
     "func ptr[T any](v T) *T { return &v }",
     "",
@@ -156,10 +199,15 @@ function program(calls: Array<{ id: string; meta: Meta; body: string }>): { code
     fnLines.forEach((_, k) => lines.set(start + k, c.id));
     body.push(...fnLines);
   });
+  // The Go compiler takes minutes on one function with thousands of calls, seconds on many short ones.
+  const BATCH = 200;
+  const batches = Array.from({ length: Math.ceil(calls.length / BATCH) }, (_, b) => calls.slice(b * BATCH, (b + 1) * BATCH));
   const main = [
+    "var results = []map[string]any{}",
+    "",
+    ...batches.flatMap((batch, b) => [`func batch${b}() {`, ...batch.map((c, i) => `\tresults = append(results, run(${JSON.stringify(c.id)}, c${b * BATCH + i}))`), "}", ""]),
     "func main() {",
-    "\tresults := []map[string]any{}",
-    ...calls.map((c, i) => `\tresults = append(results, run(${JSON.stringify(c.id)}, c${i}))`),
+    ...batches.map((_, b) => `\tbatch${b}()`),
     '\tos.Stdout.WriteString("\\x00JSON\\x00")',
     "\tjson.NewEncoder(os.Stdout).Encode(results)",
     "}"
@@ -183,7 +231,7 @@ export async function runGo(ctx: AdapterContext, calls: RunnerCall[]): Promise<R
       continue;
     }
     try {
-      pending.push({ id: c.id, meta, body: callBody(c.symbol, meta, c.args, "__ALIAS__") });
+      pending.push({ id: c.id, meta, body: callBody(c.symbol, meta, c.args, "__ALIAS__", fieldNames(ctx.lib)) });
     } catch (e) {
       if (!(e instanceof Unsupported)) throw e;
       results.set(c.id, { id: c.id, ok: false, error: `unsupported by Go runner: ${e.message}`, unsupported: true });
@@ -228,5 +276,10 @@ export async function runGo(ctx: AdapterContext, calls: RunnerCall[]): Promise<R
     pending = pending.filter((c) => !failing.has(c.id));
   }
   for (const c of pending) results.set(c.id, { id: c.id, ok: false, error: "gave up compiling", unsupported: true });
-  return calls.map((c) => results.get(c.id) ?? { id: c.id, ok: false, error: "no result", unsupported: true });
+  const names = fieldNames(ctx.lib);
+  return calls.map((c) => {
+    const r = results.get(c.id) ?? { id: c.id, ok: false, error: "no result", unsupported: true };
+    const self = (c.symbol.meta as unknown as Meta | undefined)?.importPath;
+    return r.ok ? { ...r, value: renameFields(c.symbol.returnsNode, r.value, structsOf(c.symbol), names, (t) => (t.pkg === self ? t.name : undefined)) } : r;
+  });
 }

@@ -22,7 +22,7 @@ export function TryIt({ op, locale }: { op: any; locale: Locale }) {
   const fields: Field[] = op.params.map((p: any, i: number) => {
     const k = kind(p.type);
     const v = first.args[i];
-    return { name: p.name, type: p.type, optional: !!p.optional, kind: k, value: v === undefined ? '' : k === 'json' ? JSON.stringify(v) : String(v) };
+    return { name: p.name, type: p.type, optional: !!p.optional, kind: k, value: v === undefined ? '' : k === 'json' ? JSON.stringify(v) : k === 'date' ? (v?.$date ?? String(v)) : String(v) };
   });
   const cases = op.tests.filter((c: any) => 'returns' in c).map((c: any) => ({ args: c.args, returns: c.returns }));
   return (

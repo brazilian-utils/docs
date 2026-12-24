@@ -4,6 +4,7 @@ import { z } from "zod";
 import { parseCType } from "./ctype.js";
 import { camel, pascal, words } from "./naming.js";
 import { slugOf } from "../../site/src/lib/usage-format.mjs";
+import { badTags } from "./values.js";
 import type { Contract, ContractFunction, ContractTest, Expectation } from "./model.js";
 
 /** Markdown text: a string, or an array of lines (how the formatter writes multi-line text). */
@@ -224,6 +225,7 @@ export function loadContract(dir: string): Contract {
         note: t.note
       }));
       for (const t of tests) {
+        for (const bad of badTags(t.args)) problems.push(`${where}: test ${t.id} has ${bad}: the only tagged value is {"$date": "YYYY-MM-DD"}, with a real date`);
         if (t.args.length > fn.params.length) {
           problems.push(`${where}: test ${t.id} passes ${t.args.length} args, function takes ${fn.params.length}`);
         }

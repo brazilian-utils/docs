@@ -8,6 +8,7 @@ import type { NativeSymbol, RunnerCall, RunnerResult, TypeNode } from "../../cor
 import { LANGUAGES_DIR } from "../../core/paths.js";
 import { parseJsonOutput, run } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
+import { dateParts } from "../../core/values.js";
 
 /** Render a JSON value as an Erlang term: strings become UTF-8 binaries, null `undefined`. */
 export function erlangTerm(value: unknown): string {
@@ -22,6 +23,8 @@ export function erlangTerm(value: unknown): string {
     return `${mantissa.includes(".") ? mantissa : `${mantissa}.0`}${exp ? `e${exp}` : ""}`;
   }
   if (typeof value === "boolean") return String(value);
+  const date = dateParts(value);
+  if (date) return `{${date.join(", ")}}`; // calendar:date()
   if (Array.isArray(value)) return `[${value.map(erlangTerm).join(", ")}]`;
   return `#{${Object.entries(value as object).map(([k, v]) => `${erlangTerm(k)} => ${erlangTerm(v)}`).join(", ")}}`;
 }
