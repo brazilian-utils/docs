@@ -23,8 +23,7 @@
           "",
           "- The plate is read like `licensePlate.isValid` reads it: any case, the mask (`ABC-1234`, `ABC 1234`) accepted, whitespace around it ignored, and a mask character or any other character in another position makes it invalid. Until 2.4.0 such characters were stripped, so `A-BC1234` was converted.",
           "- It returns an empty string, not `null`, when the value is not a valid old-format plate: a plate that is already Mercosul (`ABC1D23`), the withdrawn `LLLNNLN` sequence, a wrong length or an invalid value.",
-          "- Pending decision (findings §1b): the reference (JS) also accepts the hyphen mask (`ABC-1234`). Other libraries reject it.",
-          "- Pending decision (findings §2 #5): for a plate that is already Mercosul or is not a valid old-format plate, the reference (JS) returns an empty string. Most libraries return `null`."
+          "- Pending decision (findings §1b): the reference (JS) also accepts the hyphen mask (`ABC-1234`). Other libraries reject it."
         ],
         "pt-BR": [
           "Converte uma placa no formato antigo (`LLLNNNN`) para o padrão Mercosul (`LLLNLNN`). O 5º caractere, um dígito, vira uma letra, de `0` a `9` para `A` a `J` (`ABC1234` vira `ABC1C34`). O resultado fica em maiúsculas e sem máscara.",
@@ -33,8 +32,7 @@
           "",
           "- A placa é lida como `licensePlate.isValid` a lê: qualquer caixa, a máscara (`ABC-1234`, `ABC 1234`) aceita, espaços nas pontas ignorados, e um caractere de máscara ou qualquer outro caractere em outra posição a torna inválida. Até a 2.4.0 esses caracteres eram removidos, então `A-BC1234` era convertida.",
           "- Retorna uma string vazia, não `null`, quando o valor não é uma placa válida no formato antigo: uma placa que já é Mercosul (`ABC1D23`), a sequência extinta `LLLNNLN`, um tamanho errado ou um valor inválido.",
-          "- Decisão pendente (findings §1b): a referência (JS) também aceita a máscara com hífen (`ABC-1234`). As outras bibliotecas a rejeitam.",
-          "- Decisão pendente (findings §2 #5): para uma placa que já é Mercosul ou que não é uma placa válida no formato antigo, a referência (JS) retorna uma string vazia. A maioria das bibliotecas retorna `null`."
+          "- Decisão pendente (findings §1b): a referência (JS) também aceita a máscara com hífen (`ABC-1234`). As outras bibliotecas a rejeitam."
         ]
       },
       "references": [
@@ -65,7 +63,8 @@
         { "args": ["ABC5555"], "returns": "ABC5F55", "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table" },
         { "args": ["ABC6666"], "returns": "ABC6G66", "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table" },
         { "args": ["ABC7777"], "returns": "ABC7H77", "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table" },
-        { "args": ["ABC8888"], "returns": "ABC8I88", "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table" }
+        { "args": ["ABC8888"], "returns": "ABC8I88", "note": "JavaScript's own test: should return the converted plate for a plate ending in each digit, per the official conversion table" },
+        { "name": "decision-already-mercosul", "args": ["ABC1C34"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: a plate already in the Mercosul format gives an empty string, not null" }
       ]
     },
     "format": {

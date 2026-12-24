@@ -10,6 +10,9 @@ Status:
 
 - **Agreed**: the contract and every library that implements the functions already behave
   this way.
+- **Decided**: the libraries disagreed, and the maintainer decided for the behavior of the
+  reference (JS). The contract has the cases. The [parity matrix](parity.md) shows which library
+  still has to change.
 - **Pending decision**: the libraries disagree. The rule shown is what the reference (JS)
   does. The rule is not settled until someone decides the linked finding and adds its case to
   the contract.
@@ -25,12 +28,12 @@ Status:
 | # | Convention | Status |
 |---|---|---|
 | 1 | Validators return false on bad input and never fail; lookups never fail either | Agreed |
-| 2 | Formatters on empty, garbage or incomplete input | Pending decision ([§2 #2, #3](findings.md#2-decisions-needed-not-encoded-yet)) |
-| 3 | Single-item lookups return null when nothing matches | Pending decision ([§2 #6](findings.md#2-decisions-needed-not-encoded-yet)) |
+| 2 | Formatters on empty, garbage or incomplete input | Decided ([§2 #2, #3](findings.md#2-decisions-taken)) |
+| 3 | Single-item lookups return null when nothing matches | Decided ([§2 #6](findings.md#2-decisions-taken)) |
 | 4 | List lookups return an empty list when nothing matches | Reference only |
 | 5 | Network functions fail with an error instead of returning null | Reference only |
-| 6 | Validators accept masked input | Pending decision ([§2 #1](findings.md#2-decisions-needed-not-encoded-yet)) |
-| 7 | Formatters mask as far as the value goes (usable as input masks) | Pending decision ([§2 #2](findings.md#2-decisions-needed-not-encoded-yet)) |
+| 6 | Validators accept masked input | Decided ([§2 #1](findings.md#2-decisions-taken)) |
+| 7 | Formatters mask as far as the value goes (usable as input masks) | Decided ([§2 #2](findings.md#2-decisions-taken)) |
 | 8 | `parse` keeps only the meaningful characters and caps the length | Reference only |
 | 9 | Generated values are unformatted and pass the library's own validator | Agreed |
 | 10 | Generators are not cryptographically secure | Reference only |
@@ -38,7 +41,7 @@ Status:
 | 12 | Lookups return fresh values | Reference only |
 | 13 | Only network functions are asynchronous | Agreed |
 | 14 | Text written out in words ("por extenso") is lower case | Pending decision ([§1b](findings.md#1b-found-by-the-506-cases-added-from-the-js-reference-tests)) |
-| 15 | Optional behaviors are optional parameters (`options`) | Pending decision ([§2](findings.md#2-decisions-needed-not-encoded-yet), API shape) |
+| 15 | Optional behaviors are optional parameters (`options`) | Pending decision ([§2](findings.md#2-decisions-taken), API shape) |
 | 16 | A number is read only when it is a safe non-negative integer | Reference only |
 | 17 | State codes (UF) are case-insensitive and trimmed | Reference only |
 | 18 | `stateCode` in the holiday and business-day functions: national, state or rejected | Reference only |
@@ -57,12 +60,13 @@ Status:
    valid value. For this reason, `format` returns `string?` in those libraries and `string` in
    the contract. With `pad`, a value that has no digits at all still gives `""` (until 2.4.0
    the reference returned the full zero mask, `formatCpf("", { pad: true })` gave
-   `000.000.000-00`). The vote does not cover some functions yet: `currency.format` and
-   `date.convertToWords` (§2 #9), `licensePlate.convertToMercosul` (§2 #5), and `phone.format`
-   and `passport.format` on empty input.
+   `000.000.000-00`). `date.convertToWords`, `currency.convertToWords` and
+   `licensePlate.convertToMercosul` also give `""` when there is no result (§2 #5, #9).
+   `currency.format` is the exception: it reads a text with no digit, and null, as zero
+   (`"0,00"`).
 
 3. **Single-item lookups** (`*.get`, `*.getInfo`, `*.getBy*`) return null when nothing matches.
-   Go returns `""` for an unknown legal nature code (`legalNature.getDescription`). Python,
+   Go still returns `""` for an unknown legal nature code (`legalNature.getDescription`). Python,
    Ruby and Rust return null. See also rule 19.
 
 4. **List lookups** (`*.list`, `*.listBy*`, `date.getHolidays`) return an empty list for an
@@ -81,10 +85,10 @@ Status:
    `5..102`), and any other character makes the value invalid instead of being skipped.
    JS, Go and .NET accept `821.785.374-64`. Python, Ruby, Rust and Erlang accept digits
    only. The rule applies to `cpf`, `cnpj`, `cep`, `pis` and `voterId`. The description of each
-   function lists the separators it accepts (for example, `voterId.isValid` rejects hyphens).
+   function lists the separators it accepts.
 
 7. **Formatters as input masks.** The reference masks partial values, so you can apply a
-   formatter on every keystroke. This depends on decision 2.
+   formatter on every keystroke.
 
 8. **Parsers** (`*.parse`) do the reverse of `format`. They keep only the meaningful
    characters (digits, or upper-cased letters and digits for alphanumeric documents). They cap
@@ -122,8 +126,8 @@ Status:
     `options` parameter. When it lists the object's `fields`, a library that takes them as
     separate parameters (Go `IsValid(plate, plateType)`, Python `is_valid(plate, type=None)`)
     matches too: the validator pairs each field with a parameter by name, then in order, and
-    the tests pass the values positionally. People also disagree about some defaults: the
-    default phone mask (§2 #4) and whether `currency.format` adds `R$` (§1b).
+    the tests pass the values positionally. The default phone mask is decided: the
+    subscriber number (§2 #4). Whether `currency.format` adds `R$` is still open (§1b).
 
 16. **Numbers as input.** Every function that takes `string | number` reads a number only when
     it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number is
