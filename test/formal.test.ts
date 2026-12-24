@@ -100,6 +100,15 @@ describe("traces", withSpock, () => {
     assert.equal((await followTraces(bin!, file, "validate", say((v) => !valid.has(v)), path.join(tmp(), "log.jsonl"))).length, 4);
   });
 
+  it("a business day is not a Saturday, unless the options say so", async () => {
+    const saturday = (o?: { includeSaturday?: boolean }) => o?.includeSaturday === true;
+    const calls = FORMAL_DOMAINS.find((d) => d.domain === "date")!.calls(fn).filter((c) => c.fn === "date.isBusinessDay" && (c.args[0] as { $date: string }).$date === "2024-01-06");
+    const follow = (call: (...args: any[]) => unknown) => followTraces(bin!, modelFile(CONTRACT_DIR, "date"), "business_trace", recordPlanted({ name: "", fn: "date.isBusinessDay", model: "business_trace", call }, calls), path.join(tmp(), "log.jsonl"));
+    assert.equal(calls.length, 3);
+    assert.deepEqual(await follow((_, o) => saturday(o)), []);
+    assert.equal((await follow(() => false)).length, 1);
+  });
+
   it("isValid and getInfo must agree, and an answer that is missing is not agreement", async () => {
     assert.deepEqual(await answeredBy("iban", "agree", () => ({}), () => true), []);
     assert.deepEqual(await answeredBy("iban", "agree", () => null, () => false), []);

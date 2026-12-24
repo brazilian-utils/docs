@@ -16,5 +16,25 @@
     "libs": ["python"],
     "answer": "^\"",
     "reason": "Writes with num2words: `marco` for `março`, and `dezasseis` and the like of European Portuguese."
+  },
+  {
+    "fn": "date.isHoliday",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "answer": "^false$",
+    "reason": "Leaves out Easter Sunday and the Sunday of the elections, which the contract lists. Ruby and Rust also leave out Carnaval and Corpus Christi."
+  },
+  {
+    "fn": "date.isBusinessDay",
+    "libs": ["ruby"],
+    "calls": "\"includeSaturday\":true",
+    "answer": "^false$",
+    "reason": "Does not read `includeSaturday`: Saturday is never a business day."
+  },
+  {
+    "fn": "date.differenceInBusinessDays",
+    "libs": ["ruby"],
+    "calls": "\"includeSaturday\":true",
+    "answer": "^[0-9]+$",
+    "reason": "Does not read `includeSaturday`: Saturday is never a business day."
   }
 ]

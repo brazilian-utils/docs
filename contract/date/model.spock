@@ -227,6 +227,280 @@ model holidays {
     invariants = [Holidays::on_their_weekdays];
 }
 
+// ---------------------------------------------------------------- business days
+
+// From 2003 on, when the fixed national holidays are the ones of today: Finados is back, and only the
+// Dia da Consciência Negra (2024) came later. The holidays of the states are a table, and stay out.
+type Date = (Int, Int, Int);
+
+const FIRST_YEAR: Int = 2003;
+
+fn weekday_of(d: Date) -> Int {
+    weekday(d.0, d.1, d.2)
+}
+
+fn fixed(d: Date) -> Bool {
+    (d.1, d.2) in {(1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (12, 25)}
+    || (d.0 >= 2024 && (d.1, d.2) == (11, 20))
+}
+
+// The first round is on the first Sunday of October in even years. In 2020 it was on 15 November,
+// already a holiday.
+fn election(d: Date) -> Bool {
+    d.0 % 2 == 0 && d.0 != 2020 && d.1 == 10 && d.2 <= 7 && weekday_of(d) == 0
+}
+
+fn optional(d: Date) -> Bool {
+    (d.1, d.2) in days(d.0, Carnaval) || (d.1, d.2) in days(d.0, CorpusChristi)
+}
+
+fn holiday(d: Date) -> Bool {
+    fixed(d)
+    || election(d)
+    || (d.1, d.2) in days(d.0, SextaFeiraSanta)
+    || (d.1, d.2) in days(d.0, Pascoa)
+    || optional(d)
+}
+
+struct Options {
+    include_optional: Bool,
+    include_saturday: Bool,
+}
+
+fn business(d: Date, o: Options) -> Bool {
+    weekday_of(d) != 0
+    && (weekday_of(d) != 6 || o.include_saturday)
+    && !(holiday(d) && (o.include_optional || !optional(d) || fixed(d)))
+}
+
+fn following(d: Date) -> Date {
+    if d.2 < days_in(d.0, d.1) {
+        (d.0, d.1, d.2 + 1)
+    } else if d.1 < 12 {
+        (d.0, d.1 + 1, 1)
+    } else {
+        (d.0 + 1, 1, 1)
+    }
+}
+
+fn previous(d: Date) -> Date {
+    if d.2 > 1 {
+        (d.0, d.1, d.2 - 1)
+    } else if d.1 > 1 {
+        (d.0, d.1 - 1, days_in(d.0, d.1 - 1))
+    } else {
+        (d.0 - 1, 12, 31)
+    }
+}
+
+fn step(d: Date, back: Bool) -> Date {
+    if back { previous(d) } else { following(d) }
+}
+
+// How many days after `d` (or before it) the `amount`-th business day is.
+fn walk(d: Date, amount: Int, back: Bool, o: Options) -> Int {
+    if amount == 0 {
+        0
+    } else {
+        let n = step(d, back);
+        1 + walk(n, if business(n, o) { amount - 1 } else { amount }, back, o)
+    }
+}
+
+// Business days in the `length` days from `d` on: the first one counts, the one after them does not.
+fn count(d: Date, length: Int, o: Options) -> Int {
+    if length == 0 {
+        0
+    } else {
+        (if business(d, o) { 1 } else { 0 }) + count(following(d), length - 1, o)
+    }
+}
+
+// Every day of the calendar, with each of the options.
+struct Walk {
+    date: Date,
+    options: Options,
+}
+
+impl Walk {
+    action init() -> Walk {
+        any optional: Bool,
+        saturday: Bool {
+            Walk {
+                date: (FIRST_YEAR, 1, 2),
+                options: Options { include_optional: optional, include_saturday: saturday },
+            }
+        }
+    }
+
+    action tomorrow(self) -> Walk {
+        require self.date != (2099, 12, 1);
+        Walk {
+            ..self,
+            date: following(self.date),
+        }
+    }
+
+    // Adding one business day and taking it away gives a business day back.
+    fn sub_undoes_add(self) -> Bool {
+        business(self.date, self.options)
+        ==> walk(self.date, 1, false, self.options) == {
+            let next = walk(self.date, 1, false, self.options);
+            walk(after(self.date, next), 1, true, self.options)
+        }
+    }
+
+    // The next business day is one business day away.
+    fn difference_agrees_with_add(self) -> Bool {
+        business(self.date, self.options)
+        ==> count(self.date, walk(self.date, 1, false, self.options), self.options) == 1
+    }
+
+    // Carnaval, or a holiday beside a weekend: four days at most without a business day.
+    fn never_long_closed(self) -> Bool {
+        walk(self.date, 1, false, self.options) <= 5
+    }
+}
+
+fn after(d: Date, length: Int) -> Date {
+    if length == 0 { d } else { after(following(d), length - 1) }
+}
+
+model business_days {
+    init = Walk::init;
+    next = Walk::tomorrow;
+    invariants = [
+        Walk::sub_undoes_add,
+        Walk::difference_agrees_with_add,
+        Walk::never_long_closed,
+    ];
+    deadlock = false;
+}
+
+// One question about a date, and what the library answered. A date in the answer is written as how
+// many days it is from the date asked.
+struct Asked {
+    // 0: not given yet.
+    year: Int,
+    month: Int,
+    day: Int,
+    options: Options,
+}
+
+impl Asked {
+    fn ready() -> Asked {
+        Asked {
+            year: 0,
+            month: 0,
+            day: 0,
+            options: Options { include_optional: true, include_saturday: false },
+        }
+    }
+
+    action init() -> Asked {
+        Asked::ready()
+    }
+
+    action year(self, year: Int) -> Asked {
+        require self.year == 0;
+        Asked {
+            ..self,
+            year,
+        }
+    }
+
+    action month(self, month: Int) -> Asked {
+        require self.year != 0 && self.month == 0;
+        Asked {
+            ..self,
+            month,
+        }
+    }
+
+    action day(self, day: Int, include_optional: Bool, include_saturday: Bool) -> Asked {
+        require self.month != 0 && self.day == 0 && day <= days_in(self.year, self.month);
+        Asked {
+            ..self,
+            day,
+            options: Options { include_optional, include_saturday },
+        }
+    }
+
+    fn date(self) -> Date {
+        (self.year, self.month, self.day)
+    }
+
+    action is_holiday(self, answer: Bool) -> Asked {
+        require self.day != 0;
+        require answer == holiday(self.date());
+        Asked::ready()
+    }
+
+    action is_business_day(self, answer: Bool) -> Asked {
+        require self.day != 0;
+        require answer == business(self.date(), self.options);
+        Asked::ready()
+    }
+
+    // addBusinessDays, or subBusinessDays with `back`.
+    action moved(self, amount: Int, back: Bool, by: Int) -> Asked {
+        require self.day != 0;
+        require by == walk(self.date(), amount, back, self.options);
+        Asked::ready()
+    }
+
+    // differenceInBusinessDays, with the later date `length` days after this one.
+    action difference(self, length: Int, answer: Int) -> Asked {
+        require self.day != 0;
+        require answer == count(self.date(), length, self.options);
+        Asked::ready()
+    }
+
+    action next(self) -> Asked {
+        any {
+            any y in FIRST_YEAR..=2099 {
+                self.year(y)
+            },
+            any m in 1..=12 {
+                self.month(m)
+            },
+            any d in 1..=31,
+            optional: Bool,
+            saturday: Bool {
+                self.day(d, optional, saturday)
+            },
+            self.is_holiday(self.day != 0 && holiday(self.date())),
+            self.is_business_day(self.day != 0 && business(self.date(), self.options)),
+            any amount in 0..=10,
+            back: Bool {
+                self.moved(
+                    amount,
+                    back,
+                    if self.day == 0 { 0 } else { walk(self.date(), amount, back, self.options) },
+                )
+            },
+            any length in 0..=15 {
+                self.difference(
+                    length,
+                    if self.day == 0 { 0 } else { count(self.date(), length, self.options) },
+                )
+            },
+        }
+    }
+
+    fn short(self) -> Bool {
+        self.year <= FIRST_YEAR && self.month <= 1 && self.day <= 2
+    }
+}
+
+// The model `verify` compares the business day functions with. `check` stops at
+// the first two days; a trace may have any date from 2003 to 2099.
+model business_trace {
+    init = Asked::init;
+    next = Asked::next;
+    constraints = [Asked::short];
+}
+
 // ---------------------------------------------------------------- convertToWords
 
 type DateWord =

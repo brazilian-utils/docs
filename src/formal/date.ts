@@ -86,4 +86,76 @@ function naiveEaster(year: number): string {
   return easter.toISOString().slice(0, 10);
 }
 
-export const date: FormalDomain = domainOf("date", holidays, words);
+const DAY = 86400000;
+const dayOf = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / DAY;
+const isoOf = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
+
+interface BusinessOptions {
+  includeOptional?: boolean;
+  includeSaturday?: boolean;
+}
+
+const asked = (iso: string, { includeOptional = true, includeSaturday = false }: BusinessOptions = {}): Step[] => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return [
+    { action: "year", args: [y] },
+    { action: "month", args: [m] },
+    { action: "day", args: [d, includeOptional, includeSaturday] }
+  ];
+};
+const yesOrNo = (action: string) => (v: unknown): Step[] | undefined => (typeof v === "boolean" ? [{ action, args: [v] }] : undefined);
+
+/** Around every kind of holiday, and any other day. From 2003 on, as the model. */
+function businessDates(): string[] {
+  const random = seeded(2003);
+  const around = ["2024-02-13", "2024-05-30", "2025-04-18", "2023-11-20", "2024-11-20", "2024-11-02", "2024-10-06", "2020-10-04", "2020-11-15", "2024-02-29", "2024-12-25", "2003-04-21", "2099-09-07"];
+  return [
+    ...new Set([
+      ...around.flatMap((iso) => [-1, 0, 1].map((n) => isoOf(dayOf(iso) + n))),
+      ...["2024-01-01", "2024-01-06", "2024-01-07", "2024-09-07"],
+      ...Array.from({ length: 20 }, () => isoOf(dayOf("2003-06-01") + random.below(35000)))
+    ])
+  ];
+}
+
+const businessDays: Part = {
+  calls: () => {
+    const model = "business_trace";
+    const random = seeded(30);
+    const options: Array<BusinessOptions | undefined> = [undefined, { includeOptional: false }, { includeSaturday: true }];
+    const calls: FormalCall[] = [];
+    for (const iso of businessDates()) {
+      const $date = { $date: iso };
+      calls.push({ fn: "date.isHoliday", model, args: [{ targetDate: $date }], input: asked(iso), answer: yesOrNo("is_holiday") });
+      for (const o of options) {
+        const input = asked(iso, o);
+        const rest = o ? [o] : [];
+        const [amount, length] = [random.below(11), random.below(16)];
+        const moved = (back: boolean) => (v: unknown): Step[] | undefined =>
+          typeof v === "string" && /^\d{4}-\d\d-\d\d/.test(v) ? [{ action: "moved", args: [amount, back, back ? dayOf(iso) - dayOf(v) : dayOf(v) - dayOf(iso)] }] : undefined;
+        calls.push(
+          { fn: "date.isBusinessDay", model, args: [$date, ...rest], input, answer: yesOrNo("is_business_day") },
+          { fn: "date.addBusinessDays", model, args: [$date, amount, ...rest], input, answer: moved(false) },
+          { fn: "date.subBusinessDays", model, args: [$date, amount, ...rest], input, answer: moved(true) },
+          {
+            fn: "date.differenceInBusinessDays",
+            model,
+            args: [{ $date: isoOf(dayOf(iso) + length) }, $date, ...rest],
+            input,
+            answer: (v) => (Number.isInteger(v) ? [{ action: "difference", args: [length, v] }] : undefined)
+          }
+        );
+      }
+    }
+    return calls;
+  },
+  planted: [
+    { name: "takes a holiday for a business day", fn: "date.isBusinessDay", model: "business_trace", call: ({ $date }: { $date: string }) => ![0, 6].includes(new Date(`${$date}T00:00:00Z`).getUTCDay()) },
+    { name: "never a holiday", fn: "date.isHoliday", model: "business_trace", call: () => false },
+    { name: "adds calendar days", fn: "date.addBusinessDays", model: "business_trace", call: ({ $date }: { $date: string }, n: number) => isoOf(dayOf($date) + n) },
+    { name: "goes forward", fn: "date.subBusinessDays", model: "business_trace", call: ({ $date }: { $date: string }, n: number) => isoOf(dayOf($date) + n) },
+    { name: "counts calendar days", fn: "date.differenceInBusinessDays", model: "business_trace", call: (a: { $date: string }, b: { $date: string }) => dayOf(a.$date) - dayOf(b.$date) }
+  ]
+};
+
+export const date: FormalDomain = domainOf("date", holidays, words, businessDays);
