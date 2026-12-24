@@ -112,7 +112,7 @@
           "- Exactly 11 digits are required once the ignored characters are removed.",
           "- Only a string is read. Any other type returns `false`.",
           "- No official text publishes the check-digit weights. Resolução CONTRAN nº 886/2021, art. 4º, and Resolução CONTRAN nº 1.020/2025, art. 10, give only the layout (9 characters and 2 check digits). The algorithm follows a community reference.",
-          "- Pending decision (findings §1): the reference (JS) keeps a remainder of 1 in the first check digit as `1`, as real registry numbers do (art. 4º § 1º says `0`). Python and Erlang use a different (2022) algorithm."
+          "- The first check digit is the remainder of the weighted sum by 11, and a remainder of 10 gives 0. In that case, 2 is subtracted from the remainder of the second one. A remainder of 1 stays `1`: the rule of art. 4º § 1º (0 or 1 gives 0) reads as the one of the mirror number, which has a single check digit."
         ],
         "pt-BR": [
           "Valida um número de registro da CNH: 9 dígitos mais 2 dígitos verificadores (Resolução CONTRAN nº 886/2021, art. 4º).",
@@ -122,7 +122,7 @@
           "- São exigidos exatamente 11 dígitos depois de removidos os caracteres ignorados.",
           "- Só uma string é lida. Qualquer outro tipo retorna `false`.",
           "- Nenhum texto oficial publica os pesos dos dígitos verificadores. A Resolução CONTRAN nº 886/2021, art. 4º, e a Resolução CONTRAN nº 1.020/2025, art. 10, dão só o leiaute (9 caracteres e 2 dígitos verificadores). O algoritmo segue uma referência da comunidade.",
-          "- Decisão pendente (findings §1): a referência (JS) mantém um resto 1 no primeiro dígito verificador como `1`, como fazem os números de registro reais (o art. 4º § 1º diz `0`). Python e Erlang usam um algoritmo diferente (de 2022)."
+          "- O primeiro dígito verificador é o resto da soma ponderada por 11, e um resto 10 dá 0. Nesse caso, subtrai-se 2 do resto do segundo. Um resto 1 continua `1`: a regra do art. 4º § 1º (0 ou 1 dá 0) se lê como a do número do espelho, que tem um só dígito verificador."
         ]
       },
       "references": [
@@ -146,7 +146,7 @@
         { "args": [""], "returns": false, "note": "consensus of 5 libs (go, javascript, python, ruby, rust)" },
         { "args": ["   "], "returns": false, "note": "consensus of 5 libs (go, javascript, python, ruby, rust)" },
         { "args": ["abc"], "returns": false, "note": "consensus of 5 libs (go, javascript, python, ruby, rust)" },
-        { "name": "valid-sample", "args": ["75206264506"], "returns": true, "note": "valid CNH for go, javascript, ruby and rust; python implements the 2022 CNH algorithm and rejects it: confirm which rule the contract follows (docs/findings.md)" },
+        { "name": "valid-sample", "args": ["75206264506"], "returns": true, "note": "the first remainder is 10, so 2 is subtracted from the second one; Python and Erlang leave that step out (docs/findings.md)" },
         { "args": ["00000000119"], "returns": true, "note": "JavaScript's own test: should return true for valid CNH" },
         { "args": ["000000001-19"], "returns": true, "note": "JavaScript's own test: should return true for valid CNH" },
         { "args": ["00000009309"], "returns": true, "note": "JavaScript's own test: should return true for a CNH that hits the secondVerifier<0 branch" },

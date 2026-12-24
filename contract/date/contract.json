@@ -93,8 +93,8 @@
           "- Day 1 is \"primeiro\" in the `full` style.",
           "- In the `full` style the year is written as `number.convertToWords` writes it (`1999` is \"mil novecentos e noventa e nove\", `2000` is \"dois mil\"). The result is always lowercase.",
           "- February 29th is accepted only on leap years of the proleptic Gregorian calendar (divisible by 4, except centuries not divisible by 400). A string must match `dd/mm/yyyy` or `yyyy-mm-dd` exactly, with no other characters around it.",
-          "- Pending decision (findings §1b): the reference (JS) writes all lowercase and parses ISO strings. Go and Ruby capitalize and do not parse ISO strings.",
-          "- Pending decision (findings §2 #9): the reference (JS) returns an empty string for an invalid date, a malformed string, a day or month that does not exist, or a year before 1. Other libraries return `null`."
+          "- It writes all in lower case, and reads ISO strings as well as `dd/mm/yyyy`.",
+          "- It returns an empty string for an invalid date, a malformed string, a day or month that does not exist, or a year before 1."
         ],
         "pt-BR": [
           "Escreve uma data por extenso em português, por exemplo \"primeiro de janeiro de dois mil e vinte e quatro\".",
@@ -106,8 +106,8 @@
           "- O dia 1 é \"primeiro\" no estilo `full`.",
           "- No estilo `full` o ano é escrito como `number.convertToWords` o escreve (`1999` vira \"mil novecentos e noventa e nove\", `2000` vira \"dois mil\"). O resultado é sempre em minúsculas.",
           "- 29 de fevereiro só é aceito em anos bissextos do calendário gregoriano proléptico (divisíveis por 4, exceto séculos não divisíveis por 400). Uma string precisa casar exatamente com `dd/mm/yyyy` ou `yyyy-mm-dd`, sem nenhum outro caractere em volta.",
-          "- Decisão pendente (findings §1b): a referência (JS) escreve tudo em minúsculas e interpreta strings ISO. Go e Ruby usam inicial maiúscula e não interpretam strings ISO.",
-          "- Decisão pendente (findings §2 #9): a referência (JS) retorna uma string vazia para uma data inválida, uma string malformada, um dia ou mês que não existe ou um ano antes de 1. As outras bibliotecas retornam `null`."
+          "- Escreve tudo em minúsculas e lê strings ISO além de `dd/mm/aaaa`.",
+          "- Retorna uma string vazia para uma data inválida, uma string malformada, um dia ou mês que não existe ou um ano antes de 1."
         ]
       },
       "flatName": "convertDateToWords",
@@ -154,7 +154,8 @@
         { "args": ["29/02/0096"], "returns": "vinte e nove de fevereiro de noventa e seis", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should accept February 29th on a year of the first century divisible by 4" },
         { "args": ["29/02/0003"], "returns": "", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should reject February 29th on a year of the first century not divisible by 4" },
         { "args": ["29/02/0100"], "returns": "", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should reject February 29th on a year of the first century not divisible by 4" },
-        { "name": "year-1999", "args": ["10/05/1999"], "returns": "dez de maio de mil novecentos e noventa e nove", "note": "JavaScript docs example" }
+        { "name": "year-1999", "args": ["10/05/1999"], "returns": "dez de maio de mil novecentos e noventa e nove", "note": "JavaScript docs example" },
+        { "name": "decision-garbage", "args": ["abc"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: a value that is not a date gives an empty string, not null" }
       ]
     },
     "differenceInBusinessDays": {

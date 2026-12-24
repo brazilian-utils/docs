@@ -31,14 +31,8 @@ is a number, not an opinion.
 We bootstrapped the contract mechanically (JS names and types, consensus cases). It needs one
 human review, and the open behavior questions need answers.
 
-1. Decide the 3 confirmations and 9 decisions in [findings.md](findings.md). Encode each one
-   as a case with a `note`. These are suggested defaults, open to discussion:
-   - `isValid` accepts the usual masks (JS/Go/.NET already do, and every library can
-     `parse`).
-   - `format` of an invalid value returns `null` (the typed libraries already say
-     `Option`/`None`).
-   - Empty input to `format` gives `null`.
-   - PIS of repeated digits is invalid (same rule as CPF/CNPJ).
+1. The behavior questions of [findings.md](findings.md) are settled, and each one is a case: the
+   contract follows JavaScript.
 2. Review names: `legalProcess` or `processoJuridico` (decided: every library
    exposes `parse`, with the name and the behavior of JS `parse*`), options objects or positional parameters
    (the contract can declare the positional form and let JS keep options as an extra).
@@ -48,7 +42,7 @@ human review, and the open behavior questions need answers.
 4. Review `level`. Today, `core` means "≥4 libs had it". Promote what every library must have,
    and leave the rest `extended`. Libraries `waive` what they skip on purpose.
 
-**Done when** sections 1 and 2 of `docs/findings.md` are empty (everything is a case) and each
+**Done when** no function description has a pending decision (true since 2026-12-24) and each
 domain of the contract has had a review PR.
 
 ## Phase 2: close the core gaps (2 to 6 weeks, in parallel per library)

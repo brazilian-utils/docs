@@ -77,7 +77,7 @@ Example: `getCpfInfo("123.456.789-09")` returns `{ base: "12345678", fiscalRegio
 ## Examples
 
 - Valid: `11144477735`
-- `111.444.777-35`: pending decision. The reference (JS) accepts it, the other libraries do not.
+- Valid: `111.444.777-35` (the mask is ignored)
 - Invalid: `00000000000` (repeated sequence)
 - Invalid: `1114447773` (must contain exactly 11 characters)
 - Invalid: `111444777355` (must contain exactly 11 characters)

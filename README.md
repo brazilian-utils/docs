@@ -35,7 +35,7 @@ For more information, read these pages:
 - **[docs/workflow.md](docs/workflow.md)**: the maintenance workflow.
 - **[docs/parity.md](docs/parity.md)** ([português](docs/parity.pt-br.md)): the parity matrix, every
   function in every library.
-- **[docs/findings.md](docs/findings.md)**: where the libraries disagree, and the open decisions.
+- **[docs/findings.md](docs/findings.md)**: where the libraries disagree, and the decisions taken.
 - **[docs/roadmap.md](docs/roadmap.md)**: the plan.
 
 ## Parity
@@ -45,13 +45,13 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 | Library | ✅ Conforms | ❔ Not verified | ❌ Fails cases | ⚠️ Other signature | ⬜ Missing | ➖ Waived | Cases: pass / fail / not run | Commit | Commit date |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5033 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
-| Python | 9 | 0 | 31 | 7 | 135 | 0 | 499 / 494 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 52 | 9 | 75 | 2 | 44 | 0 | 2118 / 564 / 1363 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2589 / 1019 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1732 / 477 / 1786 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2194 / 684 / 1078 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
-| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 340 / 352 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
+| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5058 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
+| Python | 9 | 0 | 31 | 7 | 135 | 0 | 504 / 515 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
+| Go | 51 | 9 | 76 | 2 | 44 | 0 | 2137 / 570 / 1364 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2598 / 1036 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1741 / 492 / 1788 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2212 / 691 / 1079 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 341 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 - ✅ conforms: every shared case that could run passes
 - ❔ exists, not verified: no shared case could run (the validator cannot make the call, the function has no cases, or it calls a remote service)

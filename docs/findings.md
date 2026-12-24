@@ -1,6 +1,6 @@
 # Findings
 
-Use this page to see where the libraries stand, where they disagree and which decisions are open.
+Use this page to see where the libraries stand, where they disagree and what is decided.
 The first section is generated from the last run. The other sections are written by hand, from
 the run of 2026-12-24 (`docs check --tests` and `docs diff` on the default branch of every library).
 
@@ -11,13 +11,13 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 | Library | ✅ Conforms | ❔ Not verified | ❌ Fails cases | ⚠️ Other signature | ⬜ Missing | ➖ Waived | Cases: pass / fail / not run | Commit | Commit date |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5033 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
-| Python | 9 | 0 | 31 | 7 | 135 | 0 | 499 / 494 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 52 | 9 | 75 | 2 | 44 | 0 | 2118 / 564 / 1363 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2589 / 1019 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1732 / 477 / 1786 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2194 / 684 / 1078 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
-| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 340 / 352 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
+| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5058 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
+| Python | 9 | 0 | 31 | 7 | 135 | 0 | 504 / 515 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
+| Go | 51 | 9 | 76 | 2 | 44 | 0 | 2137 / 570 / 1364 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2598 / 1036 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1741 / 492 / 1788 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2212 / 691 / 1079 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 341 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 - ✅ conforms: every shared case that could run passes
 - ❔ exists, not verified: no shared case could run (the validator cannot make the call, the function has no cases, or it calls a remote service)
@@ -28,9 +28,9 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 Every function in every library: **[parity matrix](parity.md)** · **[matriz de paridade](parity.pt-br.md)**.
 
-The contract has 182 functions in 52 domains and 5,049 cases. 48 domains have no long spec yet, and 5 functions have no cases (`bank.list`, `date.addBusinessDays`, `date.differenceInBusinessDays`, `date.isBusinessDay`, `date.subBusinessDays`).
+The contract has 182 functions in 52 domains and 5,075 cases. 48 domains have no long spec yet, and 5 functions have no cases (`bank.list`, `date.addBusinessDays`, `date.differenceInBusinessDays`, `date.isBusinessDay`, `date.subBusinessDays`).
 
-`diff` also compares the 1,177 mined inputs of `baselines/_corpus.json`. It knows 365 splits in 115 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
+`diff` also compares the 1,177 mined inputs of `baselines/_corpus.json`. It knows 366 splits in 115 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
 <!-- parity:end -->
 
 "Not verified" matters most in the typed libraries: the Go, Rust and .NET runners cannot build some
@@ -39,51 +39,53 @@ arguments (parameter structs, options). The harness of the library can run those
 
 ## 1. Cases in the contract that some libraries fail
 
-| Case | Contract says | Libraries that disagree | Status |
-|---|---|---|---|
-| `pis.isValid("00000000000")` | `false` | Python, Erlang | **Confirm.** JS rejects repeated-digit PIS as reserved numbers (its docs cite the eSocial manual). Go, Ruby, Rust and .NET now do the same. Python and Erlang only check the check digit, and such numbers pass it. The same rule already applies to CPF/CNPJ. |
-| `cnh.isValid("75206264506")` | `true` | Python, Erlang | **Confirm.** The other five accept it. Python implements the 2022 CNH algorithm (`brutils/cnh.py`), and Erlang looks ported from it. Decide which rule the contract follows. |
-| `licensePlate.getFormat("ABC1D23")` | `"LLLNLNN"` | Erlang returns `mercosul` / `old_format` | All the other libraries return the pattern. Erlang must align its API choice (or the contract adopts named formats). |
-| `cnpj.isValid("00000000000000")` | `false` | Python | A regression from brazilian-utils/python#754, not a decision. It is a known failure in `libs/brazilian-utils-python.json` until the library fixes it. |
+Checked on 2026-12-24 against the code of the libraries. In every row the contract is right, and the
+libraries listed have to change.
 
-Fifteen functions fail at least one case in every library but JS. Most of them are the open
-decisions below: `cep.format`, `cep.isValid`, `cnh.isValid`, `cnpj.isValid`, `cpf.isValid`,
+| Case | Contract says | Libraries that disagree | Why the contract is right |
+|---|---|---|---|
+| `pis.isValid("00000000000")` | `false` | Python, Erlang | Of the ten numbers of one repeated digit, only this one has a matching check digit, so it is the whole difference. It is a placeholder, not a registration. The other five libraries reject it, and CPF and CNPJ have the same rule. |
+| `cnh.isValid("75206264506")` | `true` | Python, Erlang | Not another algorithm: a missing step. When the first remainder is 10, 2 is subtracted from the second one (the [reference](https://siga0984.wordpress.com/2019/05/01/algoritmos-validacao-de-cnh/) JS cites does the same; no official source publishes the rule). Python has that step under `if first_verificator > 9`, but compares the check digit, which never passes 9, instead of the remainder. Erlang left the step out as unreachable. In 200,000 numbers built with the rule, Python rejected 18,234 (9%), exactly those with a first remainder of 10. |
+| `licensePlate.getFormat("ABC1D23")` | `"LLLNLNN"` | Erlang returns `mercosul` / `old_format` | The other six return the pattern, and `licensePlate.isValid` and `generate` take the same codes. |
+| `cnpj.isValid("00000000000000")` | `false` | Python | A regression from brazilian-utils/python#754. It is a known failure in `libs/brazilian-utils-python.json` until the library fixes it. |
+
+Fifteen functions fail at least one case in every library but JS. Most of them come from the
+decisions in section 2: `cep.format`, `cep.isValid`, `cnh.isValid`, `cnpj.isValid`, `cpf.isValid`,
 `licensePlate.format`, `licensePlate.generate`, `licensePlate.isValid`, `phone.format`,
 `phone.generate`, `pis.format`, `pis.isValid`, `renavam.isValid`, `voterId.format` and
 `voterId.isValid`.
 
 ## 1b. Found by the 506 cases added from the JS reference tests
 
-These cases come from the assertions of the reference library. Where several libraries agree
-against JS, maybe the case is what should change. Each one is a decision.
+These cases come from the assertions of the reference library. Checked on 2026-12-24: the contract
+stays as it is in every row.
 
-| Function | Libraries that fail | What they do instead |
-|---|---|---|
-| `currency.convertToWords` | Python | capitalized ("Um real"). Go, Ruby, Rust and .NET now write lower case and fail only edge cases (values below one cent, amounts of 100 trillion or more) |
-| `currency.format` | Python | prefix "R$ " (JS: no symbol by default), a decision. Python also rejects string input. Ruby writes the sign after the symbol (`R$ -1,00`). Go and .NET read some strings differently (`"R$ 1.234"`) |
-| `legalNature.list` | Python, Ruby, .NET | Python lists an older table. Ruby and .NET fail only the case that includes the retired codes. Go and Rust pass |
-| `licensePlate.convertToMercosul("ABC-1234")` | Erlang, Python (`null`) | JS accepts the hyphen mask → `"ABC1C34"` |
-| `phone.format` of a subscriber number / landline | Erlang, Python (`null`) | the default-mask decision (#4 below) |
-| `passport.isValid` / `format` (lowercase, masked) | Erlang, Python | uppercase only. The contract summary says case-insensitive |
-| `date.convertToWords` | Python | capitalized. ISO strings (`"2024-12-25"`) not parsed |
+| Function | Libraries that fail | What they do instead | Why the contract is right |
+|---|---|---|---|
+| `currency.convertToWords` | Python | capitalized ("Um real") | JS, Go, Ruby, Rust and .NET write lower case, which fits in the middle of a sentence. These four fail only edge cases (values below one cent, amounts of 100 trillion or more) |
+| `currency.format` | Python | prefix `R$ ` by default, and no string input | The other five that have it add no symbol by default. Ruby writes the sign after the symbol (`R$ -1,00`). Go and .NET read some strings differently (`"R$ 1.234"`) |
+| `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Ruby and .NET fail only the case that includes the retired codes | The 92 codes are those of [CONCLA's 2021 table](https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf). Go and Rust return the same one as JS |
+| `licensePlate.convertToMercosul("ABC-1234")` | Erlang, Python (`null`) | reject the hyphen | The other five accept it, and so does decision 1 below for the validators |
+| `date.convertToWords` | Python | capitalized, and ISO strings (`"2024-12-25"`) not read | JS, Go, Ruby, Rust and .NET write lower case and read ISO strings |
 
-## 2. Decisions needed (not encoded yet)
+## 2. Decisions taken
 
-To close a decision, pick one answer and add the case to the contract. Each row is a behavior
-where the libraries split into camps. After you add the case, the pipeline automatically opens
-a `Fix <fn>` issue in each library on the other side.
+On 2026-12-24 the maintainer decided the nine open questions the same way: **the behavior of the
+JavaScript library is the correct one**. Each answer is now a rule in the contract, with cases (the
+ones named `decision-…` were added for this). The [parity matrix](parity.md) shows which library
+still has to change.
 
-| # | Question | Camp A | Camp B | Where |
-|---|---|---|---|---|
-| 1 | Does `isValid` accept masked input (`821.785.374-64`, `01310-200`, `1590 5961 28 52`)? | JS: yes. .NET: yes for `cpf`, `cnpj`, `cep`. Go: yes for `cpf`, `cnpj`, `voterId` | Python, Ruby, Rust, Erlang: no | `cpf`, `cnpj`, `cep`, `pis`, `voterId` |
-| 2 | What does `format` return for an invalid/incomplete value? | JS: formats as far as it goes (`"123"` → `"123"`). Go and .NET do so for `cpf`, `cnpj`, `cep` | Python, Ruby, Rust, Erlang: `null` / `{error, invalid}` | `cpf`, `cnpj`, `cep`, `pis`, `voterId`, `legalProcess` |
-| 3 | `format("")` / garbage | JS, Go: `""`. .NET: `""` for `cpf`, `cnpj`, `cep` | Python, Ruby, Rust, Erlang: `null`. .NET: `null` for `pis`, `voterId`, `legalProcess` | same as above |
-| 4 | Default phone mask | JS, Go, Ruby, Rust, .NET: `"98765-4321"` (no area code unless `mask: "auto"`) | Python, Erlang: `"(11)99402-9275"` (no space) | `phone.format` |
-| 5 | Converting a plate that is already Mercosul | JS, Go, Ruby, Rust, .NET: `""` | Python, Erlang: `null` | `licensePlate.convertToMercosul` |
-| 6 | Unknown legal nature code | Go: `""` | Python, Ruby, Rust, .NET: `null` | `legalNature.getDescription` |
-| 7 | Legal process numbers generated by JS (year 2026) | JS: valid | Go, Python, Ruby, Rust, .NET: invalid | `legalProcess.isValid`: check segment/tribunal rules |
-| 8 | Lowercase passport (`"ab123456"`) | JS, Go, Ruby, Rust, .NET: valid | Python, Erlang: invalid | `passport.isValid` |
-| 9 | Empty/garbage input to `currency.format` / `date.convertToWords` | JS, Go, .NET: `"0,00"` / `""` (Ruby and Rust also give `""` for the date) | Python: `null`. Ruby: `null` for `currency.format` | |
+| # | Question | Answer | Where |
+|---|---|---|---|
+| 1 | Does `isValid` accept masked input (`821.785.374-64`, `01310-200`, `1590 5961 28 52`)? | Yes | `cpf`, `cnpj`, `cep`, `pis`, `voterId` |
+| 2 | What does `format` return for an incomplete value? | It formats as far as the value goes (`"1234"` → `"123.4"` for a CPF) | `cpf`, `cnpj`, `cep`, `pis`, `voterId`, `legalProcess` |
+| 3 | What does `format` return when there is nothing to format? | `""`, not `null` | same as above |
+| 4 | Default phone mask | The subscriber number, with no area code: `"98765-4321"`. `mask: "auto"` adds the area code | `phone.format` |
+| 5 | Converting a plate that is already Mercosul | `""`, not `null` | `licensePlate.convertToMercosul` |
+| 6 | Unknown legal nature code | `null`. JS has no `getDescription`; its lookup, `getLegalNature`, returns `null` | `legalNature.getDescription` |
+| 7 | Legal process numbers of 2026 | Valid: the filing year has no upper limit. Every library that has the function already accepts the three cases added | `legalProcess.isValid` |
+| 8 | Lowercase passport (`"ab123456"`) | Valid | `passport.isValid`, `passport.format` |
+| 9 | Empty or garbage input to `currency.format`, `currency.convertToWords` and `date.convertToWords` | `currency.format` reads a text with no digit, and `null`, as zero (`"0,00"`). The other two return `""` | |
 
 The API also diverges in shape. The report of each library lists every case. These are the
 most common differences:
@@ -91,7 +93,7 @@ most common differences:
 - `isValid`/`format` take an options object in JS, and only some of the other libraries have it.
 - `generate` takes a required argument in some typed libraries (`cnpj.Generate(branch)`).
 - `isHoliday`/`getCepInfoByAddress` take an object in JS and positional arguments elsewhere.
-- `format` returns `string?` in some libraries and `string` in the contract (a consequence
-  of decision 2).
+- `format` returns `string?` in some libraries and `string` in the contract (the contract
+  settled on `string`: decisions 2 and 3).
 
 "Core" means implemented by at least 4 of the 7 libraries when the contract was bootstrapped.
