@@ -66,7 +66,7 @@ These are the only ones. Spock proves that every other single wrong digit is det
 - Masks, spaces and other text in `isValid`. The models read digits, and what to do with the rest is still a pending decision in the contract.
 - Amounts halfway between two units, such as `0.125`. The contract does not say where they go, and the libraries differ, so the model accepts both neighbors.
 - The `R$ ` prefix, which is also a pending decision.
-- Calls that a language runner cannot make. The command lists them as "not run". For example, Go cannot receive the options of `cnpj.isValid`, and .NET cannot receive a fractional amount.
+- Calls that a language runner cannot make. The command lists them as "not run". For example, `currency.format` has no options in Python.
 - Spock itself. It is young, so the version is pinned.
 
 ## Known divergences
