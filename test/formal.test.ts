@@ -4,10 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { loadContract } from "../src/core/contract.js";
-import { checkModels, compareKnown, followTraces, loadKnown, modelFile, recordPlanted, spockBin, type Divergence, type Recorded } from "../src/core/formal.js";
+import type { DiffLib } from "../src/core/differential.js";
+import { checkModels, compareKnown, followTraces, loadKnown, modelFile, recordCalls, recordPlanted, spockBin, type Divergence, type Recorded } from "../src/core/formal.js";
+import type { NativeSymbol, RunnerCall } from "../src/core/model.js";
 import { CONTRACT_DIR } from "../src/core/paths.js";
 import { cpf } from "../src/formal/cpf.js";
 import { FORMAL_DOMAINS } from "../src/formal/registry.js";
+import { getAdapter } from "../src/languages/registry.js";
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "formal-"));
 const contract = loadContract(CONTRACT_DIR);
@@ -79,12 +82,33 @@ describe("formal domains", () => {
     assert.equal(list(), list());
   });
 
-  it("call functions of the contract, and plant a mistake in each model file", () => {
+  it("call functions of the contract, and plant a mistake for every model they follow", () => {
     for (const d of FORMAL_DOMAINS) {
       for (const c of d.calls(fn)) assert.ok(contract.functions.has(c.fn), c.fn);
-      assert.ok(d.planted.length > 0, d.domain);
+      const followed = new Set(d.calls(fn).map((c) => c.model));
+      assert.deepEqual([...followed].filter((m) => !d.planted.some((p) => p.model === m)), [], d.domain);
       for (const k of loadKnown(CONTRACT_DIR, d.domain)) assert.ok(contract.functions.has(k.fn) && k.libs.length && k.reason, k.fn);
     }
+  });
+
+  it("a call the runner cannot make is counted apart, never as followed", async () => {
+    const symbol = (name: string, returns: string) => ({ name, kind: "function", params: name === "generateCpf" ? [] : [{ name: "value", type: "string", optional: false }], returns }) as unknown as NativeSymbol;
+    const adapter = {
+      ...getAdapter("typescript"),
+      runner: {
+        requires: [],
+        run: async (_: unknown, calls: RunnerCall[]) =>
+          // No result at all for the last call: the runner died there.
+          calls.slice(0, -1).map((c, i) => (i === 0 ? { id: c.id, ok: false as const, error: "no such type\nstack", unsupported: true } : { id: c.id, ok: true as const, value: true }))
+      }
+    };
+    const lib = { name: "x", adapter, ctx: { lib: { name: "x", bindings: {}, waivers: {}, ignore: [] } }, surface: { symbols: [symbol("isValidCpf", "boolean")] } } as unknown as DiffLib;
+    const calls = cpf.calls(fn);
+    const valid = calls.filter((c) => c.fn === "cpf.isValid").length;
+    const r = await recordCalls(contract, lib, calls);
+    assert.deepEqual(r.tally.get("cpf.isValid"), { followed: valid - 2, unsupported: 2, reason: "no such type" });
+    assert.equal(r.recorded.length, valid - 2);
+    assert.deepEqual(r.missing.sort(), ["cpf.format", "cpf.generate", "cpf.parse"]);
   });
 
   it("a known divergence covers its answer only, and is reported when gone", () => {
