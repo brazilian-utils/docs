@@ -241,7 +241,6 @@
     "dotnet,go,rust | javascript,ruby",
     "dotnet,javascript,ruby | go,rust",
     "dotnet,javascript,ruby,rust | go",
-    "dotnet,javascript,rust | ruby",
     "javascript | ruby"
   ],
   "currency.convertToWords": [
@@ -267,7 +266,6 @@
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,javascript | go,ruby | python",
     "dotnet,javascript,ruby | go | python",
-    "dotnet,javascript,rust | go,ruby | python",
     "dotnet,rust | go,javascript,ruby | python",
     "go,ruby | javascript"
   ],
@@ -357,11 +355,9 @@
     "javascript | ruby"
   ],
   "legalNature.getDescription": [
-    "dotnet | go | python,ruby,rust",
+    "dotnet | go,python,ruby,rust",
     "dotnet,go,python,rust | ruby",
-    "dotnet,go,ruby,rust | python",
-    "dotnet,python,ruby,rust | go",
-    "dotnet,ruby,rust | go | python"
+    "dotnet,go,ruby,rust | python"
   ],
   "legalNature.isValid": [
     "dotnet | go,javascript,python,ruby,rust",
@@ -412,9 +408,8 @@
     "dotnet,python,ruby,rust | erlang,go,javascript"
   ],
   "licensePlate.getFormat": [
-    "dotnet,erlang,javascript,python,ruby,rust | go",
+    "dotnet,erlang,go,python,ruby,rust | javascript",
     "dotnet,erlang,javascript,python,rust | go,ruby",
-    "dotnet,erlang,python,ruby,rust | go | javascript",
     "dotnet,erlang,python,ruby,rust | go,javascript",
     "dotnet,erlang,python,rust | go,javascript,ruby",
     "dotnet,go,javascript,python,ruby,rust | erlang"
@@ -477,7 +472,7 @@
   ],
   "number.convertToWords": [
     "dotnet | go,javascript,ruby,rust",
-    "javascript | ruby"
+    "go,ruby | javascript"
   ],
   "passport.format": [
     "dotnet,go,javascript,ruby,rust | erlang,python"
@@ -579,17 +574,17 @@
     "dotnet,go,ruby,rust | javascript",
     "dotnet,javascript | go,ruby,rust",
     "dotnet,javascript,rust | go,ruby",
-    "dotnet,javascript,rust | ruby",
     "dotnet,rust | go,javascript,ruby"
   ],
   "pixPayload.generate": [
     "go | javascript | ruby",
     "go | javascript | ruby | rust",
-    "go | javascript,ruby | rust",
     "go | javascript,ruby,rust",
     "go | javascript,rust | ruby",
     "go,javascript | ruby | rust",
+    "go,javascript,ruby | rust",
     "go,javascript,rust | ruby",
+    "go,ruby | javascript,rust",
     "go,ruby,rust | javascript",
     "go,rust | javascript | ruby"
   ],

@@ -14,7 +14,7 @@ import type { NativeSymbol, RunnerCall, RunnerResult, TypeNode } from "../../cor
 import { parseJsonOutput, run, runOrThrow } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
 import { dateParts } from "../../core/values.js";
-import { fieldNames, isRecord, matchFields, renameFields, structsOf, type Structs } from "../shared/structs.js";
+import { fieldNames, isRecord, matchFields, renameFields, structsOf, type FieldNames, type Structs } from "../shared/structs.js";
 
 const INTS = new Set(["int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "byte", "uintptr"]);
 const FLOATS = new Set(["float32", "float64"]);
@@ -48,7 +48,7 @@ function goType(t: TypeNode, alias: string, self: string): string {
 /** What a literal builder knows about the lib: its structs, and the contract names of their fields. */
 interface Shapes {
   structs: Structs;
-  names: Record<string, string>;
+  names: FieldNames;
 }
 
 /** A JSON value as a Go expression of type `any` (what encoding/json would decode). */
@@ -130,7 +130,7 @@ function callBody(
   meta: Meta,
   args: unknown[],
   alias: string,
-  names: Record<string, string>,
+  names: FieldNames,
   literal: (t: TypeNode, value: unknown) => string = (t, v) => goLiteral(t, v, alias, meta.importPath, { structs: structsOf(symbol), names })
 ): string {
   const params = symbol.params;
@@ -138,7 +138,10 @@ function callBody(
   params.forEach((p, i) => {
     if (!p.typeNode) throw new Unsupported(`no type for parameter ${p.name}`);
     if (p.rest) {
-      for (const v of args.slice(i)) rendered.push(literal(p.typeNode, v));
+      // `opts ...Options` with null for the options: the call without them.
+      const given = args.slice(i);
+      if (given.length === 1 && given[0] === null && !["ref", "list"].includes(p.typeNode.kind)) given.pop();
+      for (const v of given) rendered.push(literal(p.typeNode, v));
     } else {
       if (i >= args.length) throw new Unsupported(`missing argument ${i + 1} (Go has no optional parameters)`);
       rendered.push(literal(p.typeNode, args[i]));

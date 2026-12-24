@@ -1,7 +1,7 @@
 [
   {
     "fn": "number.convertToWords",
-    "libs": ["ruby"],
+    "libs": ["ruby", "go"],
     "calls": "\"feminine\"",
     "answer": "^\".*(uma|duas|entas)( e [^ ]+)* (mil|bil|tril)h",
     "reason": "In the feminine, makes the count of millions feminine as well: `uma milhão`, not `um milhão`. A bug in the library."
