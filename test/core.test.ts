@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { badTags, calendarDates, dateParts } from "../src/core/values.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -456,6 +457,20 @@ describe("options object spread into separate parameters", () => {
       "x/contract.json": { domain: "x", functions: { f: { params: [{ name: "o", type: "O", fields: [{ name: "a", type: "string" }] }, { name: "v", type: "string" }], returns: "string" } } }
     });
     assert.throws(() => loadContract(dir), /only the last parameter can list fields/);
+  });
+});
+
+describe("dates in the contract", () => {
+  it("reads only real calendar days, and reports any other $ key", () => {
+    assert.deepEqual(dateParts({ $date: "2024-02-29" }), [2024, 2, 29]);
+    for (const bad of ["2023-02-29", "2024-13-01", "2024-1-2", "2024-01-02T00:00:00Z"]) assert.equal(dateParts({ $date: bad }), undefined, bad);
+    assert.equal(dateParts({ $date: "2024-01-02", x: 1 }), undefined);
+    assert.deepEqual(badTags([{ targetDate: { $date: "2024-01-02" } }, 1]), []);
+    assert.equal(badTags([{ targetDate: { $date: "2023-02-29" } }]).length, 1);
+    assert.equal(badTags([{ $omitted: true }]).length, 1);
+  });
+  it("cuts a returned timestamp to its day, whatever the zone, and leaves other strings alone", () => {
+    assert.deepEqual(calendarDates([{ d: "2024-01-02T00:00:00.000Z" }, "2024-01-02T00:00:00-03:00", "2024-01-02", "T10:00:00"]), [{ d: "2024-01-02" }, "2024-01-02", "2024-01-02", "T10:00:00"]);
   });
 });
 

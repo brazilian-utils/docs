@@ -11,6 +11,7 @@
  * Results are clustered per input; any input where libs disagree is reported, and
  * `--propose` turns the majority answer into contract test proposals for human review.
  */
+import { calendarDates } from "./values.js";
 import type { AdapterContext, LanguageAdapter } from "../languages/types.js";
 import { valuesEqual } from "./conformance.js";
 import { bindLib } from "./analyze.js";
@@ -86,7 +87,7 @@ async function runBatch(lib: DiffLib, items: Array<{ symbol: NativeSymbol; args:
     const r = byId.get(c.id);
     if (!r) return { ok: false, error: "unsupported:no result" };
     if (!r.ok && r.absent) return { ok: true, value: null };
-    return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
+    return r.ok ? { ok: true, value: calendarDates(r.value) } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
   });
 }
 

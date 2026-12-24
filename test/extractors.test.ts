@@ -23,7 +23,7 @@ const params = (s: NativeSymbol | undefined) => s?.params.map((p) => `${p.rest ?
 describe("python extractor (ast)", async () => {
   const s = await extract("python", "pkg");
   it("finds module functions and facade re-exports, skips private modules/functions", () => {
-    assert.deepEqual(names(s), ["cep.format", "cpf.format_cpf", "cpf.generate", "cpf.is_valid", "format_cep", "format_cpf", "is_valid_cpf", "legacy.validate", "star.impl.shout", "star.impl.whisper", "star.shout"]);
+    assert.deepEqual(names(s), ["cep.format", "cpf.due", "cpf.format_cpf", "cpf.generate", "cpf.is_valid", "format_cep", "format_cpf", "is_valid_cpf", "legacy.validate", "star.impl.shout", "star.impl.whisper", "star.shout"]);
   });
   it("expands `from x import *`, honouring __all__", () => assert.equal(s.get("star.shout")?.aliasOf, "star.impl.shout"));
   it("links re-exports to their target and keeps the signature", () => {
@@ -42,7 +42,7 @@ describe("python extractor (ast)", async () => {
 describe("rust extractor (rustdoc JSON)", { skip: !which("cargo") && "cargo not installed" }, async () => {
   const s = await extract("rust", "src/lib.rs");
   it("follows mod declarations and keeps only externally reachable fns", () => {
-    assert.deepEqual(names(s), ["cpf.format_cpf", "cpf.is_valid", "cpf.nested.deep", "cpf.validate", "format_cpf", "is_valid_cpf", "renamed", "root_fn"]);
+    assert.deepEqual(names(s), ["cpf.due", "cpf.format_cpf", "cpf.is_valid", "cpf.nested.deep", "cpf.validate", "format_cpf", "is_valid_cpf", "renamed", "root_fn"]);
   });
   it("resolves braced, renamed and private-module re-exports", () => {
     assert.equal(s.get("is_valid_cpf")?.aliasOf, "cpf.is_valid");
@@ -89,7 +89,7 @@ describe("erlang extractor (compiled modules via beam_lib)", { skip: !which("erl
 describe(".NET extractor: compiled assembly (reflection)", { skip: !which("dotnet") && "dotnet not installed" }, async () => {
   const s = await extract("dotnet", "Lib");
   it("public module functions only (private and values excluded, nested modules kept)", () => {
-    assert.deepEqual(names(s), ["Cpf.Codes", "Cpf.Format", "Cpf.Generate", "Cpf.IsValid", "Cpf.Validate", "Nested.Inner"]);
+    assert.deepEqual(names(s), ["Cpf.Codes", "Cpf.Due", "Cpf.Format", "Cpf.Generate", "Cpf.IsValid", "Cpf.Validate", "Nested.Inner"]);
   });
   it("gets the types F# infers, unit and tupled params, and line numbers from the PDB", () => {
     assert.deepEqual(params(s.get("Cpf.IsValid")), ["cpf: string"]); // unannotated in source
@@ -137,7 +137,7 @@ describe("typescript extractor (type checker)", async () => {
 describe("go extractor (go/parser)", { skip: !which("go") && "go not installed" }, async () => {
   const s = await extract("go", ".");
   it("exported top-level funcs only (no methods, tests, internal/)", () => {
-    assert.deepEqual(names(s), ["cpf.Format", "cpf.IsValid", "cpf.Join", "cpf.Lookup", "cpf.Validate"]);
+    assert.deepEqual(names(s), ["cpf.Due", "cpf.Format", "cpf.IsValid", "cpf.Join", "cpf.Lookup", "cpf.Validate"]);
   });
   it("records results, variadics and Deprecated: docs", () => {
     assert.equal(s.get("cpf.Format")?.returns, "(string, error)");
@@ -155,7 +155,7 @@ describe("go extractor (go/parser)", { skip: !which("go") && "go not installed" 
 describe("ruby extractor (reflection)", { skip: !which("ruby") && "ruby not installed" }, async () => {
   const s = await extract("ruby", "lib", { namespace: "Demo" });
   it("public singleton methods incl. class << self; private_class_method and exception classes excluded", () => {
-    assert.deepEqual(names(s), ["CPFUtils.format_cpf", "CPFUtils.generate", "CPFUtils.is_valid", "CPFUtils.valid?", "CPFUtils.validate"]);
+    assert.deepEqual(names(s), ["CPFUtils.due", "CPFUtils.format_cpf", "CPFUtils.generate", "CPFUtils.is_valid", "CPFUtils.state", "CPFUtils.valid?", "CPFUtils.validate"]);
   });
   it("marks alias_method aliases with aliasOf", () => {
     assert.equal(s.get("CPFUtils.is_valid")?.aliasOf, "CPFUtils.valid?");

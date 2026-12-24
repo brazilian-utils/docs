@@ -13,6 +13,7 @@ import type { NativeSymbol, TypeNode } from "../../core/model.js";
 import { run } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
 import { crateInfo } from "./cargo.js";
+import type { Structs } from "../shared/structs.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Json = any;
@@ -22,28 +23,33 @@ export function nightlyToolchain(ctx: AdapterContext): string | undefined {
   return run("rustup", ["run", wanted, "rustc", "--version"]).status === 0 ? wanted : undefined;
 }
 
-/** rustdoc JSON type -> the shared structured type tree. */
-export function typeNode(t: Json): TypeNode {
+/** Path of a type of the crate itself inside it (`bank::Bank`), by rustdoc id; undefined for any other type. */
+type Own = (id: number) => string | undefined;
+
+/** rustdoc JSON type -> the shared structured type tree (types of the crate itself carry `pkg`). */
+export function typeNode(t: Json, own: Own = () => undefined): TypeNode {
+  const node = (x: Json) => typeNode(x, own);
   if (!t || typeof t !== "object") return { kind: "unknown" };
   if ("primitive" in t) return { kind: "name", name: t.primitive };
   if ("generic" in t) return { kind: "unknown", text: t.generic };
-  if ("borrowed_ref" in t) return { kind: "ref", op: t.borrowed_ref.is_mutable ? "&mut" : "&", of: typeNode(t.borrowed_ref.type) };
-  if ("raw_pointer" in t) return { kind: "ref", op: "*", of: typeNode(t.raw_pointer.type) };
-  if ("slice" in t) return { kind: "list", of: typeNode(t.slice) };
-  if ("array" in t) return { kind: "list", of: typeNode(t.array.type) };
-  if ("tuple" in t) return t.tuple.length === 0 ? { kind: "name", name: "()" } : { kind: "tuple", of: t.tuple.map(typeNode) };
-  if ("resolved_path" in t) return pathNode(t.resolved_path);
+  if ("borrowed_ref" in t) return { kind: "ref", op: t.borrowed_ref.is_mutable ? "&mut" : "&", of: node(t.borrowed_ref.type) };
+  if ("raw_pointer" in t) return { kind: "ref", op: "*", of: node(t.raw_pointer.type) };
+  if ("slice" in t) return { kind: "list", of: node(t.slice) };
+  if ("array" in t) return { kind: "list", of: node(t.array.type) };
+  if ("tuple" in t) return t.tuple.length === 0 ? { kind: "name", name: "()" } : { kind: "tuple", of: t.tuple.map(node) };
+  if ("resolved_path" in t) return pathNode(t.resolved_path, own);
   if ("impl_trait" in t) {
-    const bounds = t.impl_trait.filter((b: Json) => b.trait_bound).map((b: Json) => pathNode(b.trait_bound.trait));
+    const bounds = t.impl_trait.filter((b: Json) => b.trait_bound).map((b: Json) => pathNode(b.trait_bound.trait, own));
     return { kind: "name", name: "impl", args: bounds };
   }
   if ("function_pointer" in t) return { kind: "function" };
   return { kind: "unknown", text: typeText(t) };
 }
 
-function pathNode(p: Json): TypeNode {
-  const args = (p.args?.angle_bracketed?.args ?? []).filter((a: Json) => "type" in a).map((a: Json) => typeNode(a.type));
-  return args.length ? { kind: "name", name: p.path, args } : { kind: "name", name: p.path };
+function pathNode(p: Json, own: Own): TypeNode {
+  const args = (p.args?.angle_bracketed?.args ?? []).filter((a: Json) => "type" in a).map((a: Json) => typeNode(a.type, own));
+  const pkg = own(p.id);
+  return { kind: "name", name: p.path, ...(args.length ? { args } : {}), ...(pkg ? { pkg } : {}) };
 }
 
 /** Render a rustdoc JSON type as Rust source, for display and for the generated runner. */
@@ -101,23 +107,47 @@ export function extractWithRustdoc(ctx: AdapterContext, toolchain: string): Nati
     return p ? p.slice(1).join(".") : undefined;
   };
 
+  const own: Own = (id) => (doc.paths?.[id]?.crate_id === 0 ? canonical(id)?.replaceAll(".", "::") : undefined);
+  /** The structs of the crate with public named fields only, reachable from a type. */
+  const collect = (t: Json, out: Structs) => {
+    if (!t || typeof t !== "object") return;
+    const p = t.resolved_path;
+    const key = p && own(p.id);
+    const inner = p && index[String(p.id)]?.inner.struct;
+    const ids: number[] | undefined = inner?.kind?.plain && !inner.kind.plain.has_stripped_fields ? inner.kind.plain.fields : undefined;
+    if (key && ids && !out[key]) {
+      const fields = ids.map((id) => index[String(id)]).filter((f) => f?.inner.struct_field);
+      out[key] = {
+        fields: fields.map((f) => ({ name: f.name, typeNode: typeNode(f.inner.struct_field, own) })),
+        default: inner.impls.some((id: number) => index[String(id)]?.inner.impl?.trait?.path?.split("::").pop() === "Default"),
+        lifetimes: inner.generics.params.filter((g: Json) => g.kind.lifetime).length
+      };
+      for (const f of fields) collect(f.inner.struct_field, out);
+      return;
+    }
+    for (const v of Object.values(t)) collect(v, out);
+  };
+
   const symbols: NativeSymbol[] = [];
   const visited = new Set<string>();
   const emit = (item: Json, publicPath: string[]) => {
     const f = item.inner.function;
-    const params = f.sig.inputs.map(([name, ty]: [string, Json]) => ({ name: /^\w+$/.test(name) ? name : "arg", type: typeText(ty), typeNode: typeNode(ty) }));
+    const params = f.sig.inputs.map(([name, ty]: [string, Json]) => ({ name: /^\w+$/.test(name) ? name : "arg", type: typeText(ty), typeNode: typeNode(ty, own) }));
+    const structs: Structs = {};
+    for (const [, ty] of f.sig.inputs) collect(ty, structs);
+    collect(f.sig.output, structs);
     const name = publicPath.join(".");
     const def = canonical(item.id);
     symbols.push({
       name,
       params,
       returns: f.sig.output ? typeText(f.sig.output) : undefined,
-      returnsNode: f.sig.output ? typeNode(f.sig.output) : undefined,
+      returnsNode: f.sig.output ? typeNode(f.sig.output, own) : undefined,
       deprecated: item.deprecation ? true : undefined,
       aliasOf: def && def !== name ? def : undefined,
       // Paths relative to the lib root, like every other extractor (links, reports).
       location: item.span ? { file: path.isAbsolute(item.span.filename) ? path.relative(ctx.root, item.span.filename) : item.span.filename, line: item.span.begin[0] } : undefined,
-      meta: { rustPath: publicPath.join("::") }
+      meta: { rustPath: publicPath.join("::"), structs }
     });
   };
   const walk = (moduleItem: Json, prefix: string[]) => {

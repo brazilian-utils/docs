@@ -17,6 +17,7 @@ import type { LanguageAdapter, AdapterContext } from "../languages/types.js";
 import type { ContractFunction, ContractTest, LibConfig, NativeSymbol, RunnerCall, RunnerResult, TestOutcome } from "./model.js";
 import { nativeArgs } from "./signature.js";
 import { flat } from "./naming.js";
+import { calendarDates } from "./values.js";
 
 export function valuesEqual(expected: unknown, actual: unknown): boolean {
   if (expected === null || expected === undefined) return actual === null || actual === undefined;
@@ -91,7 +92,7 @@ export async function runConformance(
     }
   }
 
-  const first = new Map((calls.length ? await runner.run(ctx, calls) : []).map((r) => [r.id, r]));
+  const first = new Map((calls.length ? await runner.run(ctx, calls) : []).map((r) => [r.id, r.ok ? { ...r, value: calendarDates(r.value) } : r]));
 
   // Follow-up calls for `satisfies`.
   const followCalls: RunnerCall[] = [];
