@@ -26,6 +26,30 @@ def literal(text):
     return value if isinstance(value, (str, int, float, bool)) else None
 
 
+PACKAGE = None  # set by main(): where the names of the annotations are looked up
+expanding = set()
+
+
+def named_type(e):
+    """The type a name of the package stands for (`Length = Literal[8, 13]`), or None."""
+    path = e.canonical_path
+    if PACKAGE is None or path in expanding or not path.startswith(PACKAGE.path + "."):
+        return None
+    try:
+        target = PACKAGE[path[len(PACKAGE.path) + 1 :]]
+        target = target.final_target if target.is_alias else target
+        value = getattr(target, "value", None)
+    except (KeyError, griffe.AliasResolutionError, griffe.CyclicAliasError):
+        return None
+    if not isinstance(value, (griffe.ExprSubscript, griffe.ExprBinOp, griffe.ExprName)):
+        return None
+    expanding.add(path)
+    try:
+        return type_node(value)
+    finally:
+        expanding.discard(path)
+
+
 def type_node(e, in_literal=False):
     """griffe annotation expression -> the shared structured type tree (src/core/model.ts)."""
     if e is None:
@@ -39,7 +63,7 @@ def type_node(e, in_literal=False):
             return {"kind": "name", "name": value}
         return {"kind": "name", "name": text}
     if isinstance(e, griffe.ExprName):
-        return {"kind": "name", "name": e.name}
+        return named_type(e) or {"kind": "name", "name": e.name}
     if isinstance(e, griffe.ExprAttribute):
         return {"kind": "name", "name": str(e)}
     if isinstance(e, griffe.ExprConstant):
@@ -97,6 +121,8 @@ def main():
         resolve_aliases=True,
         resolve_external=False,
     )
+    global PACKAGE
+    PACKAGE = package
 
     symbols = []
     seen_modules = set()

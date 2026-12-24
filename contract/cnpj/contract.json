@@ -184,7 +184,7 @@
       ],
       "level": "core",
       "params": [
-        { "name": "versionOrParams", "type": "1 | 2 | GenerateCnpjParams", "optional": true, "fields": [{ "name": "version", "type": "1 | 2", "optional": true }, { "name": "branch", "type": "number", "optional": true }] }
+        { "name": "versionOrParams", "type": "1 | 2 | GenerateCnpjParams", "optional": true, "fields": [{ "name": "version", "type": "1 | 2", "optional": true }, { "name": "branch", "type": "integer", "optional": true }] }
       ],
       "returns": "string",
       "tests": [
