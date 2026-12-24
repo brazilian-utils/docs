@@ -1,6 +1,8 @@
 /**
  * Formal models (`contract/<domain>/model.spock`), checked with Spock (https://spock.leostera.dev):
  *
+ * Shared modules are in `contract/_models`: a domain gives its rule to them as data.
+ *
  *   - `checkModels`: the models themselves. Spock explores every state of each, or proves it by
  *     induction, and compares the outcome with what the model says to expect.
  *   - `followTraces`: the libraries. Each call and its answer become steps of a model, and
@@ -10,23 +12,45 @@
  * See site/content/docs/contributing/formal-models.mdx.
  */
 import fs from "node:fs";
+import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
-import type { FormalCall, FormalDomain, Step } from "../formal/types.js";
+import type { FormalCall, PlantedMistake, Step } from "../formal/types.js";
 import { bindLib } from "./analyze.js";
 import type { DiffLib } from "./differential.js";
 import type { Contract, RunnerCall, RunnerResult } from "./model.js";
-import { PACKAGE_ROOT } from "./paths.js";
-import { run } from "./shell.js";
+import { CONTRACT_DIR, PACKAGE_ROOT } from "./paths.js";
+import { runAsync, type RunResult } from "./shell.js";
 import { nativeArgs } from "./signature.js";
 import { slugOf } from "../../site/src/lib/usage-format.mjs";
 
 const SPOCK_DIR = path.join(PACKAGE_ROOT, "tools", "spock");
 
-/** The Spock pinned in tools/spock. Never another one from PATH: the language still changes between releases. */
+/**
+ * The Spock pinned in tools/spock. Never another one from PATH: the language still changes between
+ * releases. This is the program itself, not the `spock` command of npm, which starts Node.js first:
+ * `verify` runs it thousands of times.
+ */
 export function spockBin(): string {
-  const bin = path.join(SPOCK_DIR, "node_modules", ".bin", "spock");
-  if (!fs.existsSync(bin)) throw new Error("Spock is not installed. Run `npm ci --prefix tools/spock` (or `npm run verify`, which does it).");
-  return bin;
+  const bundled = path.join(SPOCK_DIR, "node_modules", "spock-cli", "bin", "bundled.cjs");
+  if (!fs.existsSync(bundled)) throw new Error("Spock is not installed. Run `npm ci --prefix tools/spock` (or `npm run verify`, which does it).");
+  return (createRequire(import.meta.url)(bundled) as () => string)();
+}
+
+let running = 0;
+const waiting: Array<() => void> = [];
+
+/** Run Spock, as many at once as there are processors. */
+async function spock(bin: string, args: string[], input?: string): Promise<RunResult> {
+  if (running >= os.availableParallelism()) await new Promise<void>((go) => waiting.push(go));
+  else running++;
+  try {
+    return await runAsync(bin, [...args, "--root", CONTRACT_DIR, "--json"], { input });
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
 }
 
 export const modelFile = (contractDir: string, domain: string) => path.join(contractDir, slugOf(domain), "model.spock");
@@ -56,8 +80,8 @@ interface CheckReport {
 }
 
 /** Check every model of a file. Throws when Spock cannot (a spec that does not compile, no reports). */
-export function checkModels(bin: string, file: string, domain: string): ModelResult[] {
-  const r = run(bin, ["check", file, "--json", "--no-cache"]);
+export async function checkModels(bin: string, file: string, domain: string): Promise<ModelResult[]> {
+  const r = await spock(bin, ["check", file, "--no-cache"]);
   const reports = r.stdout.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as CheckReport);
   // 0: as expected; 1: a model did not do what it says. Anything else is not an answer.
   if (![0, 1].includes(r.status) || reports.length === 0) {
@@ -84,6 +108,8 @@ export function checkModels(bin: string, file: string, domain: string): ModelRes
 export interface Recorded {
   call: FormalCall;
   answer: RunnerResult;
+  /** The answer to `call.also`. */
+  other?: RunnerResult;
 }
 
 export interface Divergence {
@@ -106,12 +132,16 @@ interface TraceReport {
   };
 }
 
-/** `{"D":1}`, `"Comma"` → `1,`: how the models spell a text. */
+/** `{"D":1}`, `"Comma"` → `1,`, and `[17, -3]` → `A-`: how the models spell a text. */
 function plain(v: unknown): unknown {
+  if (Array.isArray(v) && v.length && v.every((x) => typeof x === "number" && x >= -16 && x < 80)) return String.fromCharCode(...v.map((x: number) => 48 + x));
   const marks: Record<string, string> = { Dot: ".", Comma: ",", Minus: "-", Dash: "-", Slash: "/" };
   if (!Array.isArray(v) || !v.length || !v.every((x) => (typeof x === "string" && x in marks) || (x && typeof x === "object" && ("D" in x || "C" in x)))) return v;
   return v.map((x) => (typeof x === "string" ? marks[x] : "D" in x ? String(x.D) : String.fromCharCode(48 + x.C))).join("");
 }
+
+/** What a library returned; nothing (`None`, `nil`) is null. */
+const valueOf = (r: RunnerResult): unknown => (r.ok ? r.value : null);
 
 const show = (r: RunnerResult) => (r.ok ? JSON.stringify(r.value) : r.absent ? "null" : `error: ${r.error}`);
 
@@ -128,37 +158,56 @@ export function traceLog(calls: Array<{ steps: Step[] }>): { text: string; owner
   return { text: `${lines.join("\n")}\n`, owner };
 }
 
+/** A shorter log is read again when a call diverges, and several are read at once. */
+const CALLS_PER_LOG = 50;
+
 /**
  * Follow recorded calls with their model. `spock trace` stops at the first step the model does
  * not have, so the calls after that one are followed again, from the start of the model, until
  * the rest of the log is a behavior or `limit` divergences are found. The whole log stays in
  * `logFile`, to replay by hand.
  */
-export function followTraces(bin: string, file: string, model: string, recorded: Recorded[], logFile: string, limit = Infinity): Divergence[] {
-  const divergences: Divergence[] = [];
-  let calls: Array<{ rec: Recorded; steps: Step[] }> = [];
-  const diverge = (rec: Recorded, why: string) => divergences.push({ fn: rec.call.fn, model, args: rec.call.args, answer: show(rec.answer), why });
+export async function followTraces(bin: string, file: string, model: string, recorded: Recorded[], logFile: string, limit = Infinity): Promise<Divergence[]> {
+  const why = new Map<Recorded, string>();
+  const calls: Array<{ rec: Recorded; steps: Step[] }> = [];
   for (const rec of recorded) {
-    const { answer, call } = rec;
-    const steps = answer.ok ? call.answer(answer.value) : answer.absent ? call.answer(null) : undefined;
+    const { answer, other, call } = rec;
+    // An error is not an answer the model could have.
+    const failed = [answer, other].some((r) => r && !r.ok && !r.absent);
+    const steps = failed ? undefined : call.answer(valueOf(answer), other && valueOf(other));
     if (steps) calls.push({ rec, steps: [...call.input, ...steps] });
-    else diverge(rec, "the model has no such answer");
+    else why.set(rec, "the model has no such answer");
   }
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   fs.writeFileSync(logFile, traceLog(calls).text);
-  while (calls.length && divergences.length < limit) {
-    const { text, owner } = traceLog(calls);
-    const r = run(bin, ["trace", file, "-", "--model", model, "--json"], { input: text });
-    // 0: a behavior of the model; 14: it diverges at a line. Anything else is not an answer.
-    if (r.status === 0) break;
-    const report = r.status === 14 ? (JSON.parse(r.stdout) as TraceReport) : undefined;
-    const at = report?.outcome.line === undefined ? -1 : (owner[report.outcome.line - 1] ?? -1);
-    if (!report || at < 0) throw new Error(`spock trace ${path.relative(process.cwd(), file)} --model ${model} failed (exit ${r.status}):\n${(r.stderr || r.stdout).trim().slice(0, 2000)}`);
-    const allowed = report.outcome.misses?.flatMap((m) => m.why.arguments ?? []).map((a) => a.map((x) => JSON.stringify(plain(x))).join(", "));
-    diverge(calls[at].rec, allowed?.length ? `the model answers ${[...new Set(allowed)].join(" or ")}` : "not possible in the model");
-    calls = calls.slice(at + 1);
-  }
-  return divergences;
+  const follow = async (part: typeof calls): Promise<void> => {
+    let rest = part;
+    while (rest.length && why.size < limit) {
+      const { text, owner } = traceLog(rest);
+      const r = await spock(bin, ["trace", file, "-", "--model", model], text);
+      // 0: a behavior of the model; 14: it diverges at a line. Anything else is not an answer.
+      if (r.status === 0) return;
+      const report = r.status === 14 ? (JSON.parse(r.stdout) as TraceReport) : undefined;
+      const at = report?.outcome.line === undefined ? -1 : (owner[report.outcome.line - 1] ?? -1);
+      if (!report || at < 0) throw new Error(`spock trace ${path.relative(process.cwd(), file)} --model ${model} failed (exit ${r.status}):\n${(r.stderr || r.stdout).trim().slice(0, 2000)}`);
+      const allowed = report.outcome.misses?.flatMap((m) => m.why.arguments ?? []).map((a) => a.map((x) => JSON.stringify(plain(x))).join(", "));
+      why.set(rest[at].rec, allowed?.length ? `the model answers ${[...new Set(allowed)].join(" or ")}` : "not possible in the model");
+      rest = rest.slice(at + 1);
+    }
+  };
+  const parts = Array.from({ length: Math.ceil(calls.length / CALLS_PER_LOG) }, (_, i) => calls.slice(i * CALLS_PER_LOG, (i + 1) * CALLS_PER_LOG));
+  // With a limit, one after the other: the first mistake is enough.
+  if (limit === Infinity) await Promise.all(parts.map(follow));
+  else for (const part of parts) await follow(part);
+  return recorded
+    .filter((rec) => why.has(rec))
+    .map((rec) => ({
+      fn: rec.call.fn,
+      model,
+      args: rec.call.args,
+      answer: show(rec.answer) + (rec.other ? `, ${rec.call.also!.fn} ${show(rec.other)}` : ""),
+      why: why.get(rec)!
+    }));
 }
 
 export interface FnTally {
@@ -180,35 +229,48 @@ export interface LibTraces {
 export async function recordCalls(contract: Contract, lib: DiffLib, calls: FormalCall[]): Promise<LibTraces> {
   const { boundById } = bindLib(contract, lib.adapter, lib.ctx.lib, lib.surface);
   const tally = new Map<string, FnTally>();
-  const planned: Array<{ call: FormalCall; run: RunnerCall }> = [];
+  const planned: Array<{ call: FormalCall; id: string }> = [];
+  const runs: RunnerCall[] = [];
   const missing = new Set<string>();
+  const plan = (id: string, fn: string, args: unknown[]) => {
+    const symbol = boundById.get(fn)!;
+    runs.push({ id, symbol, args: nativeArgs(contract.functions.get(fn)!, symbol, lib.adapter, args) });
+  };
   calls.forEach((call, i) => {
-    const symbol = boundById.get(call.fn);
-    if (!symbol) return void missing.add(call.fn);
-    planned.push({ call, run: { id: `v${i}`, symbol, args: nativeArgs(contract.functions.get(call.fn)!, symbol, lib.adapter, call.args) } });
+    if (!boundById.has(call.fn) || (call.also && !boundById.has(call.also.fn))) return void missing.add(call.fn);
+    planned.push({ call, id: `v${i}` });
+    plan(`v${i}`, call.fn, call.args);
+    if (call.also) plan(`w${i}`, call.also.fn, call.also.args);
   });
-  const results = new Map((planned.length ? await lib.adapter.runner!.run(lib.ctx, planned.map((p) => p.run)) : []).map((r) => [r.id, r]));
+  const results = new Map((runs.length ? await lib.adapter.runner!.run(lib.ctx, runs) : []).map((r) => [r.id, r]));
   const recorded: Recorded[] = [];
-  for (const { call, run: { id } } of planned) {
-    const answer = results.get(id) ?? { id, ok: false as const, error: "no result", unsupported: true };
+  const answerTo = (id: string): RunnerResult => results.get(id) ?? { id, ok: false, error: "no result", unsupported: true };
+  for (const { call, id } of planned) {
+    const answer = answerTo(id);
+    const other = call.also && answerTo(`w${id.slice(1)}`);
     const t = tally.get(call.fn) ?? { followed: 0, unsupported: 0 };
     tally.set(call.fn, t);
-    if (!answer.ok && answer.unsupported) {
+    const not = [answer, other].find((r) => r && !r.ok && r.unsupported);
+    if (not && !not.ok) {
       t.unsupported++;
-      t.reason ??= answer.error.split("\n")[0];
+      t.reason ??= not.error.split("\n")[0];
     } else {
       t.followed++;
-      recorded.push({ call, answer });
+      recorded.push({ call, answer, ...(other && { other }) });
     }
   }
   return { lib: lib.name, tally, missing: [...missing], recorded };
 }
 
 /** The wrong implementations of a domain, called like a library. */
-export function recordPlanted(planted: FormalDomain["planted"][number], calls: FormalCall[]): Recorded[] {
+export function recordPlanted(planted: PlantedMistake, calls: FormalCall[]): Recorded[] {
   return calls
     .filter((c) => c.fn === planted.fn && c.model === planted.model)
-    .map((call, i) => ({ call, answer: { id: `p${i}`, ok: true as const, value: planted.call(...call.args) } }));
+    .map((call, i) => ({
+      call,
+      answer: { id: `p${i}`, ok: true as const, value: planted.call(...call.args) },
+      ...(call.also && { other: { id: `q${i}`, ok: true as const, value: planted.other?.(...call.also.args) } })
+    }));
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +306,8 @@ export function compareKnown(entries: KnownDivergence[], lib: string, found: Div
     if (entry) known.push({ ...d, reason: entry.reason });
     else fresh.push(d);
   }
-  // Only when the function was called: a library that could not run has fixed nothing.
-  const gone = own.filter((k) => recorded.some((r) => r.call.fn === k.fn) && !found.some((d) => matches(k, d)));
+  // Only when the function was called: a library that could not run has fixed nothing. A generator
+  // draws its answers, so a run without the wrong ones says nothing either.
+  const gone = own.filter((k) => !k.fn.endsWith(".generate") && recorded.some((r) => r.call.fn === k.fn) && !found.some((d) => matches(k, d)));
   return { fresh, known, gone };
 }
