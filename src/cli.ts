@@ -24,6 +24,7 @@ import { getAdapter } from "./languages/registry.js";
 import type { LanguageAdapter, Tool } from "./languages/types.js";
 import { syncRepo, workspaceFor } from "./core/workspace.js";
 import { c, consoleSummary } from "./reporters/console.js";
+import { measuredOn, parityBlock, parityPage, replaceBlock, type ParityInput } from "./reporters/parity.js";
 import { siteDataFiles, type SiteDataLib } from "./reporters/sitedata.js";
 import { materializeUsage, ownUsage, parseUsageDir, scaffoldUsage, summarizeUsage, usageFilesFor, usageStatus } from "./core/usage.js";
 import { repoSlug, shortName, slugOf } from "../site/src/lib/usage-format.mjs";
@@ -76,6 +77,13 @@ const REFERENCE_LIB = "brazilian-utils-javascript";
 /** `--reference` accepts short names too (`javascript`): the full lib name. */
 const referenceName = (name: string) => selectLibs(loadLibConfigs(LIBS_DIR), [name])[0].name;
 const USAGE_FIXTURES = path.join(PACKAGE_ROOT, "site", "fixtures", "usage");
+
+const SPEC_FILES = ["spec.en.md", "spec.pt-br.md", "references.md"];
+/** Domains that lack a long-form spec file, with the ones they lack. */
+const domainsWithoutSpec = (contract: Contract) =>
+  [...contract.domains.keys()]
+    .map((id) => ({ id, missing: SPEC_FILES.filter((f) => !fs.existsSync(path.join(CONTRACT_DIR, slugOf(id), f))) }))
+    .filter((d) => d.missing.length);
 
 function listFiles(dir: string, prefix = ""): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -249,10 +257,7 @@ program
     // Every domain carries its spec (what the identifier is, its format, its algorithm) in both
     // languages, and its official sources: the site shows them, and a reader in one language is
     // owed the same as one in the other.
-    const SPEC_FILES = ["spec.en.md", "spec.pt-br.md", "references.md"];
-    const unspecified = [...contract.domains.keys()]
-      .map((id) => ({ id, missing: SPEC_FILES.filter((f) => !fs.existsSync(path.join(CONTRACT_DIR, slugOf(id), f))) }))
-      .filter((d) => d.missing.length);
+    const unspecified = domainsWithoutSpec(contract);
     for (const d of unspecified) console.log(`${opts.strict ? "error" : "warning"}: ${d.id} has no ${d.missing.join(", ")}`);
     const tests = [...contract.functions.values()].reduce((n, f) => n + f.tests.length, 0);
     console.log(`contract: ${contract.domains.size} domains (${unspecified.length} without a spec), ${contract.functions.size} functions (${untested.length} without tests), ${tests} tests; ${libs.length} libs`);
@@ -329,7 +334,7 @@ program
       console.log(consoleSummary(report, diff, opts.verbose || results.length === 1));
       // Usage examples for the docs site: the lib's own docs/usage/, else the site fixtures.
       const usage = usageStatus(contract, report, usageFilesFor(contract, lib, root, USAGE_FIXTURES, report));
-      writeFile(reportFile(lib), json({ ...report, baseline: diff, usage }));
+      writeFile(reportFile(lib), json({ ...report, checkedAt: new Date().toISOString(), baseline: diff, usage }));
       const md = libMarkdown(report, contract, diff);
       writeFile(path.join(OUTPUT_DIR, `${report.library}.md`), md);
       markdown.push(md);
@@ -438,6 +443,65 @@ program
     });
     for (const [rel, content] of files) writeFile(path.join(opts.out, rel), content);
     console.log(`site-data: ${files.size} files into ${path.relative(process.cwd(), opts.out) || "."} (${libs.length} libs with status)`);
+  });
+
+/** A parity page whose results did not change is still rewritten after this many days. */
+const PARITY_MAX_AGE_DAYS = 30;
+
+program
+  .command("parity")
+  .description("Write the parity matrix (function x library) from the last `check --tests` of every lib: docs/parity*.md, and the summary in README.md and docs/findings.md")
+  .action(() => {
+    const contract = loadContract(CONTRACT_DIR);
+    const libs = loadLibConfigs(LIBS_DIR)
+      .sort((a, b) => (a.site?.order ?? 99) - (b.site?.order ?? 99))
+      .map((lib) => {
+        // A partial matrix would show a lib that did not run as one that has nothing.
+        if (!fs.existsSync(reportFile(lib))) throw new Error(noReport(lib, "the matrix needs every lib"));
+        const report = readJson<LibReport & { checkedAt?: string }>(reportFile(lib));
+        if (!report.testsRan || !report.checkedAt) throw new Error(`${lib.name}: the last check ran without the shared tests (run check --tests)`);
+        return { lib, report, day: report.checkedAt.slice(0, 10) };
+      });
+    const { categories } = readJson<{ categories: Array<{ id: string; label: { en: string; "pt-BR": string } }> }>(path.join(CONTRACT_DIR, "_categories.json"));
+    const domains = [...contract.domains].sort(([a, x], [b, y]) => (x.order ?? 99) - (y.order ?? 99) || a.localeCompare(b));
+    const stored: Corpus = readJson(path.join(BASELINES_DIR, "_corpus.json"));
+    const splits: DivergenceBaseline = readJson(path.join(BASELINES_DIR, "_divergences.json"));
+    const facts = {
+      domainsWithoutSpec: domainsWithoutSpec(contract).length,
+      corpusInputs: Object.values(stored).flat().length,
+      knownSplits: Object.values(splits).flat().length,
+      splitFunctions: Object.values(splits).filter((s) => s.length).length
+    };
+    const read = (rel: string) => {
+      const file = path.join(PACKAGE_ROOT, rel);
+      return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+    };
+    const render = (measured: string) => {
+      const input: ParityInput = {
+        contract,
+        libs,
+        categories: categories.map((k) => ({ label: k.label, domains: domains.filter(([, d]) => d.category === k.id).map(([id]) => id) })),
+        measured,
+        siteUrl: (process.env.SITE_URL || "https://brazilian-utils.com.br").replace(/\/$/, "")
+      };
+      return new Map([
+        ["docs/parity.md", parityPage(input, "en")],
+        ["docs/parity.pt-br.md", parityPage(input, "pt-BR")],
+        ["README.md", replaceBlock(read("README.md"), parityBlock(input, "docs/"), "README.md")],
+        ["docs/findings.md", replaceBlock(read("docs/findings.md"), parityBlock(input, "", facts), "docs/findings.md")]
+      ]);
+    };
+    // Same results at the same commits: keep the files (and their date), so a nightly with nothing
+    // new commits nothing, except once in a while to show the page is still checked.
+    const today = libs.map((l) => l.day).sort()[0]; // the oldest report: nothing here is older than it says
+    const before = measuredOn(read("docs/parity.md"));
+    const age = before ? (Date.parse(today) - Date.parse(before)) / 86_400_000 : Infinity;
+    if (before && age < PARITY_MAX_AGE_DAYS && [...render(before)].every(([rel, content]) => read(rel) === content)) {
+      console.log(`parity: nothing changed since ${before}`);
+      return;
+    }
+    for (const [rel, content] of render(today)) fs.writeFileSync(path.join(PACKAGE_ROOT, rel), content);
+    console.log(`parity: wrote the matrix of ${today} (${contract.functions.size} functions, ${libs.length} libs)`);
   });
 
 program

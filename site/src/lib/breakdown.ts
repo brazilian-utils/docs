@@ -1,7 +1,7 @@
 // What a coverage summary says in words ("no Generate", "3 missing", "not in Go and .NET") and the
 // list behind it, for <Breakdown>: the site never shows a bare "4/5".
 import type { Status } from '@/components/status';
-import { coverage, isImplemented, loadLibs } from './data';
+import { coverage, loadLibs } from './data';
 import { type Locale, pick, translator } from './i18n';
 
 export interface BreakdownItem {
@@ -26,8 +26,9 @@ export function functionBreakdown(spec: any, libId: string, locale: Locale, { na
     status: d.status as Status,
     note: pick(d.op.summary, locale),
   }));
-  const missing = c.detail.filter((d: any) => !isImplemented(d)).map((d: any) => pick(d.op.label, locale));
-  const failing = c.detail.filter((d: any) => d.status === 'failing').map((d: any) => pick(d.op.label, locale));
+  const labels = (status: Status) => c.detail.filter((d: any) => d.status === status).map((d: any) => pick(d.op.label, locale));
+  const missing = labels('missing');
+  const failing = labels('failing');
   const short =
     c.state === 'none'
       ? t('cov.none')
@@ -35,11 +36,15 @@ export function functionBreakdown(spec: any, libId: string, locale: Locale, { na
         ? names && failing.length <= 2
           ? t('cov.fails', { count: failing.length, list: list(locale, failing) })
           : t('cov.failCount', { count: failing.length })
-        : !missing.length
-          ? t('cov.all')
-          : names && missing.length <= 2
+        : missing.length
+          ? names && missing.length <= 2
             ? t('cov.without', { list: list(locale, missing) })
-            : t('cov.missing', { count: missing.length });
+            : t('cov.missing', { count: missing.length })
+          : c.state === 'signature'
+            ? t('cov.signature', { count: labels('signature').length })
+            : c.state === 'unverified'
+              ? t('cov.unverified', { count: labels('unverified').length })
+              : t('cov.all');
   return { state: c.state as Status, short, items };
 }
 
