@@ -15,7 +15,7 @@ Each pull request that changes the site also gets a preview copy of it. It is de
 
 ## What runs on a pull request
 
-**CI** runs on every pull request. It runs actionlint on the workflows and on the library templates. Then it runs the typecheck, the lint and the unit tests. The language toolchains are installed, so the tests of each language adapter run too.
+**CI** runs on every pull request. It runs actionlint on the workflows and on the library templates. Then it runs the typecheck, the lint, the [formal models](/contributing/formal-models/) and the unit tests. The language toolchains are installed, so the tests of each language adapter run too.
 
 **site / check** runs when the pull request changes `contract/`, `libs/` or `site/`. It runs these checks:
 
@@ -28,7 +28,7 @@ Each pull request that changes the site also gets a preview copy of it. It is de
 
 This build does not run the validator. It takes the status of each library from the last published site.
 
-**Conformance** runs when the pull request changes the contract, the library configs, `baselines/`, `schema/`, `src/` or the package files. It clones every library at its default branch and runs `check --tests`. It fails on a regression against `baselines/`. Then it runs `diff`, which fails on a new divergence between libraries. The job summary shows the contract changelog and the issues that the merge would open. The run also builds the site with its own results. It writes nothing outside the run.
+**Conformance** runs when the pull request changes the contract, the library configs, `baselines/`, `schema/`, `src/` or the package files. It clones every library at its default branch and runs `check --tests`. It fails on a regression against `baselines/`. Then it runs `diff`, which fails on a new divergence between libraries, and `verify`, which fails when a library gives an answer that a [formal model](/contributing/formal-models/) does not have. The job summary shows the contract changelog and the issues that the merge would open. The run also builds the site with its own results. It writes nothing outside the run.
 
 A newer push to the same pull request cancels the run in progress. These jobs run the code of the libraries, so their token can only read. They never get `LIBS_TOKEN`.
 

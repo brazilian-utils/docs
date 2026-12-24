@@ -24,6 +24,13 @@ have not implemented yet. Every function needs test cases: `lint` lists the ones
 After merge, the pipeline opens an `Implement`/`Fix` issue in every affected library, updates the status pages, and opens a
 PR refreshing its `api-contract/` copy of the suite.
 
+## Changing a formal model
+
+`contract/<domain>/model.spock` states the rule of a domain for every input, and
+`src/formal/<domain>.ts` lists the calls that compare the libraries with it. Run
+`npm run verify`. For how to write one, read
+[Formal models](site/content/docs/contributing/formal-models.mdx).
+
 ## Changing a library config
 
 `libs/<lib>.json`: `bindings` for irregular names, `ignore` for public symbols that are

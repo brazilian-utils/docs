@@ -2,6 +2,7 @@
   "pages": [
     "libraries",
     "specs",
+    "formal-models",
     "usage-files",
     "new-language",
     "pipeline"
