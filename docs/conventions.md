@@ -37,10 +37,10 @@ Status:
 | 8 | `parse` keeps only the meaningful characters and caps the length | Reference only |
 | 9 | Generated values are unformatted and pass the library's own validator | Agreed |
 | 10 | Generators are not cryptographically secure | Reference only |
-| 11 | Reserved numbers (all digits the same) are invalid | Agreed for CPF and CNPJ. Pending decision for PIS ([§1](findings.md#1-cases-in-the-contract-that-some-libraries-fail)) |
+| 11 | Reserved numbers (all digits the same) are invalid | Agreed for CPF and CNPJ. Decided for PIS ([§1](findings.md#1-cases-in-the-contract-that-some-libraries-fail)) |
 | 12 | Lookups return fresh values | Reference only |
 | 13 | Only network functions are asynchronous | Agreed |
-| 14 | Text written out in words ("por extenso") is lower case | Pending decision ([§1b](findings.md#1b-found-by-the-506-cases-added-from-the-js-reference-tests)) |
+| 14 | Text written out in words ("por extenso") is lower case | Decided ([§1b](findings.md#1b-found-by-the-506-cases-added-from-the-js-reference-tests)) |
 | 15 | Optional behaviors are optional parameters (`options`) | Pending decision ([§2](findings.md#2-decisions-taken), API shape) |
 | 16 | A number is read only when it is a safe non-negative integer | Reference only |
 | 17 | State codes (UF) are case-insensitive and trimmed | Reference only |
@@ -104,8 +104,8 @@ Status:
     the other libraries.
 
 11. **Reserved numbers.** A CPF or CNPJ whose digits are all the same is invalid, also when
-    its check digits match. Every library agrees. For PIS, the reference (JS) also rejects
-    such numbers, and the other libraries accept them (findings §1).
+    its check digits match. Every library agrees, except for the all-zero CNPJ in
+    Python, a regression. For PIS, Python and Erlang still accept `00000000000` (findings §1).
 
 12. **Lookups return fresh values.** Every object or list a function returns is a new copy. A
     change to it never affects the next call or the library's own tables. In languages with
@@ -116,9 +116,8 @@ Status:
     it.
 
 14. **Words output.** The reference writes `currency.convertToWords` and `date.convertToWords`
-    in lower case with no comma between groups ("mil quinhentos e vinte e três reais…"). For
-    currency, .NET, Go, Python and Ruby capitalize the first word, and .NET, Go and Python add
-    commas. For dates, Go and Ruby capitalize.
+    in lower case with no comma between groups ("mil quinhentos e vinte e três reais…"). Go,
+    Ruby, Rust and .NET do the same. Python still capitalizes the first word (findings §1b).
 
 15. **Optional behaviors.** In the reference, optional behaviors (padding, obfuscation,
     version, mask, precision…) go in a single options object. Other libraries take positional
@@ -127,7 +126,7 @@ Status:
     separate parameters (Go `IsValid(plate, plateType)`, Python `is_valid(plate, type=None)`)
     matches too: the validator pairs each field with a parameter by name, then in order, and
     the tests pass the values positionally. The default phone mask is decided: the
-    subscriber number (§2 #4). Whether `currency.format` adds `R$` is still open (§1b).
+    subscriber number (§2 #4). `currency.format` adds no `R$` by default (§1b).
 
 16. **Numbers as input.** Every function that takes `string | number` reads a number only when
     it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number is

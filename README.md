@@ -35,7 +35,7 @@ For more information, read these pages:
 - **[docs/workflow.md](docs/workflow.md)**: the maintenance workflow.
 - **[docs/parity.md](docs/parity.md)** ([português](docs/parity.pt-br.md)): the parity matrix, every
   function in every library.
-- **[docs/findings.md](docs/findings.md)**: where the libraries disagree, the decisions taken and the open ones.
+- **[docs/findings.md](docs/findings.md)**: where the libraries disagree, and the decisions taken.
 - **[docs/roadmap.md](docs/roadmap.md)**: the plan.
 
 ## Parity
