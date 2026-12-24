@@ -1,0 +1,26 @@
+// Passport: two letters and six digits. No check digit, so the model only says what `verify` compares.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9 | 17..=42;
+const UNSEEN: Set<Int> = {};
+const LAYOUTS: Seq<number::Layout> = [
+    number::Layout {
+        ..number::plain(8),
+        spans:
+            [
+                number::Span { from: 0, low: [17], high: [42] },
+                number::Span { from: 1, low: [17], high: [42] },
+            ],
+        letters: [(0, 2)],
+    },
+];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+}

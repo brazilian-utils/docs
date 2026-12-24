@@ -1,0 +1,136 @@
+// License plates: LLLNNNN, and LLLNLNN of the Mercosul. No check digit: the model shows that no plate
+// is both, and that converting an old plate gives a Mercosul one, never the same for two plates.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9 | 17..=42;
+const UNSEEN: Set<Int> = {};
+
+fn letter(at: Int) -> number::Span {
+    number::Span { from: at, low: [17], high: [42] }
+}
+
+fn digit(at: Int) -> number::Span {
+    number::Span { from: at, low: [0], high: [9] }
+}
+
+fn plate(fifth: number::Span) -> number::Layout {
+    number::Layout {
+        ..number::plain(7),
+        spans: [letter(0), letter(1), letter(2), digit(3), fifth, digit(5), digit(6)],
+        letters: [(0, 7)],
+    }
+}
+
+const OLD: number::Layout = plate(digit(4));
+const MERCOSUL: number::Layout = plate(letter(4));
+
+model validate {
+    const LAYOUTS = [OLD, MERCOSUL];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model validate_old {
+    ..validate;
+    const LAYOUTS = [OLD];
+}
+
+model validate_mercosul {
+    ..validate;
+    const LAYOUTS = [MERCOSUL];
+}
+
+// ---------------------------------------------------------------- converting
+
+// The 5th character, a digit, becomes the letter of the same order: 0 is A and 9 is J.
+struct Conversion {
+    old: Seq<Int>,
+}
+
+impl Conversion {
+    fn start() -> Conversion {
+        Conversion { old: [] }
+    }
+
+    action init() -> Conversion {
+        Conversion::start()
+    }
+
+    action symbol(self, v: Int) -> Conversion {
+        require self.old.len() < 7;
+        Conversion { old: self.old.push(v) }
+    }
+
+    fn mercosul(self) -> Seq<Int> {
+        self.old.update(4, self.old[4] + 17)
+    }
+
+    // What the library's convertToMercosul returned for the plate typed.
+    action converted(self, plate: Seq<Int>) -> Conversion {
+        require self.old.len() == 7;
+        require plate == self.mercosul();
+        Conversion::start()
+    }
+
+    action next(self) -> Conversion {
+        any {
+            any v in (if self.old.len() < 3 { 17..=42 } else { 0..=9 }) {
+                self.symbol(v)
+            },
+            any p in (if self.old.len() == 7 { {self.mercosul()} } else { {} }) {
+                self.converted(p)
+            },
+        }
+    }
+
+    // Letters and digits in the first four and the last two places stay as typed, so a few stand
+    // for all. The 5th takes every digit.
+    action some_plates(self) -> Conversion {
+        any v in (
+            if self.old.len() < 3 {
+                {17, 42}
+            } else if self.old.len() == 4 {
+                0..=9
+            } else {
+                {0, 9}
+            }
+        ) {
+            self.symbol(v)
+        }
+    }
+
+    fn gives_a_mercosul_plate(self) -> Bool {
+        self.old.len() == 7 ==> fits(self.mercosul(), number::start_track(MERCOSUL), 0)
+    }
+}
+
+fn fits(plate: Seq<Int>, t: number::Track, at: Int) -> Bool {
+    if at == 7 { t.fits } else { fits(plate, number::read(MERCOSUL, t, at, plate[at]), at + 1) }
+}
+
+model convert {
+    const LAYOUTS = [];
+    init = Conversion::init;
+    next = Conversion::some_plates;
+    invariants = [Conversion::gives_a_mercosul_plate];
+    deadlock = false;
+}
+
+model convert_trace {
+    ..convert;
+    next = Conversion::next;
+    constraints = [Conversion::nothing_typed];
+}
+
+impl Conversion {
+    fn nothing_typed(self) -> Bool {
+        self.old.len() == 0
+    }
+}

@@ -1,0 +1,162 @@
+// Registration numbers of professional councils, without their mask. No check digit has a published
+// rule, so for each council the model only says what `verify` compares.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9 | 17..=42;
+const UNSEEN: Set<Int> = {};
+// The 27 state codes, two letters each: SP is 3532.
+const STATES: Set<Int> = {
+    1719,
+    1728,
+    1732,
+    1729,
+    1817,
+    1921,
+    2022,
+    2135,
+    2331,
+    2917,
+    2936,
+    2935,
+    2923,
+    3217,
+    3218,
+    3234,
+    3221,
+    3225,
+    3426,
+    3430,
+    3435,
+    3431,
+    3434,
+    3519,
+    3532,
+    3521,
+    3631,
+};
+
+fn state(at: Int) -> number::Code {
+    number::Code { from: at, length: 2, values: STATES }
+}
+
+// `digits` digits and the state.
+fn with_state(digits: Int) -> number::Layout {
+    number::Layout {
+        ..number::plain(digits + 2),
+        codes: [state(digits)],
+        letters: [(digits, digits + 2)],
+    }
+}
+
+model validate_oab {
+    const LAYOUTS = [with_state(4), with_state(5), with_state(6)];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model validate_crm {
+    ..validate_oab;
+}
+
+// The region, 01 to 24, and 4 to 6 digits.
+fn psychologist(digits: Int) -> number::Layout {
+    number::Layout {
+        ..number::plain(2 + digits),
+        codes: [number::Code { from: 0, length: 2, values: 1..=24 }],
+    }
+}
+
+model validate_crp {
+    ..validate_oab;
+    const LAYOUTS = [psychologist(4), psychologist(5), psychologist(6)];
+}
+
+// State, 6 digits, O or P and a digit. A transfer has T or S and the other state after it.
+fn accountant(length: Int, codes: Seq<number::Code>, letters: Seq<(Int, Int)>) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        codes: [state(0), number::Code { from: 8, length: 1, values: {31, 32} }] ++ codes,
+        letters: [(0, 2), (8, 9)] ++ letters,
+    }
+}
+
+model validate_crc {
+    ..validate_oab;
+    const LAYOUTS = [
+        accountant(10, [], []),
+        accountant(
+            13,
+            [number::Code { from: 10, length: 1, values: {35, 36} }, state(11)],
+            [(10, 13)],
+        ),
+    ];
+}
+
+// ---------------------------------------------------------------- CRO
+
+const REMIDA: Seq<Int> = [34];
+const SECUNDARIA: Seq<Int> = [25, 35];
+
+// CRO, the state, the category, 3 to 6 digits and the suffix.
+fn dentist(category: Seq<Int>, digits: Int, suffix: Seq<Int>) -> number::Layout {
+    let number_at = 5 + category.len();
+    let suffix_at = number_at + digits;
+    let length = suffix_at + suffix.len();
+    number::Layout {
+        ..number::plain(length),
+        spans:
+            [number::word(0, [19, 34, 31])] ++ (
+                if category.len() == 0 {
+                    []
+                } else {
+                    [number::word(5, category)]
+                }
+            ) ++ (if suffix.len() == 0 { [] } else { [number::word(suffix_at, suffix)] }),
+        codes: [state(3)],
+        letters: [(0, number_at), (suffix_at, length)],
+    }
+}
+
+fn dentists(category: Seq<Int>, suffix: Seq<Int>) -> Seq<number::Layout> {
+    [
+        dentist(category, 3, suffix),
+        dentist(category, 4, suffix),
+        dentist(category, 5, suffix),
+        dentist(category, 6, suffix),
+    ]
+}
+
+fn category(name: Seq<Int>, suffixes: Int) -> Seq<number::Layout> {
+    dentists(name, []) ++ (if suffixes >= 1 { dentists(name, SECUNDARIA) } else { [] }) ++ (
+        if suffixes >= 2 {
+            dentists(name, REMIDA)
+        } else {
+            []
+        }
+    )
+}
+
+// Cirurgião-dentista (no category) and TPD may have both suffixes, TSB, ASB and APD only IS.
+model validate_cro {
+    ..validate_oab;
+    const LAYOUTS = [with_state(3), with_state(4), with_state(5), with_state(6)] ++ category(
+        [],
+        2
+    ) ++ category([36, 32, 20], 2) ++ category([36, 35, 18], 1) ++ category(
+        [17, 35, 18],
+        1
+    ) ++ category([17, 32, 20], 1) ++ category([19, 28, 29], 0) ++ category(
+        [19, 28, 22],
+        0
+    ) ++ category([28, 32, 29], 0) ++ category([28, 32, 22], 0) ++ category(
+        [32, 38],
+        0
+    ) ++ category([36], 0);
+}
