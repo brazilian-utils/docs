@@ -248,7 +248,11 @@
         { "name": "unknown-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": "XX" }], "returns": null },
         { "name": "empty-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": "" }], "returns": null },
         { "name": "numeric-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": 7 }], "returns": null },
-        { "name": "null-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": null }], "returns": null }
+        { "name": "null-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": null }], "returns": null },
+        { "name": "reversed-half-a-year", "args": [{ "$date": "2014-01-10" }, { "$date": "2014-07-20" }], "returns": -129 },
+        { "name": "reversed-over-a-weekend", "args": [{ "$date": "2024-01-05" }, { "$date": "2024-01-08" }], "returns": -1 },
+        { "name": "reversed-from-a-weekend", "args": [{ "$date": "2024-01-06" }, { "$date": "2024-01-10" }], "returns": -3 },
+        { "name": "reversed-over-a-state-holiday", "args": [{ "$date": "2024-07-08" }, { "$date": "2024-07-10" }, { "stateCode": "SP" }], "returns": -1 }
       ]
     },
     "getHolidays": {
