@@ -1,0 +1,20 @@
+[
+  {
+    "fn": "date.convertToWords",
+    "libs": ["dotnet", "ruby"],
+    "answer": "^\"",
+    "reason": "Leaves out the `e` in years that end in a round hundred: `mil novecentos`, not `mil e novecentos`."
+  },
+  {
+    "fn": "date.convertToWords",
+    "libs": ["python"],
+    "answer": "^null$",
+    "reason": "Does not read an ISO date (`2024-01-31`) and returns None."
+  },
+  {
+    "fn": "date.convertToWords",
+    "libs": ["python"],
+    "answer": "^\"",
+    "reason": "Writes with num2words: `marco` for `março`, and `dezasseis` and the like of European Portuguese."
+  }
+]

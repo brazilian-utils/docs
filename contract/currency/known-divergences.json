@@ -11,5 +11,24 @@
     "calls": "^\\[\"",
     "answer": "^null$",
     "reason": "Python does not read a Brazilian text (`1.234,56`) as an amount and returns None."
+  },
+  {
+    "fn": "currency.convertToWords",
+    "libs": ["rust"],
+    "calls": "^\\[-?[0-9]{8,}\\.[0-9]+",
+    "answer": "^\".* centavos\"$",
+    "reason": "Loses a cent of amounts over ten million (`21000000.74` is written as 73 cents): it cuts the cents of a binary number instead of rounding. A bug in the library."
+  },
+  {
+    "fn": "currency.convertToWords",
+    "libs": ["dotnet"],
+    "answer": "^\"",
+    "reason": "Leaves out the `e` before a last group that is a round hundred: `mil cem reais`, not `mil e cem reais`."
+  },
+  {
+    "fn": "currency.convertToWords",
+    "libs": ["python", "rust"],
+    "answer": "^\"",
+    "reason": "Writes an `e` between groups where the contract has none (`um milhão e dois mil e cem reais`). Python also writes `catorze`."
   }
 ]

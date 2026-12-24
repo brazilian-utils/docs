@@ -1,0 +1,15 @@
+[
+  {
+    "fn": "number.convertToWords",
+    "libs": ["ruby"],
+    "calls": "\"feminine\"",
+    "answer": "^\".*(uma|duas|entas)( e [^ ]+)* (mil|bil|tril)h",
+    "reason": "In the feminine, makes the count of millions feminine as well: `uma milhão`, not `um milhão`. A bug in the library."
+  },
+  {
+    "fn": "number.convertToWords",
+    "libs": ["dotnet"],
+    "answer": "^\"",
+    "reason": "Leaves out the `e` before a last group that is a round hundred: `mil cem`, not `mil e cem`."
+  }
+]
