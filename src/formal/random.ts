@@ -8,7 +8,7 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const below = (n: number) => Math.floor(next() * n);
-  return { below, pick: (from: string) => from[below(from.length)], text: (from: string, length: number) => Array.from({ length }, () => from[below(from.length)]).join("") };
+  return { below, pick: (from: string | string[]) => from[below(from.length)], text: (from: string, length: number) => Array.from({ length }, () => from[below(from.length)]).join("") };
 }
 
 export const DIGITS = "0123456789";

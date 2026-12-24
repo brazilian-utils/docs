@@ -1,0 +1,99 @@
+// The mask of a number: groups of characters with a separator between them.
+//
+// Writing and reading a mask never look at which character they move, only at where it is. So the
+// model types the positions themselves (0, 1, 2, ...): one run stands for every value.
+//
+// A character is its ASCII code minus 48, as in number.spock.
+
+const SPACE: Int = -16;
+const DASH: Int = -3;
+const DOT: Int = -2;
+const SLASH: Int = -1;
+// The length of each group, and the separator after it.
+const GROUPS: Seq<(Int, Int)>;
+
+// What the mask writes before the character at position `i`.
+fn before(i: Int, k: Int, start: Int) -> Seq<Int> {
+    if k == GROUPS.len() - 1 {
+        []
+    } else {
+        let end = start + GROUPS[k].0;
+        if i == end { [GROUPS[k].1] } else { before(i, k + 1, end) }
+    }
+}
+
+fn longest(k: Int) -> Int {
+    if k == GROUPS.len() { 0 } else { GROUPS[k].0 + longest(k + 1) }
+}
+
+fn without_separators(text: Seq<Int>) -> Seq<Int> {
+    if text.len() == 0 {
+        []
+    } else if text.head() < 0 {
+        without_separators(text.tail())
+    } else {
+        [text.head()] ++ without_separators(text.tail())
+    }
+}
+
+struct Mask {
+    typed: Seq<Int>,
+    text: Seq<Int>,
+}
+
+impl Mask {
+    fn start() -> Mask {
+        Mask { typed: [], text: [] }
+    }
+
+    action init() -> Mask {
+        Mask::start()
+    }
+
+    action symbol(self, v: Int) -> Mask {
+        require self.typed.len() < longest(0);
+        Mask { typed: self.typed.push(v), text: self.text ++ before(self.typed.len(), 0, 0) ++ [v] }
+    }
+
+    // What the library's format returned for the characters typed.
+    action formatted(self, text: Seq<Int>) -> Mask {
+        require text == self.text;
+        Mask::start()
+    }
+
+    // What the library's parse returned for that text.
+    action parsed(self, value: Seq<Int>) -> Mask {
+        require value == self.typed;
+        Mask::start()
+    }
+
+    action next(self) -> Mask {
+        any {
+            any v in 0..=42 {
+                self.symbol(v)
+            },
+            self.formatted(self.text),
+            self.parsed(self.typed),
+        }
+    }
+
+    action type_position(self) -> Mask {
+        self.symbol(self.typed.len())
+    }
+
+    fn parse_undoes_format(self) -> Bool {
+        without_separators(self.text) == self.typed
+    }
+
+    // No separator at the start, at the end or next to another one.
+    fn separators_stand_alone(self) -> Bool {
+        let text = self.text;
+        all i in 0..text.len() {
+            text[i] >= 0 || (i > 0 && i < text.len() - 1 && text[i - 1] >= 0 && text[i + 1] >= 0)
+        }
+    }
+
+    fn short(self) -> Bool {
+        self.typed.len() < 2
+    }
+}

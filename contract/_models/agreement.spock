@@ -1,0 +1,35 @@
+// Two functions of a library that must agree about a value: isValid says it is valid exactly when
+// get or getInfo finds something. There is nothing to prove here. The model only says what
+// `verify` compares, for the utilities whose rule is a table and not arithmetic.
+
+type Answer =
+    | Nothing
+    | Validated(Bool)
+
+struct State {
+    said: Answer,
+}
+
+impl State {
+    fn start() -> State {
+        State { said: Nothing }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    action valid(self, valid: Bool) -> State {
+        require self.said == Nothing;
+        State { said: Validated(valid) }
+    }
+
+    action found(self, found: Bool) -> State {
+        require self.said == Validated(found);
+        State::start()
+    }
+
+    action next(self) -> State {
+        any v: Bool { self.valid(v), self.found(v), }
+    }
+}
