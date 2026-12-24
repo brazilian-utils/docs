@@ -1,0 +1,406 @@
+// CNPJ, numeric and alphanumeric: 12 base characters and 2 check digits, read one at a time.
+//
+// As in contract/cpf/model.spock, a state keeps the sums modulo 11 and not the characters, so
+// the reachable states stand for every CNPJ there is (36^12 alphanumeric bases) and checking all
+// of them is exhaustive. What each model shows, and what it does not: site/content/docs/contributing/formal-models.mdx.
+
+type Digit = 0..=9;
+
+type Rem = 0..=10;
+
+// A character by the value the rule gives it, its ASCII code minus 48: 0 to 9 for the digits,
+// 17 (A) to 42 (Z) for the letters.
+type Value = 0..=42;
+
+const CHARACTERS: Set<Value> = 0..=9 | 17..=42;
+// The weights go 2 to 9 from right to left, and start again.
+const WEIGHTS_1: Seq<Int> = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+const WEIGHTS_2: Seq<Int> = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+// What this model accepts besides digits: version 1 of the contract, or version 2.
+const ALPHANUMERIC: Bool;
+
+fn check_digit(r: Rem) -> Digit {
+    if r < 2 { 0 } else { 11 - r }
+}
+
+fn add_1(sum: Rem, at: Int, v: Value) -> Rem {
+    if at < 12 { (sum + WEIGHTS_1[at] * v) % 11 } else { sum }
+}
+
+fn add_2(sum: Rem, at: Int, v: Value) -> Rem {
+    if at < 13 { (sum + WEIGHTS_2[at] * v) % 11 } else { sum }
+}
+
+// ---------------------------------------------------------------- validating and generating
+
+struct State {
+    // Characters read; 15 stands for "more than 14".
+    read: 0..=15,
+    first: Value,
+    repeated: Bool,
+    sum1: Rem,
+    sum2: Rem,
+    // Letters only where they may be, and every check digit read so far was the right one.
+    matches: Bool,
+    // The branch, characters 9 to 12, is 0000 so far.
+    branch_zero: Bool,
+}
+
+impl State {
+    fn start() -> State {
+        State {
+            read: 0,
+            first: 0,
+            repeated: true,
+            sum1: 0,
+            sum2: 0,
+            matches: true,
+            branch_zero: true,
+        }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    fn with_character(self, v: Value) -> State {
+        let at = self.read;
+        State {
+            read: if at < 15 { at + 1 } else { 15 },
+            first: if at == 0 { v } else { self.first },
+            repeated: self.repeated && (at == 0 || v == self.first),
+            sum1: add_1(self.sum1, at, v),
+            sum2: add_2(self.sum2, at, v),
+            matches:
+                self.matches
+                && (v <= 9 || (ALPHANUMERIC && at < 12))
+                && (at != 12 || v == check_digit(self.sum1))
+                && (at != 13 || v == check_digit(self.sum2)),
+            branch_zero: self.branch_zero && (at < 8 || at > 11 || v == 0),
+        }
+    }
+
+    fn valid(self) -> Bool {
+        self.read == 14 && self.matches && !self.repeated
+    }
+
+    action character(self, v: Value) -> State {
+        self.with_character(v)
+    }
+
+    // The library's answer about the characters read so far.
+    action answer(self, valid: Bool) -> State {
+        require valid == self.valid();
+        State::start()
+    }
+
+    // The library generated the characters read so far: they are valid and the branch is not 0000.
+    action generated(self) -> State {
+        require self.valid() && !self.branch_zero;
+        State::start()
+    }
+
+    action next(self) -> State {
+        any {
+            any v in CHARACTERS {
+                self.character(v)
+            },
+            any v: Bool {
+                self.answer(v)
+            },
+            self.generated(),
+        }
+    }
+
+    // A generator: any base whose branch is not 0000, then the check digits.
+    action base_character(self, v: Value) -> State {
+        require self.read < 12;
+        require v <= 9 || ALPHANUMERIC;
+        let s = self.with_character(v);
+        require self.read != 11 || !(s.branch_zero || s.repeated);
+        s
+    }
+
+    action any_base_character(self, v: Value) -> State {
+        require self.read < 12;
+        require v <= 9 || ALPHANUMERIC;
+        self.with_character(v)
+    }
+
+    action write_check_digit(self) -> State {
+        require self.read == 12 || self.read == 13;
+        self.with_character(check_digit(if self.read == 12 { self.sum1 } else { self.sum2 }))
+    }
+
+    action generate(self) -> State {
+        any {
+            any v in CHARACTERS {
+                self.base_character(v)
+            },
+            self.write_check_digit(),
+        }
+    }
+
+    // Bug: the branch can be 0000, as in version 2.4.0 of the JavaScript library.
+    action generate_any_branch(self) -> State {
+        any {
+            any v in CHARACTERS {
+                self.any_base_character(v)
+            },
+            self.write_check_digit(),
+        }
+    }
+
+    fn generated_is_valid(self) -> Bool {
+        self.read == 14 ==> self.valid() && !self.branch_zero
+    }
+
+    // The only repeated character with the right check digits is 0: the rule that rejects
+    // repeated digits rejects one CNPJ, 00000000000000.
+    fn only_zeros_repeat(self) -> Bool {
+        self.read == 14 && self.matches && self.repeated ==> self.first == 0
+    }
+}
+
+// The models `verify` compares the libraries with: version 1 (digits) and 2 (letters too).
+model validate_numeric {
+    const ALPHANUMERIC = false;
+    init = State::init;
+    next = State::next;
+    invariants = [State::only_zeros_repeat];
+}
+
+model validate_alphanumeric {
+    ..validate_numeric;
+    const ALPHANUMERIC = true;
+}
+
+model generate_numeric {
+    const ALPHANUMERIC = false;
+    init = State::init;
+    next = State::generate;
+    invariants = [State::generated_is_valid];
+    deadlock = false;
+}
+
+model generate_alphanumeric {
+    ..generate_numeric;
+    const ALPHANUMERIC = true;
+}
+
+model bug_generates_branch_0000 {
+    ..generate_numeric;
+    next = State::generate_any_branch;
+    expect = invariant(State::generated_is_valid);
+}
+
+// ---------------------------------------------------------------- one wrong character
+
+// The same CNPJ typed twice, the second time with at most one character changed. `a` is the
+// right one. Repeated digits are ignored here: rejecting them can only detect more.
+struct Typo {
+    read: 0..=14,
+    a1: Rem,
+    a2: Rem,
+    b1: Rem,
+    b2: Rem,
+    // The changed position (14: none yet) and by how much, modulo 11.
+    at: 0..=14,
+    delta: Rem,
+    // The changed copy still passes.
+    passes: Bool,
+}
+
+impl Typo {
+    action init() -> Typo {
+        Typo { read: 0, a1: 0, a2: 0, b1: 0, b2: 0, at: 14, delta: 0, passes: true }
+    }
+
+    fn typed(self, v: Value, w: Value) -> Typo {
+        let i = self.read;
+        Typo {
+            read: i + 1,
+            a1: add_1(self.a1, i, v),
+            a2: add_2(self.a2, i, v),
+            b1: add_1(self.b1, i, w),
+            b2: add_2(self.b2, i, w),
+            at: if v == w { self.at } else { i },
+            delta: if v == w { self.delta } else { (w - v + 44) % 11 },
+            passes:
+                self.passes
+                && (i != 12 || w == check_digit(self.b1))
+                && (i != 13 || w == check_digit(self.b2)),
+        }
+    }
+
+    action character(self, v: Value, w: Value) -> Typo {
+        require self.read < 14;
+        require v == w || self.at == 14;
+        require (v <= 9 && w <= 9) || (ALPHANUMERIC && self.read < 12);
+        require self.read != 12 || v == check_digit(self.a1);
+        require self.read != 13 || v == check_digit(self.a2);
+        self.typed(v, w)
+    }
+
+    action next(self) -> Typo {
+        any v in CHARACTERS,
+        w in CHARACTERS {
+            self.character(v, w)
+        }
+    }
+
+    fn missed(self) -> Bool {
+        self.read == 14 && self.at != 14 && self.passes
+    }
+
+    // False: two remainders, 0 and 1, share the check digit 0.
+    fn every_typo_detected(self) -> Bool {
+        !self.missed()
+    }
+
+    // Two characters with the same value modulo 11, such as 6 and A, are one for the rule.
+    fn same_remainder(self) -> Bool {
+        self.delta == 0
+    }
+
+    // The 1st and 9th characters off by 2 or 9, and the 5th off by 5 or 6, modulo 11.
+    fn shared_check_digit(self) -> Bool {
+        (self.at in {0, 8} && self.delta in {2, 9}) || (self.at == 4 && self.delta in {5, 6})
+    }
+
+    fn other_typos_detected(self) -> Bool {
+        self.missed() ==> self.shared_check_digit() || (ALPHANUMERIC && self.same_remainder())
+    }
+
+    fn only_shared_check_digits(self) -> Bool {
+        self.missed() ==> self.shared_check_digit()
+    }
+}
+
+model one_wrong_digit {
+    const ALPHANUMERIC = false;
+    init = Typo::init;
+    next = Typo::next;
+    invariants = [Typo::other_typos_detected];
+    deadlock = false;
+}
+
+model one_wrong_character {
+    ..one_wrong_digit;
+    const ALPHANUMERIC = true;
+}
+
+// Not bugs of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [Typo::every_typo_detected];
+    expect = invariant(Typo::every_typo_detected);
+}
+
+model limit_letter_for_digit_passes {
+    ..one_wrong_character;
+    invariants = [Typo::only_shared_check_digits];
+    expect = invariant(Typo::only_shared_check_digits);
+}
+
+// ---------------------------------------------------------------- the mask
+
+type Char =
+    | C(Value)
+    | Dot
+    | Slash
+    | Dash
+
+// What the mask 00.000.000/0000-00 writes before the character at position `i`.
+fn separator(i: Int) -> Seq<Char> {
+    if i == 2 || i == 5 { [Dot] } else if i == 8 { [Slash] } else if i == 12 { [Dash] } else { [] }
+}
+
+fn characters(s: Seq<Char>) -> Seq<Value> {
+    if s.len() == 0 {
+        []
+    } else {
+        match s.head() {
+            C(v) => [v] ++ characters(s.tail()),
+            Dot => characters(s.tail()),
+            Slash => characters(s.tail()),
+            Dash => characters(s.tail()),
+        }
+    }
+}
+
+struct Mask {
+    typed: Seq<Value>,
+    text: Seq<Char>,
+}
+
+impl Mask {
+    fn start() -> Mask {
+        Mask { typed: [], text: [] }
+    }
+
+    action init() -> Mask {
+        Mask::start()
+    }
+
+    action character(self, v: Value) -> Mask {
+        require self.typed.len() < 14;
+        Mask { typed: self.typed.push(v), text: self.text ++ separator(self.typed.len()) ++ [C(v)] }
+    }
+
+    // What the library's format returned for the characters typed.
+    action formatted(self, text: Seq<Char>) -> Mask {
+        require text == self.text;
+        Mask::start()
+    }
+
+    // What the library's parse returned for that text.
+    action parsed(self, value: Seq<Value>) -> Mask {
+        require value == self.typed;
+        Mask::start()
+    }
+
+    action next(self) -> Mask {
+        any {
+            any v in CHARACTERS {
+                self.character(v)
+            },
+            self.formatted(self.text),
+            self.parsed(self.typed),
+        }
+    }
+
+    action zero_or_a(self) -> Mask {
+        any v in {0, 17} {
+            self.character(v)
+        }
+    }
+
+    fn parse_undoes_format(self) -> Bool {
+        characters(self.text) == self.typed
+    }
+
+    fn short(self) -> Bool {
+        self.typed.len() < 3
+    }
+}
+
+// Reduced scale: every value of 0 to 14 characters, but only with 0 and A.
+model mask {
+    const ALPHANUMERIC = true;
+    init = Mask::init;
+    next = Mask::zero_or_a;
+    invariants = [Mask::parse_undoes_format];
+    deadlock = false;
+}
+
+// The model `verify` compares cnpj.format and cnpj.parse with, with every character. It is too
+// large to explore whole, so `check` stops at 3 characters; a trace is followed to the end.
+model mask_trace {
+    const ALPHANUMERIC = true;
+    init = Mask::init;
+    next = Mask::next;
+    invariants = [Mask::parse_undoes_format];
+    constraints = [Mask::short];
+    deadlock = false;
+}
