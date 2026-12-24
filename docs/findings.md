@@ -45,7 +45,7 @@ libraries listed have to change.
 | Case | Contract says | Libraries that disagree | Why the contract is right |
 |---|---|---|---|
 | `pis.isValid("00000000000")` | `false` | Python, Erlang | Of the ten numbers of one repeated digit, only this one has a matching check digit, so it is the whole difference. It is a placeholder, not a registration. The other five libraries reject it, and CPF and CNPJ have the same rule. |
-| `cnh.isValid("75206264506")` | `true` | Python, Erlang | Not another algorithm: a missing step. When the first remainder is 10, 2 is subtracted from the second one. Python has that step under `if first_verificator > 9`, but compares the check digit, which never passes 9, instead of the remainder. Erlang left the step out as unreachable. In 200,000 numbers built with the rule, Python rejected 18,234 (9%), exactly those with a first remainder of 10. |
+| `cnh.isValid("75206264506")` | `true` | Python, Erlang | Not another algorithm: a missing step. When the first remainder is 10, 2 is subtracted from the second one (the [reference](https://siga0984.wordpress.com/2019/05/01/algoritmos-validacao-de-cnh/) JS cites does the same; no official source publishes the rule). Python has that step under `if first_verificator > 9`, but compares the check digit, which never passes 9, instead of the remainder. Erlang left the step out as unreachable. In 200,000 numbers built with the rule, Python rejected 18,234 (9%), exactly those with a first remainder of 10. |
 | `licensePlate.getFormat("ABC1D23")` | `"LLLNLNN"` | Erlang returns `mercosul` / `old_format` | The other six return the pattern, and `licensePlate.isValid` and `generate` take the same codes. |
 | `cnpj.isValid("00000000000000")` | `false` | Python | A regression from brazilian-utils/python#754. It is a known failure in `libs/brazilian-utils-python.json` until the library fixes it. |
 
@@ -64,7 +64,7 @@ stays as it is in every row.
 |---|---|---|---|
 | `currency.convertToWords` | Python | capitalized ("Um real") | JS, Go, Ruby, Rust and .NET write lower case, which fits in the middle of a sentence. These four fail only edge cases (values below one cent, amounts of 100 trillion or more) |
 | `currency.format` | Python | prefix `R$ ` by default, and no string input | The other five that have it add no symbol by default. Ruby writes the sign after the symbol (`R$ -1,00`). Go and .NET read some strings differently (`"R$ 1.234"`) |
-| `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Ruby and .NET fail only the case that includes the retired codes | The table is CONCLA's of 2021. Go and Rust return the same one as JS |
+| `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Ruby and .NET fail only the case that includes the retired codes | The 92 codes are those of [CONCLA's 2021 table](https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf). Go and Rust return the same one as JS |
 | `licensePlate.convertToMercosul("ABC-1234")` | Erlang, Python (`null`) | reject the hyphen | The other five accept it, and so does decision 1 below for the validators |
 | `date.convertToWords` | Python | capitalized, and ISO strings (`"2024-12-25"`) not read | JS, Go, Ruby, Rust and .NET write lower case and read ISO strings |
 
