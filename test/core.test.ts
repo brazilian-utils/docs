@@ -9,6 +9,7 @@ import { baselineFrom, diffBaseline } from "../src/core/baseline.js";
 import { valuesEqual } from "../src/core/conformance.js";
 import { ContractError, loadContract } from "../src/core/contract.js";
 import { checkParam, checkReturn, format, parseCType, T } from "../src/core/ctype.js";
+import { validateLibAgainstContract } from "../src/core/libs.js";
 import { SymbolIndex, proposeBindings, resolve, score, suggestFunctions, suggestSymbols } from "../src/core/match.js";
 import { nativeCall } from "../src/core/signature.js";
 import type { ApiSurface, LibConfig, NativeSymbol, RunnerCall, TypeNode } from "../src/core/model.js";
@@ -478,6 +479,41 @@ describe("options object spread into separate parameters", () => {
     const versioned = { ...fn, params: [fn.params[0], { ...fn.params[1], type: "1 | 2 | Options" }] };
     assert.deepEqual(nativeCall(versioned, symbol, adapter, ["A", 2]).args, ["A", 2]);
     assert.ok(nativeCall(versioned, symbol, adapter, ["A", 3]).unsupported);
+  });
+
+  it("a variadic parameter named after an option takes it; `opts ...Options` takes the object", () => {
+    const fn = contract.functions.get("plate.isValid")!;
+    const adapter = { ...fakeAdapter(impls), namedArgs: false };
+    const variadic = (name: string, type: string) => {
+      const s = sym("plate.is_valid", ["plate:str", `${name}:${type}`], "bool");
+      return { ...s, params: [s.params[0], { ...s.params[1], rest: true }] };
+    };
+    assert.deepEqual(nativeCall(fn, variadic("format", "str"), adapter, ["A", { format: "x" }]).args, ["A", "x"]);
+    assert.deepEqual(nativeCall(fn, variadic("format", "str"), adapter, ["A", {}]).args, ["A"]);
+    assert.deepEqual(nativeCall(fn, variadic("opts", "any"), adapter, ["A", { format: "x" }]).args, ["A", { format: "x" }]);
+  });
+
+  it("an empty string is null only in the functions the lib config lists, and lint checks the list", () => {
+    const c = loadContract(
+      tmpContract({
+        "x/contract.json": {
+          domain: "x",
+          functions: {
+            find: { params: [{ name: "v", type: "string" }], returns: "string?", tests: [{ args: ["z"], returns: null }] },
+            clean: { params: [{ name: "v", type: "string" }], returns: "string?", tests: [{ args: ["z"], returns: "" }] },
+            format: { params: [{ name: "v", type: "string" }], returns: "string" }
+          }
+        }
+      })
+    );
+    const listed = lib({ options: { emptyIsNull: ["x.find"] } });
+    const index = new SymbolIndex([sym("x.find", ["v:str"], "str"), sym("x.clean", ["v:str"], "str")]);
+    const py = getAdapter("python");
+    assert.equal(resolve(c.functions.get("x.find")!, listed, py, index).overloads[0].emptyIsNull, true);
+    assert.equal(resolve(c.functions.get("x.clean")!, listed, py, index).overloads[0].emptyIsNull, undefined);
+    assert.deepEqual(validateLibAgainstContract(listed, c), []);
+    const wrong = lib({ options: { emptyIsNull: ["x.clean", "x.format", "x.gone"] } });
+    assert.deepEqual(validateLibAgainstContract(wrong, c).map((i) => i.code), ["empty-is-null", "empty-is-null", "empty-is-null"]);
   });
 
   it("a <Function>WithOptions pair is one function: each half gets the cases it can take", async () => {

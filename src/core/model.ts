@@ -166,6 +166,8 @@ export interface NativeSymbol {
   aliasOf?: string;
   /** The function that takes the options this one leaves out (see `LanguageAdapter.optionsSuffix`). */
   withOptions?: NativeSymbol;
+  /** An empty string is how the lib says null here (`options.emptyIsNull` of the lib config). */
+  emptyIsNull?: boolean;
   /** The other half of that pair: the function to call when no options are given. */
   plain?: NativeSymbol;
   location?: { file: string; line: number };

@@ -14,7 +14,7 @@ import { parseJsonOutput, run } from "../../core/shell.js";
 import { LANGUAGES_DIR } from "../../core/paths.js";
 import type { AdapterContext } from "../types.js";
 import { dateParts } from "../../core/values.js";
-import { contractField, fieldNames, isRecord, matchFields, structsOf, type Structs } from "../shared/structs.js";
+import { contractField, fieldNames, isRecord, matchFields, structsOf, type FieldNames, type Structs } from "../shared/structs.js";
 
 /** A value or call the literal builders cannot express in Rust. */
 export class Unsupported extends Error {}
@@ -44,7 +44,7 @@ export const last = (name: string) => name.split("::").pop()!;
 interface Shapes {
   crate: string;
   structs: Structs;
-  names: Record<string, string>;
+  names: FieldNames;
 }
 
 /** Render a JSON value as a Rust expression of type `t`. */
@@ -141,7 +141,7 @@ const isOption = (t: TypeNode | undefined) => t?.kind === "name" && last(t.name)
 /** `Result<T, E>`: an Err is the idiomatic "throws". */
 const isResultType = (t: TypeNode | undefined): t is Extract<TypeNode, { kind: "name" }> => t?.kind === "name" && last(t.name) === "Result";
 
-function prepare(call: RunnerCall, crate: string, names: Record<string, string>): Prepared {
+function prepare(call: RunnerCall, crate: string, names: FieldNames): Prepared {
   const rustPath = rustPathOf(call.symbol);
   const args = rustArgs(call.symbol, call.args, { crate, structs: structsOf(call.symbol), names });
   return { id: call.id, expr: `${crate}::${rustPath}(${args.join(", ")})`, isResult: isResultType(call.symbol.returnsNode) };
@@ -161,7 +161,7 @@ function emits(t: TypeNode, structs: Structs, seen: string[] = []): boolean {
 }
 
 /** `Emit` for the structs the lib returns, under the contract's field names. */
-function emitImpls(symbols: NativeSymbol[], crate: string, names: Record<string, string>): string[] {
+function emitImpls(symbols: NativeSymbol[], crate: string, names: FieldNames): string[] {
   const out = new Map<string, string>();
   for (const symbol of symbols) {
     const structs = structsOf(symbol);

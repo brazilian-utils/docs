@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { parseCType } from "./ctype.js";
 import type { Contract, Issue } from "./model.js";
 
 /** A path per site language; `en` is required, other languages fall back to it. */
@@ -104,6 +105,13 @@ export function loadLibConfigs(dir: string): LibConfig[] {
   return libs;
 }
 
+/**
+ * Contract functions where the lib returns an empty string for null (`"options": { "emptyIsNull":
+ * [...] }`), as Go does for a string with nothing in it. Listed one by one: elsewhere an empty
+ * string is a wrong answer, or an answer of its own.
+ */
+export const emptyIsNull = (lib: LibConfig): string[] => (lib.options?.emptyIsNull as string[] | undefined) ?? [];
+
 /** Semantic checks of a lib config against the contract (stale bindings, waivers, ...). */
 export function validateLibAgainstContract(lib: LibConfig, contract: Contract): Issue[] {
   const issues: Issue[] = [];
@@ -111,6 +119,14 @@ export function validateLibAgainstContract(lib: LibConfig, contract: Contract): 
   for (const id of Object.keys(lib.bindings)) {
     if (!contract.functions.has(id)) {
       issues.push({ severity: "error", code: "binding-unknown-fn", message: `${lib.source}: binding for unknown contract function "${id}"` });
+    }
+  }
+  for (const id of emptyIsNull(lib)) {
+    const fn = contract.functions.get(id);
+    const type = fn && parseCType(fn.returns);
+    const ok = type?.k === "union" && type.of.some((t) => t.k === "null") && type.of.some((t) => t.k === "string");
+    if (!ok || fn!.tests.some((t) => t.expect.kind === "returns" && t.expect.value === "")) {
+      issues.push({ severity: "error", code: "empty-is-null", message: `${lib.source}: emptyIsNull lists "${id}", which is not a function that returns string? and never an empty string` });
     }
   }
   for (const id of Object.keys(lib.waivers)) {
