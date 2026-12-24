@@ -75,7 +75,8 @@ const pix: Part = {
         model: "checksum_trace",
         args: t.args,
         input: [],
-        answer: (v) => (typeof v === "string" ? checksum(v) : v === null ? [{ action: "refused", args: [] }] : undefined)
+        // Go has no null text: its empty one refuses the parameters.
+        answer: (v) => (typeof v === "string" && v ? checksum(v) : v === null || v === "" ? [{ action: "refused", args: [] }] : undefined)
       });
     }
     return calls;

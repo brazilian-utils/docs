@@ -1,13 +1,13 @@
 [
   {
     "fn": "ie.isValid",
-    "libs": ["dotnet", "rust"],
+    "libs": ["dotnet", "go", "rust"],
     "answer": "^true$",
     "reason": "Checks only how many digits the state has, not its check digits, so nearly any number passes. Documented in the library as a limitation."
   },
   {
     "fn": "ie.isValid",
-    "libs": ["dotnet", "rust"],
+    "libs": ["dotnet", "go", "rust"],
     "calls": "\"MT\"",
     "answer": "^false$",
     "reason": "Rejects the 9-digit form of Mato Grosso, which the contract allows."

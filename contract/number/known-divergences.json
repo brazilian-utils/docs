@@ -11,5 +11,11 @@
     "libs": ["dotnet"],
     "answer": "^\"",
     "reason": "Leaves out the `e` before a last group that is a round hundred: `mil cem`, not `mil e cem`."
+  },
+  {
+    "fn": "number.convertToWords",
+    "libs": ["rust"],
+    "answer": "^\"",
+    "reason": "Writes an `e` between groups where the contract has none (`um milhão e dois mil e cem`)."
   }
 ]

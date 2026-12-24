@@ -1,7 +1,7 @@
 [
   {
     "fn": "registroProfissional.isValid",
-    "libs": ["ruby"],
+    "libs": ["dotnet", "go", "ruby", "rust"],
     "answer": "^false$",
     "reason": "Requires the punctuation (`123456/SP`), and does not know the categories of the CRO nor the regions of the CRP written together."
   }

@@ -46,6 +46,7 @@ Aqui estas palavras não significam a mesma coisa:
 | `parse` desfaz `format` em todas as outras máscaras, e nenhum separador sobra no fim de um valor digitado pela metade | Provado: a máscara nunca olha qual caractere ela move, então o modelo move posições |
 | O extenso de um número, de um valor ou de um ano pode ser lido de volta como o mesmo número, então dois números nunca têm o mesmo extenso | Explorado em parte: cada grupo de três dígitos sozinho, e os cinco grupos juntos com um de cada tipo |
 | A fórmula da Páscoa dá o domingo depois da lua cheia do calendário da igreja, de 1900 a 2099 | Provado |
+| De 2003 a 2099, nunca há mais de quatro dias seguidos sem dia útil, e `subBusinessDays` desfaz `addBusinessDays` de um dia | Provado |
 | Nenhum telefone é de dois tipos, e nenhuma placa é dos dois formatos | Provado |
 | O CRC de um código Pix detecta um ou dois bytes errados quaisquer | Provado |
 | `parse` desfaz `format` em moeda, com os pontos e a vírgula no lugar | Explorado em parte: até 8 dígitos, só com 0, 1, 5 e 9 |
@@ -89,7 +90,7 @@ A regra geral de `bankAccount`, para os bancos sem regra própria, aceita mais d
 - Valores bem no meio de duas unidades, como `0.125`. O contrato não diz para onde eles vão, e as bibliotecas divergem, então o modelo aceita os dois vizinhos.
 - O prefixo `R$ ` e as maiúsculas e vírgulas do extenso, que também são decisões pendentes.
 - Os erros de digitação da inscrição estadual (`ie`). A regra de cada estado é um modelo, mas o que ela deixa passar não está listado.
-- Chamadas que o executor de uma linguagem não consegue fazer. O comando as lista como "not run". Por exemplo, o Go não recebe as opções de `cnpj.isValid`, e o .NET não recebe um valor fracionário.
+- Chamadas que o executor de uma linguagem não consegue fazer. O comando as lista como "not run". Por exemplo, `currency.format` não tem opções em Rust e .NET.
 - O próprio Spock. Ele é novo, por isso a versão é fixa.
 
 ## Divergências conhecidas
@@ -159,7 +160,7 @@ O arquivo `src/formal/builders.ts` tem as mesmas partes do lado das chamadas: `n
 | Payload do Pix | O CRC, e `isValid` com `getInfo` |
 | CEP, CBO, CEST, CFOP, CNAE, NBS, NCM, CID-10, natureza jurídica | Máscara, e `isValid` com `get` quando existe |
 | Chave Pix, item de serviço, `cClassTrib`, CST de IBS e CBS | `isValid` com `get` ou `getInfo` |
-| Moeda, número, data | Arredondamento, formato, extenso, feriados nacionais |
+| Moeda, número, data | Arredondamento, formato, extenso, feriados nacionais, dias úteis a partir de 2003 |
 
 Estes não têm modelo:
 
@@ -167,6 +168,6 @@ Estes não têm modelo:
 | --- | --- |
 | O conteúdo das tabelas oficiais: bancos, DDDs, municípios, estados, CFOP, CNAE, NCM, CBO e outras | O risco é o dado velho, e um modelo não enxerga isso. Compare com a fonte oficial |
 | `text`, `email` | Unicode, listas de palavras e um padrão. Um modelo repetiria a expressão regular |
-| Dias úteis | O contrato não tem como escrever uma data como argumento, então nenhuma chamada pode ser feita ainda |
+| Os feriados estaduais | São uma tabela de leis, com os anos de cada uma |
 | `cep.getAddressInfo`, `cep.getInfoByAddress` | Leem a rede |
 | Os campos aninhados do payload do Pix | Combinam mais com casos de teste |

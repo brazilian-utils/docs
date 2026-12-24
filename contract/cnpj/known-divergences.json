@@ -8,7 +8,7 @@
   },
   {
     "fn": "cnpj.isValid",
-    "libs": ["python", "rust"],
+    "libs": ["go", "python", "ruby", "rust"],
     "calls": "^\\[\"0{14}\"",
     "answer": "^true$",
     "reason": "Accepts `00000000000000`, the one CNPJ of repeated digits with the right check digits. A bug in the library."

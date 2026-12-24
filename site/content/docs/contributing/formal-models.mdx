@@ -46,6 +46,7 @@ These words are not the same thing here:
 | `parse` undoes `format` for every other mask, and no separator is left at the end of a value half typed | Proved: a mask never looks at which character it moves, so the model moves positions |
 | The words of a number, an amount or a year can be read back as the same number, so no two have the same words | Explored in part: every group of three digits alone, and the five groups together with one of each shape |
 | The Easter formula gives the Sunday after the full moon of the church calendar, for 1900 to 2099 | Proved |
+| From 2003 to 2099, there are never more than four days in a row without a business day, and `subBusinessDays` undoes `addBusinessDays` for one day | Proved |
 | No phone number is of two kinds, and no plate is of both formats | Proved |
 | The CRC of a Pix code detects any one or two wrong bytes | Proved |
 | `parse` undoes `format` for currency, with the dots and the comma in place | Explored in part: up to 8 digits, made of 0, 1, 5 and 9 |
@@ -89,7 +90,7 @@ The general rule of `bankAccount`, for banks with no rule of their own, accepts 
 - Amounts halfway between two units, such as `0.125`. The contract does not say where they go, and the libraries differ, so the model accepts both neighbors.
 - The `R$ ` prefix, and the capital letters and commas of number words, which are also pending decisions.
 - The typos of a state registration (`ie`). The rule of each state is a model, but what it misses is not listed.
-- Calls that a language runner cannot make. The command lists them as "not run". For example, Go cannot receive the options of `cnpj.isValid`, and .NET cannot receive a fractional amount.
+- Calls that a language runner cannot make. The command lists them as "not run". For example, `currency.format` has no options in Rust and .NET.
 - Spock itself. It is young, so the version is pinned.
 
 ## Known divergences
@@ -159,7 +160,7 @@ A rule is easier to compare with its source when it is short. So the domains use
 | Pix payload | The CRC, and `isValid` with `getInfo` |
 | CEP, CBO, CEST, CFOP, CNAE, NBS, NCM, CID-10, legal nature | Mask, and `isValid` with `get` when there is one |
 | Pix key, service item, `cClassTrib`, CST of IBS and CBS | `isValid` with `get` or `getInfo` |
-| Currency, number, date | Rounding, format, words, national holidays |
+| Currency, number, date | Rounding, format, words, national holidays, business days from 2003 on |
 
 These have no model:
 
@@ -167,6 +168,6 @@ These have no model:
 | --- | --- |
 | The content of the official tables: banks, area codes, municipalities, states, CFOP, CNAE, NCM, CBO and others | The risk is old data, and a model cannot see that. Compare them with the official source |
 | `text`, `email` | Unicode, word lists and one pattern. A model would repeat the regular expression |
-| Business days | The contract has no way to write a date as an argument, so no call can be made yet |
+| The holidays of the states | A table of laws, with the years of each one |
 | `cep.getAddressInfo`, `cep.getInfoByAddress` | They read the network |
 | The nested fields of a Pix payload | They fit test cases better |
