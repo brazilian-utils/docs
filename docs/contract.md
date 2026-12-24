@@ -67,6 +67,11 @@ lines. A file looks like this:
 | `params`, `returns` | canonical types (below). `optional: true` for optional params. The last param can be an options object that lists its `fields` (`name`, `type`, `optional`): a library that takes those fields as separate parameters instead of one object still matches, and the tests pass them to it positionally |
 | `tests[]` | args and exactly one of `returns` (any JSON value), `throws: true` (must fail), `matches` (regex on a string result), `satisfies` (the result, given to that function, must return `true`). Optional: `name`, `repeat`, `note` |
 
+JSON has no dates. In `args`, `{"$date": "2024-01-02"}` is that calendar day, in the date type of
+each language (`new Date(2024, 0, 2)`, `time.Date(…)`, `NaiveDate`, `{2024, 1, 2}`). It can also be
+a field of an options object. In `returns`, a date is the string `"2024-01-02"`: only the day is
+compared, without the time and the time zone. `lint` rejects any other key that starts with `$`.
+
 ## Bilingual summary and description
 
 The `summary` and `description` of a function accept two forms:
@@ -138,7 +143,7 @@ libraries agreed.
 |---|---|
 | `language` | adapter id or alias |
 | `entry` | specific to the adapter: package dir, entry file, src dir… |
-| `options` | adapter options (`namespace`, `app`, `casesDir`, `testFile`…) |
+| `options` | adapter options (`namespace`, `app`, `casesDir`, `testFile`…). `fields`: contract names of the options and struct fields that the library calls something else, `{ "BusinessDayOptions.UF": "stateCode" }` (Go, Rust, .NET: by struct; Ruby: by module, options only, `{ "DateUtils.date": "targetDate" }`). The runner uses them to pass options and to read results |
 | `bindings` | contract id → native symbol(s), when the naming conventions do not find it |
 | `ignore` | public symbols that are outside the contract on purpose (globs) |
 | `waivers` | contract functions that this library will not implement, with the reason |
