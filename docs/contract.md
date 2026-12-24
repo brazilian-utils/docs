@@ -3,7 +3,8 @@
 Use this page to write or change a contract file or a library config. The contract has one
 folder per domain in `contract/`, named after the domain in kebab-case (`cpf/`,
 `license-plate/`). The folder holds `contract.json`, the long spec (`spec.en.md`, `spec.pt-br.md`),
-`references.md` and, optionally, `references/*.pdf`; `lint` names the domains whose spec is still
+`references.md` and, optionally, `references/*.pdf` and a
+[formal model](../site/content/docs/contributing/formal-models.mdx) (`model.spock`); `lint` names the domains whose spec is still
 missing. The validator ignores names that start
 with `_` (for example, `contract/_proposals/`). Validate the files with
 `docs lint` and format them with `docs fmt` (CI runs `fmt --check`). Every

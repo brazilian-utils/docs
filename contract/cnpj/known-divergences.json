@@ -1,0 +1,16 @@
+[
+  {
+    "fn": "cnpj.isValid",
+    "libs": ["dotnet", "erlang", "python"],
+    "calls": "^\\[\"[0-9]*[A-Z][0-9A-Z]*\"\\]$",
+    "answer": "^true$",
+    "reason": "Accepts an alphanumeric CNPJ without `version: 2`: these libraries have one validator for both formats."
+  },
+  {
+    "fn": "cnpj.isValid",
+    "libs": ["go", "python", "ruby", "rust"],
+    "calls": "^\\[\"0{14}\"",
+    "answer": "^true$",
+    "reason": "Accepts `00000000000000`, the one CNPJ of repeated digits with the right check digits. A bug in the library."
+  }
+]

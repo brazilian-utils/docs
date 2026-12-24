@@ -1,0 +1,346 @@
+// CPF: 9 base digits and 2 check digits, read one digit at a time.
+//
+// The check digits depend on the digits only through two sums modulo 11. A state keeps those
+// remainders, not the digits, so the reachable states stand for every CPF there is (10^9
+// bases, 10^11 strings of 11 digits), and checking all of them is exhaustive, not a sample.
+// What each model shows, and what it does not: site/content/docs/contributing/formal-models.mdx.
+
+type Digit = 0..=9;
+
+type Rem = 0..=10;
+
+fn check_digit(r: Rem) -> Digit {
+    if r < 2 { 0 } else { 11 - r }
+}
+
+// ---------------------------------------------------------------- validating and generating
+
+struct State {
+    // Digits read; 12 stands for "more than 11".
+    read: 0..=12,
+    first: Digit,
+    repeated: Bool,
+    // The sums of the spec, weights 10..2 and 11..2, modulo 11.
+    sum1: Rem,
+    sum2: Rem,
+    // The other formula in use: weights 1..9 and 0..9, where the remainder is the digit (10 is 0).
+    alt1: Rem,
+    alt2: Rem,
+    // Every check digit read so far was the right one.
+    matches: Bool,
+}
+
+impl State {
+    fn start() -> State {
+        State {
+            read: 0,
+            first: 0,
+            repeated: true,
+            sum1: 0,
+            sum2: 0,
+            alt1: 0,
+            alt2: 0,
+            matches: true,
+        }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    fn with_digit(self, d: Digit) -> State {
+        let at = self.read;
+        State {
+            read: if at < 12 { at + 1 } else { 12 },
+            first: if at == 0 { d } else { self.first },
+            repeated: self.repeated && (at == 0 || d == self.first),
+            sum1: if at < 9 { (self.sum1 + (10 - at) * d) % 11 } else { self.sum1 },
+            sum2: if at < 10 { (self.sum2 + (11 - at) * d) % 11 } else { self.sum2 },
+            alt1: if at < 9 { (self.alt1 + (at + 1) * d) % 11 } else { self.alt1 },
+            alt2: if at < 10 { (self.alt2 + at * d) % 11 } else { self.alt2 },
+            matches:
+                self.matches
+                && (at != 9 || d == check_digit(self.sum1))
+                && (at != 10 || d == check_digit(self.sum2)),
+        }
+    }
+
+    fn valid(self) -> Bool {
+        self.read == 11 && self.matches && !self.repeated
+    }
+
+    action digit(self, d: Digit) -> State {
+        self.with_digit(d)
+    }
+
+    // The library's answer about the digits read so far.
+    action answer(self, valid: Bool) -> State {
+        require valid == self.valid();
+        State::start()
+    }
+
+    action next(self) -> State {
+        any {
+            any d: Digit {
+                self.digit(d)
+            },
+            any v: Bool {
+                self.answer(v)
+            },
+        }
+    }
+
+    // A generator: any base that is not one repeated digit, then the digits of the other formula.
+    action base_digit(self, d: Digit) -> State {
+        require self.read < 9;
+        require self.read < 8 || !self.with_digit(d).repeated;
+        self.with_digit(d)
+    }
+
+    action any_base_digit(self, d: Digit) -> State {
+        require self.read < 9;
+        self.with_digit(d)
+    }
+
+    action write_check_digit(self) -> State {
+        require self.read == 9 || self.read == 10;
+        let r = if self.read == 9 { self.alt1 } else { self.alt2 };
+        self.with_digit(if r == 10 { 0 } else { r })
+    }
+
+    action generate(self) -> State {
+        any {
+            any d: Digit {
+                self.base_digit(d)
+            },
+            self.write_check_digit(),
+        }
+    }
+
+    // Bug: the generator forgets that a repeated digit is not a CPF.
+    action generate_repeated(self) -> State {
+        any {
+            any d: Digit {
+                self.any_base_digit(d)
+            },
+            self.write_check_digit(),
+        }
+    }
+
+    fn formulas_agree(self) -> Bool {
+        (self.read == 9 ==> check_digit(self.sum1) == self.alt1 % 10)
+        && (self.read == 10 ==> check_digit(self.sum2) == self.alt2 % 10)
+    }
+
+    fn generated_is_valid(self) -> Bool {
+        self.read == 11 ==> self.valid()
+    }
+}
+
+// The model `verify` compares the libraries' cpf.isValid and cpf.generate with.
+model validate {
+    init = State::init;
+    next = State::next;
+    invariants = [State::formulas_agree];
+}
+
+model generate {
+    init = State::init;
+    next = State::generate;
+    invariants = [
+        State::generated_is_valid,
+        State::formulas_agree,
+    ];
+    deadlock = false;
+}
+
+model bug_generates_repeated_digits {
+    ..generate;
+    next = State::generate_repeated;
+    expect = invariant(State::generated_is_valid);
+}
+
+// ---------------------------------------------------------------- one wrong digit
+
+// The same CPF typed twice, the second time with at most one digit changed. `a` is the right
+// one, so only its valid runs matter. Repeated digits are ignored here: rejecting them can
+// only detect more.
+struct Typo {
+    read: 0..=11,
+    a1: Rem,
+    a2: Rem,
+    b1: Rem,
+    b2: Rem,
+    // The changed position (11: none yet) and by how much.
+    at: 0..=11,
+    delta: -9..=9,
+    // The changed copy still passes.
+    passes: Bool,
+}
+
+impl Typo {
+    action init() -> Typo {
+        Typo { read: 0, a1: 0, a2: 0, b1: 0, b2: 0, at: 11, delta: 0, passes: true }
+    }
+
+    fn typed(self, d: Digit, e: Digit) -> Typo {
+        let i = self.read;
+        Typo {
+            read: i + 1,
+            a1: if i < 9 { (self.a1 + (10 - i) * d) % 11 } else { self.a1 },
+            a2: if i < 10 { (self.a2 + (11 - i) * d) % 11 } else { self.a2 },
+            b1: if i < 9 { (self.b1 + (10 - i) * e) % 11 } else { self.b1 },
+            b2: if i < 10 { (self.b2 + (11 - i) * e) % 11 } else { self.b2 },
+            at: if d == e { self.at } else { i },
+            delta: if d == e { self.delta } else { e - d },
+            passes:
+                self.passes
+                && (i != 9 || e == check_digit(self.b1))
+                && (i != 10 || e == check_digit(self.b2)),
+        }
+    }
+
+    action digit(self, d: Digit, e: Digit) -> Typo {
+        require self.read < 11;
+        require d == e || self.at == 11;
+        require self.read != 9 || d == check_digit(self.a1);
+        require self.read != 10 || d == check_digit(self.a2);
+        self.typed(d, e)
+    }
+
+    action next(self) -> Typo {
+        any d: Digit,
+        e: Digit {
+            self.digit(d, e)
+        }
+    }
+
+    fn missed(self) -> Bool {
+        self.read == 11 && self.at != 11 && self.passes
+    }
+
+    // False: two remainders, 0 and 1, share the check digit 0.
+    fn every_typo_detected(self) -> Bool {
+        !self.missed()
+    }
+
+    // The only typos the rule can miss: the 1st digit off by 1, or the 6th off by 2 or 9
+    // (the same difference modulo 11).
+    fn other_typos_detected(self) -> Bool {
+        self.missed()
+        ==> (self.at == 0 && self.delta in {-1, 1})
+        || (self.at == 5 && self.delta in {-9, -2, 2, 9})
+    }
+}
+
+model one_wrong_digit {
+    init = Typo::init;
+    next = Typo::next;
+    invariants = [Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [Typo::every_typo_detected];
+    expect = invariant(Typo::every_typo_detected);
+}
+
+// ---------------------------------------------------------------- the mask
+
+type Char =
+    | D(Digit)
+    | Dot
+    | Dash
+
+// What the mask 000.000.000-00 writes before the digit at position `i`.
+fn separator(i: Int) -> Seq<Char> {
+    if i == 3 || i == 6 { [Dot] } else if i == 9 { [Dash] } else { [] }
+}
+
+fn digits(s: Seq<Char>) -> Seq<Digit> {
+    if s.len() == 0 {
+        []
+    } else {
+        match s.head() {
+            D(d) => [d] ++ digits(s.tail()),
+            Dot => digits(s.tail()),
+            Dash => digits(s.tail()),
+        }
+    }
+}
+
+struct Mask {
+    typed: Seq<Digit>,
+    text: Seq<Char>,
+}
+
+impl Mask {
+    fn start() -> Mask {
+        Mask { typed: [], text: [] }
+    }
+
+    action init() -> Mask {
+        Mask::start()
+    }
+
+    action digit(self, d: Digit) -> Mask {
+        require self.typed.len() < 11;
+        Mask { typed: self.typed.push(d), text: self.text ++ separator(self.typed.len()) ++ [D(d)] }
+    }
+
+    // What the library's format returned for the digits typed.
+    action formatted(self, text: Seq<Char>) -> Mask {
+        require text == self.text;
+        Mask::start()
+    }
+
+    // What the library's parse returned for that text.
+    action parsed(self, value: Seq<Digit>) -> Mask {
+        require value == self.typed;
+        Mask::start()
+    }
+
+    action next(self) -> Mask {
+        any {
+            any d: Digit {
+                self.digit(d)
+            },
+            self.formatted(self.text),
+            self.parsed(self.typed),
+        }
+    }
+
+    action two_digits(self) -> Mask {
+        any d in {0, 1} {
+            self.digit(d)
+        }
+    }
+
+    fn parse_undoes_format(self) -> Bool {
+        digits(self.text) == self.typed
+    }
+
+    fn short(self) -> Bool {
+        self.typed.len() < 4
+    }
+}
+
+// Reduced scale: every value of 0 to 11 digits, but only with the digits 0 and 1.
+model mask {
+    init = Mask::init;
+    next = Mask::two_digits;
+    invariants = [Mask::parse_undoes_format];
+    deadlock = false;
+}
+
+// The model `verify` compares cpf.format and cpf.parse with, with every digit. It is too large to
+// explore whole, so `check` stops at 4 digits; a trace is followed to the end.
+model mask_trace {
+    init = Mask::init;
+    next = Mask::next;
+    invariants = [Mask::parse_undoes_format];
+    constraints = [Mask::short];
+    deadlock = false;
+}
