@@ -236,6 +236,8 @@ describe("matching", () => {
   it("bindings win, and a broken binding is an error", () => {
     const index = new SymbolIndex([sym("cpf.is_valid", ["cpf:str"], "bool"), sym("cpf.check", ["cpf:str"], "bool")]);
     assert.equal(resolve(isValid, lib({ bindings: { "cpf.isValid": "cpf.check" } }), py, index).overloads[0].name, "cpf.check");
+    // A list is for a name that changes: the first one the lib has is used.
+    assert.equal(resolve(isValid, lib({ bindings: { "cpf.isValid": ["cpf.not_yet", "cpf.check"] } }), py, index).overloads[0].name, "cpf.check");
     const broken = resolve(isValid, lib({ bindings: { "cpf.isValid": "cpf.gone" } }), py, index);
     assert.equal(broken.overloads.length, 0);
     assert.equal(broken.issues[0].code, "binding-broken");
