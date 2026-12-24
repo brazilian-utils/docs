@@ -1,0 +1,16 @@
+[
+  {
+    "fn": "voterId.isValid",
+    "libs": ["dotnet", "erlang", "go", "python", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]{5,11}\"\\]$",
+    "answer": "^false$",
+    "reason": "Rejects a voter ID written without its leading zeros. The contract fills them in."
+  },
+  {
+    "fn": "voterId.isValid",
+    "libs": ["dotnet", "erlang", "go", "python", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]{13}\"\\]$",
+    "answer": "^true$",
+    "reason": "Accepts 13 digits for São Paulo and Minas Gerais. The contract takes 12 at most."
+  }
+]

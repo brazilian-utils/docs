@@ -1,0 +1,100 @@
+// Court case number, NNNNNNN-DD.AAAA.J.TR.OOOO (Resolução CNJ 65/2008): modulus 97 over everything,
+// with DD read last. The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [
+    (7, mask::DASH),
+    (2, mask::DOT),
+    (4, mask::DOT),
+    (1, mask::DOT),
+    (2, mask::DOT),
+    (4, 0),
+];
+
+// The powers of 10 modulo 97, from 10^n down to 10^2.
+fn powers(n: Int, last: Int) -> Seq<Int> {
+    if n < last { [] } else { [power(n)] ++ powers(n - 1, last) }
+}
+
+fn power(n: Int) -> Int {
+    if n == 0 { 1 } else { 10 * power(n - 1) % 97 }
+}
+
+// J and TR together: the segment, and the courts it has.
+const COURTS: Set<Int> = {100, 200, 300} | 401..=406 | {490} | 500..=524 | {
+    590,
+} | 600..=627 | 700..=712 | 801..=827 | {913, 921, 926};
+const LAYOUTS: Seq<number::Layout>;
+
+fn modulus_97() -> number::Layout {
+    number::Layout {
+        ..number::plain(20),
+        checks:
+            [number::check(19, powers(19, 13) ++ [10, 1] ++ powers(12, 2), number::only(1, 97)),],
+    }
+}
+
+fn case_number() -> number::Layout {
+    number::Layout {
+        ..modulus_97(),
+        spans: [number::Span { from: 7, low: [0, 2], high: [9, 8] }],
+        codes: [number::Code { from: 13, length: 3, values: COURTS }],
+    }
+}
+
+model validate {
+    const LAYOUTS = [case_number()];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+// Of the modulus alone: every case number is one of these.
+model one_wrong_digit {
+    const LAYOUTS = [modulus_97()];
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+model mask {
+    const LAYOUTS = [];
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const LAYOUTS = [];
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

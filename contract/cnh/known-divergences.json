@@ -1,0 +1,9 @@
+[
+  {
+    "fn": "cnh.isValid",
+    "libs": ["erlang", "python"],
+    "calls": "^\\[\"[0-9]{9}0[0-9]\"\\]$",
+    "answer": "^false$",
+    "reason": "Skips the discount of 2 the second check digit takes when the first remainder is 10, so it rejects valid numbers whose first check digit is 0. A bug in the library."
+  }
+]

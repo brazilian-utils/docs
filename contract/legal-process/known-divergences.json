@@ -1,0 +1,20 @@
+[
+  {
+    "fn": "legalProcess.isValid",
+    "libs": ["dotnet", "go", "python", "ruby", "rust"],
+    "answer": "^(true|false)$",
+    "reason": "Keeps its own list of courts and origin units, where the contract follows the segments and courts of the CNJ: it rejects valid cases of several courts and accepts a court of the STF that does not exist."
+  },
+  {
+    "fn": "legalProcess.generate",
+    "libs": ["go", "ruby"],
+    "answer": "^\"[0-9]{20}\"$",
+    "reason": "About a third of the numbers it makes are of a court that does not exist, from the same list its `isValid` uses."
+  },
+  {
+    "fn": "legalProcess.generate",
+    "libs": ["python"],
+    "answer": "^\"[0-9]{20}\"$",
+    "reason": "Draws the default segment once, when the module is loaded (`orgao: int = randint(1, 9)`), so every number of a run has the same one, and in some runs the court does not exist. A bug in the library."
+  }
+]
