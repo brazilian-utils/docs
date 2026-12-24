@@ -19,6 +19,14 @@ let Generate () =
 
 let Codes () = [ 1; 2 ]
 
+type DueOptions = { State: string option; Days: int }
+type DueInfo = { State: string option; Date: DateTime }
+
+let Due (from: DateTime) (options: DueOptions option) : DueInfo =
+    match options with
+    | Some o -> { State = o.State; Date = from.AddDays(float o.Days) }
+    | None -> { State = None; Date = from }
+
 let constantValue = 42
 
 module Nested =

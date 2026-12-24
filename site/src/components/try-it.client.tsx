@@ -18,7 +18,26 @@ const load = () =>
     throw e;
   }) as unknown as Promise<Lib>);
 
-const show = (v: unknown) => (v === undefined ? 'undefined' : JSON.stringify(v, (_, x) => (x instanceof Date ? x.toISOString() : x)));
+/** The contract writes a date argument as `{"$date": "2024-01-02"}`: that day, in the reader's time zone. */
+const toDate = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+const revive = (v: any): unknown => {
+  if (Array.isArray(v)) return v.map(revive);
+  if (!v || typeof v !== 'object') return v;
+  return typeof v.$date === 'string' ? toDate(v.$date) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revive(x)]));
+};
+/** A result in the contract's JSON form: a date is its calendar day. */
+const plain = (v: any): any => {
+  if (v instanceof Date) {
+    if (Number.isNaN(v.getTime())) return null;
+    return [String(v.getFullYear()).padStart(4, '0'), String(v.getMonth() + 1).padStart(2, '0'), String(v.getDate()).padStart(2, '0')].join('-');
+  }
+  if (Array.isArray(v)) return v.map(plain);
+  return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
+};
+const show = (v: unknown) => (v === undefined ? 'undefined' : JSON.stringify(plain(v)));
 
 export function TryItForm({ symbol, fields, cases, text }: { symbol: string; fields: Field[]; cases: Array<{ args: unknown[]; returns: unknown }>; text: Record<string, string> }) {
   const [values, setValues] = useState(() => fields.map((f) => f.value));
@@ -31,7 +50,7 @@ export function TryItForm({ symbol, fields, cases, text }: { symbol: string; fie
       if (f.kind === 'boolean') return v === 'true';
       if (v === '') return undefined;
       if (f.kind === 'number') return Number(v);
-      if (f.kind === 'date') return new Date(v);
+      if (f.kind === 'date') return { $date: v };
       if (f.kind === 'json') return JSON.parse(v);
       return v;
     });
@@ -43,10 +62,10 @@ export function TryItForm({ symbol, fields, cases, text }: { symbol: string; fie
     const n = ++seq.current;
     try {
       const input = args();
-      const result = await (await load())[symbol](...input);
+      const result = await (await load())[symbol](...input.map(revive));
       if (n !== seq.current) return;
       const known = cases.find((c) => JSON.stringify(c.args) === JSON.stringify(input));
-      const same = known && JSON.stringify(known.returns) === JSON.stringify(result ?? null);
+      const same = known && JSON.stringify(known.returns) === JSON.stringify(plain(result ?? null));
       setOut({ value: show(result), verdict: known ? [!!same, same ? text.matches : `${text.differs} ${show(known.returns)}`] : undefined });
     } catch (e) {
       if (n === seq.current) setOut({ error: String((e as Error)?.message ?? e) });

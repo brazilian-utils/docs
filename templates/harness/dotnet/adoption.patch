@@ -1,6 +1,6 @@
 diff --git a/BrazilianUtils.Tests/ApiContractTests.fs b/BrazilianUtils.Tests/ApiContractTests.fs
 new file mode 100644
-index 0000000..31a6b96
+index 0000000..7321cfc
 --- /dev/null
 +++ b/BrazilianUtils.Tests/ApiContractTests.fs
 @@ -0,0 +1,370 @@
@@ -179,7 +179,7 @@ index 0000000..31a6b96
 +    | :? decimal
 +    | :? float
 +    | :? float32 -> JsonNode.Parse(Convert.ToString(o, CultureInfo.InvariantCulture))
-+    | :? DateTime as d -> JsonValue.Create(d.ToString("o"))
++    | :? DateTime as d -> JsonValue.Create(d.ToString("yyyy-MM-dd"))
 +    | :? DateOnly as d -> JsonValue.Create(d.ToString("yyyy-MM-dd"))
 +    | :? IDictionary as d ->
 +        let obj = JsonObject()

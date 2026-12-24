@@ -46,6 +46,7 @@ function statusJson(input: SiteDataInput) {
         name: lib.name,
         language: report.language,
         revision: report.revision,
+        revisionDate: report.revisionDate,
         repo: lib.repo,
         summary: report.summary,
         testsRan: report.testsRan,

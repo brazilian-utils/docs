@@ -40,7 +40,7 @@ Os Correios atribuem a cada estado um ou mais blocos de CEP. `cep.getState` lê 
 ## Exemplos
 
 - Válido: `01310200`
-- `01310-200`: decisão pendente. A referência (JS) aceita, as outras bibliotecas não.
+- Válido: `01310-200` (a máscara é ignorada)
 - Inválido: `12345` (deve conter exatamente `8` caracteres)
 - Inválido: `123456789` (deve conter exatamente `8` caracteres)
 - Inválido: `abcdefgh` (deve conter apenas dígitos)

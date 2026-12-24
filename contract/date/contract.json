@@ -75,7 +75,34 @@
         { "name": "amount", "type": "number" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
-      "returns": "date?"
+      "returns": "date?",
+      "tests": [
+        { "name": "next-day", "args": [{ "$date": "2024-01-02" }, 1], "returns": "2024-01-03" },
+        { "name": "ten-days", "args": [{ "$date": "2014-09-01" }, 10], "returns": "2014-09-15", "note": "the date-fns example" },
+        { "name": "over-a-weekend", "args": [{ "$date": "2024-01-05" }, 1], "returns": "2024-01-08" },
+        { "name": "over-new-year", "args": [{ "$date": "2024-12-31" }, 1], "returns": "2025-01-02" },
+        { "name": "zero-on-a-saturday", "args": [{ "$date": "2024-01-06" }, 0], "returns": "2024-01-06", "note": "an amount of 0 gives the same date, business day or not" },
+        { "name": "negative", "args": [{ "$date": "2024-01-08" }, -1], "returns": "2024-01-05" },
+        { "name": "over-carnaval", "args": [{ "$date": "2024-02-09" }, 1], "returns": "2024-02-14" },
+        { "name": "carnaval-without-optional", "args": [{ "$date": "2024-02-09" }, 1, { "includeOptional": false }], "returns": "2024-02-12" },
+        { "name": "over-a-state-holiday", "args": [{ "$date": "2024-07-08" }, 1, { "stateCode": "SP" }], "returns": "2024-07-10" },
+        { "name": "state-holiday-without-state", "args": [{ "$date": "2024-07-08" }, 1], "returns": "2024-07-09" },
+        { "name": "saturday-counted", "args": [{ "$date": "2024-01-05" }, 1, { "includeSaturday": true }], "returns": "2024-01-06" },
+        { "name": "holiday-on-a-counted-saturday", "args": [{ "$date": "2024-11-01" }, 1, { "includeSaturday": true }], "returns": "2024-11-04" },
+        { "name": "week-with-saturday-counted", "args": [{ "$date": "2024-01-08" }, 6, { "includeSaturday": true }], "returns": "2024-01-15" },
+        { "name": "walk-leaves-2099", "args": [{ "$date": "2099-12-31" }, 1], "returns": null },
+        { "name": "walk-leaves-1900", "args": [{ "$date": "1900-01-02" }, -1], "returns": null },
+        { "name": "year-after-2099", "args": [{ "$date": "2150-01-01" }, 0], "returns": null },
+        { "name": "fractional-amount", "args": [{ "$date": "2024-01-05" }, 1.5], "returns": null },
+        { "name": "string-amount", "args": [{ "$date": "2024-01-05" }, "1"], "returns": null },
+        { "name": "null-amount", "args": [{ "$date": "2024-01-05" }, null], "returns": null },
+        { "name": "null-date", "args": [null, 1], "returns": null },
+        { "name": "date-as-string", "args": ["2024-01-05", 1], "returns": null },
+        { "name": "unknown-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": "XX" }], "returns": null },
+        { "name": "empty-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": "" }], "returns": null },
+        { "name": "numeric-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": 7 }], "returns": null },
+        { "name": "null-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": null }], "returns": null }
+      ]
     },
     "convertToWords": {
       "summary": {
@@ -93,8 +120,8 @@
           "- Day 1 is \"primeiro\" in the `full` style.",
           "- In the `full` style the year is written as `number.convertToWords` writes it (`1999` is \"mil novecentos e noventa e nove\", `2000` is \"dois mil\"). The result is always lowercase.",
           "- February 29th is accepted only on leap years of the proleptic Gregorian calendar (divisible by 4, except centuries not divisible by 400). A string must match `dd/mm/yyyy` or `yyyy-mm-dd` exactly, with no other characters around it.",
-          "- Pending decision (findings §1b): the reference (JS) writes all lowercase and parses ISO strings. Go and Ruby capitalize and do not parse ISO strings.",
-          "- Pending decision (findings §2 #9): the reference (JS) returns an empty string for an invalid date, a malformed string, a day or month that does not exist, or a year before 1. Other libraries return `null`."
+          "- It writes all in lower case, and reads ISO strings as well as `dd/mm/yyyy`.",
+          "- It returns an empty string for an invalid date, a malformed string, a day or month that does not exist, or a year before 1."
         ],
         "pt-BR": [
           "Escreve uma data por extenso em português, por exemplo \"primeiro de janeiro de dois mil e vinte e quatro\".",
@@ -106,8 +133,8 @@
           "- O dia 1 é \"primeiro\" no estilo `full`.",
           "- No estilo `full` o ano é escrito como `number.convertToWords` o escreve (`1999` vira \"mil novecentos e noventa e nove\", `2000` vira \"dois mil\"). O resultado é sempre em minúsculas.",
           "- 29 de fevereiro só é aceito em anos bissextos do calendário gregoriano proléptico (divisíveis por 4, exceto séculos não divisíveis por 400). Uma string precisa casar exatamente com `dd/mm/yyyy` ou `yyyy-mm-dd`, sem nenhum outro caractere em volta.",
-          "- Decisão pendente (findings §1b): a referência (JS) escreve tudo em minúsculas e interpreta strings ISO. Go e Ruby usam inicial maiúscula e não interpretam strings ISO.",
-          "- Decisão pendente (findings §2 #9): a referência (JS) retorna uma string vazia para uma data inválida, uma string malformada, um dia ou mês que não existe ou um ano antes de 1. As outras bibliotecas retornam `null`."
+          "- Escreve tudo em minúsculas e lê strings ISO além de `dd/mm/aaaa`.",
+          "- Retorna uma string vazia para uma data inválida, uma string malformada, um dia ou mês que não existe ou um ano antes de 1."
         ]
       },
       "flatName": "convertDateToWords",
@@ -154,7 +181,9 @@
         { "args": ["29/02/0096"], "returns": "vinte e nove de fevereiro de noventa e seis", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should accept February 29th on a year of the first century divisible by 4" },
         { "args": ["29/02/0003"], "returns": "", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should reject February 29th on a year of the first century not divisible by 4" },
         { "args": ["29/02/0100"], "returns": "", "note": "JavaScript's own test: leap years of the proleptic Gregorian calendar should reject February 29th on a year of the first century not divisible by 4" },
-        { "name": "year-1999", "args": ["10/05/1999"], "returns": "dez de maio de mil novecentos e noventa e nove", "note": "JavaScript docs example" }
+        { "name": "year-1999", "args": ["10/05/1999"], "returns": "dez de maio de mil novecentos e noventa e nove", "note": "JavaScript docs example" },
+        { "name": "decision-garbage", "args": ["abc"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: a value that is not a date gives an empty string, not null" },
+        { "name": "date", "args": [{ "$date": "2024-12-25" }], "returns": "vinte e cinco de dezembro de dois mil e vinte e quatro", "note": "a date value, not a string" }
       ]
     },
     "differenceInBusinessDays": {
@@ -194,7 +223,37 @@
         { "name": "earlierDate", "type": "date" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
-      "returns": "number?"
+      "returns": "number?",
+      "tests": [
+        { "name": "same-day", "args": [{ "$date": "2024-01-02" }, { "$date": "2024-01-02" }], "returns": 0 },
+        { "name": "next-day", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }], "returns": 1, "note": "the earlier date counts, the later one does not" },
+        { "name": "from-a-holiday", "args": [{ "$date": "2024-01-02" }, { "$date": "2024-01-01" }], "returns": 0 },
+        { "name": "over-a-weekend", "args": [{ "$date": "2024-01-08" }, { "$date": "2024-01-05" }], "returns": 1 },
+        { "name": "half-a-year", "args": [{ "$date": "2014-07-20" }, { "$date": "2014-01-10" }], "returns": 130, "note": "136 weekdays (the date-fns example) minus 6 holidays" },
+        { "name": "reversed", "args": [{ "$date": "2024-01-02" }, { "$date": "2024-01-03" }], "returns": -1 },
+        { "name": "reversed-week", "args": [{ "$date": "2024-01-01" }, { "$date": "2024-01-08" }], "returns": -5 },
+        { "name": "over-new-year", "args": [{ "$date": "2025-01-03" }, { "$date": "2024-12-30" }], "returns": 3 },
+        { "name": "carnaval", "args": [{ "$date": "2024-02-14" }, { "$date": "2024-02-12" }], "returns": 0 },
+        { "name": "carnaval-without-optional", "args": [{ "$date": "2024-02-14" }, { "$date": "2024-02-12" }, { "includeOptional": false }], "returns": 2 },
+        { "name": "state-holiday", "args": [{ "$date": "2024-07-10" }, { "$date": "2024-07-08" }, { "stateCode": "SP" }], "returns": 1 },
+        { "name": "state-holiday-without-state", "args": [{ "$date": "2024-07-10" }, { "$date": "2024-07-08" }], "returns": 2 },
+        { "name": "saturday-counted", "args": [{ "$date": "2024-01-08" }, { "$date": "2024-01-01" }, { "includeSaturday": true }], "returns": 5 },
+        { "name": "saturday-not-counted", "args": [{ "$date": "2024-01-08" }, { "$date": "2024-01-01" }, { "includeSaturday": false }], "returns": 4 },
+        { "name": "holiday-on-a-counted-saturday", "args": [{ "$date": "2024-11-11" }, { "$date": "2024-11-01" }, { "includeSaturday": true }], "returns": 7 },
+        { "name": "year-after-2099", "args": [{ "$date": "2100-01-05" }, { "$date": "2100-01-04" }], "returns": null },
+        { "name": "year-before-1900", "args": [{ "$date": "1900-01-02" }, { "$date": "1899-12-29" }], "returns": null },
+        { "name": "null-later-date", "args": [null, { "$date": "2024-01-02" }], "returns": null },
+        { "name": "later-date-as-string", "args": ["2024-01-03", { "$date": "2024-01-02" }], "returns": null },
+        { "name": "earlier-date-as-string", "args": [{ "$date": "2024-01-03" }, "2024-01-02"], "returns": null },
+        { "name": "unknown-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": "XX" }], "returns": null },
+        { "name": "empty-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": "" }], "returns": null },
+        { "name": "numeric-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": 7 }], "returns": null },
+        { "name": "null-state", "args": [{ "$date": "2024-01-03" }, { "$date": "2024-01-02" }, { "stateCode": null }], "returns": null },
+        { "name": "reversed-half-a-year", "args": [{ "$date": "2014-01-10" }, { "$date": "2014-07-20" }], "returns": -129 },
+        { "name": "reversed-over-a-weekend", "args": [{ "$date": "2024-01-05" }, { "$date": "2024-01-08" }], "returns": -1 },
+        { "name": "reversed-from-a-weekend", "args": [{ "$date": "2024-01-06" }, { "$date": "2024-01-10" }], "returns": -3 },
+        { "name": "reversed-over-a-state-holiday", "args": [{ "$date": "2024-07-08" }, { "$date": "2024-07-10" }, { "stateCode": "SP" }], "returns": -1 }
+      ]
     },
     "getHolidays": {
       "summary": {
@@ -366,7 +425,96 @@
         { "name": "fractional-year", "args": [{ "year": 2024.5 }], "returns": [] },
         { "name": "string-year", "args": [{ "year": "2024" }], "returns": [] },
         { "name": "missing-year", "args": [{}], "returns": [] },
-        { "name": "null-options", "args": [null], "returns": [] }
+        { "name": "null-options", "args": [null], "returns": [] },
+        {
+          "name": "national",
+          "args": [2024],
+          "returns": [
+            { "name": "Ano novo", "date": "2024-01-01", "type": "national" },
+            { "name": "Carnaval (segunda-feira)", "date": "2024-02-12", "type": "optional" },
+            { "name": "Carnaval (terça-feira)", "date": "2024-02-13", "type": "optional" },
+            { "name": "Sexta-feira Santa", "date": "2024-03-29", "type": "national" },
+            { "name": "Páscoa", "date": "2024-03-31", "type": "religious" },
+            { "name": "Tiradentes", "date": "2024-04-21", "type": "national" },
+            { "name": "Dia do trabalhador", "date": "2024-05-01", "type": "national" },
+            { "name": "Corpus Christi", "date": "2024-05-30", "type": "optional" },
+            { "name": "Independência do Brasil", "date": "2024-09-07", "type": "national" },
+            { "name": "Eleições (primeiro turno)", "date": "2024-10-06", "type": "national" },
+            { "name": "Nossa Senhora Aparecida", "date": "2024-10-12", "type": "national" },
+            { "name": "Finados", "date": "2024-11-02", "type": "national" },
+            { "name": "Proclamação da República", "date": "2024-11-15", "type": "national" },
+            { "name": "Dia da Consciência Negra", "date": "2024-11-20", "type": "national" },
+            { "name": "Natal", "date": "2024-12-25", "type": "national" }
+          ],
+          "note": "the year alone is the short form of { year }"
+        },
+        {
+          "name": "state",
+          "args": [{ "year": 2024, "stateCode": "SP" }],
+          "returns": [
+            { "name": "Ano novo", "date": "2024-01-01", "type": "national" },
+            { "name": "Carnaval (segunda-feira)", "date": "2024-02-12", "type": "optional" },
+            { "name": "Carnaval (terça-feira)", "date": "2024-02-13", "type": "optional" },
+            { "name": "Sexta-feira Santa", "date": "2024-03-29", "type": "national" },
+            { "name": "Páscoa", "date": "2024-03-31", "type": "religious" },
+            { "name": "Tiradentes", "date": "2024-04-21", "type": "national" },
+            { "name": "Dia do trabalhador", "date": "2024-05-01", "type": "national" },
+            { "name": "Corpus Christi", "date": "2024-05-30", "type": "optional" },
+            { "name": "Revolução Constitucionalista", "date": "2024-07-09", "type": "state" },
+            { "name": "Independência do Brasil", "date": "2024-09-07", "type": "national" },
+            { "name": "Eleições (primeiro turno)", "date": "2024-10-06", "type": "national" },
+            { "name": "Nossa Senhora Aparecida", "date": "2024-10-12", "type": "national" },
+            { "name": "Finados", "date": "2024-11-02", "type": "national" },
+            { "name": "Proclamação da República", "date": "2024-11-15", "type": "national" },
+            { "name": "Dia da Consciência Negra", "date": "2024-11-20", "type": "national" },
+            { "name": "Natal", "date": "2024-12-25", "type": "national" }
+          ],
+          "note": "adds Revolução Constitucionalista (9 July)"
+        },
+        {
+          "name": "lowercase-state",
+          "args": [{ "year": 2024, "stateCode": " sp " }],
+          "returns": [
+            { "name": "Ano novo", "date": "2024-01-01", "type": "national" },
+            { "name": "Carnaval (segunda-feira)", "date": "2024-02-12", "type": "optional" },
+            { "name": "Carnaval (terça-feira)", "date": "2024-02-13", "type": "optional" },
+            { "name": "Sexta-feira Santa", "date": "2024-03-29", "type": "national" },
+            { "name": "Páscoa", "date": "2024-03-31", "type": "religious" },
+            { "name": "Tiradentes", "date": "2024-04-21", "type": "national" },
+            { "name": "Dia do trabalhador", "date": "2024-05-01", "type": "national" },
+            { "name": "Corpus Christi", "date": "2024-05-30", "type": "optional" },
+            { "name": "Revolução Constitucionalista", "date": "2024-07-09", "type": "state" },
+            { "name": "Independência do Brasil", "date": "2024-09-07", "type": "national" },
+            { "name": "Eleições (primeiro turno)", "date": "2024-10-06", "type": "national" },
+            { "name": "Nossa Senhora Aparecida", "date": "2024-10-12", "type": "national" },
+            { "name": "Finados", "date": "2024-11-02", "type": "national" },
+            { "name": "Proclamação da República", "date": "2024-11-15", "type": "national" },
+            { "name": "Dia da Consciência Negra", "date": "2024-11-20", "type": "national" },
+            { "name": "Natal", "date": "2024-12-25", "type": "national" }
+          ],
+          "note": "the state code is read ignoring case and surrounding whitespace"
+        },
+        {
+          "name": "another-year",
+          "args": [{ "year": 2026 }],
+          "returns": [
+            { "name": "Ano novo", "date": "2026-01-01", "type": "national" },
+            { "name": "Carnaval (segunda-feira)", "date": "2026-02-16", "type": "optional" },
+            { "name": "Carnaval (terça-feira)", "date": "2026-02-17", "type": "optional" },
+            { "name": "Sexta-feira Santa", "date": "2026-04-03", "type": "national" },
+            { "name": "Páscoa", "date": "2026-04-05", "type": "religious" },
+            { "name": "Tiradentes", "date": "2026-04-21", "type": "national" },
+            { "name": "Dia do trabalhador", "date": "2026-05-01", "type": "national" },
+            { "name": "Corpus Christi", "date": "2026-06-04", "type": "optional" },
+            { "name": "Independência do Brasil", "date": "2026-09-07", "type": "national" },
+            { "name": "Eleições (primeiro turno)", "date": "2026-10-04", "type": "national" },
+            { "name": "Nossa Senhora Aparecida", "date": "2026-10-12", "type": "national" },
+            { "name": "Finados", "date": "2026-11-02", "type": "national" },
+            { "name": "Proclamação da República", "date": "2026-11-15", "type": "national" },
+            { "name": "Dia da Consciência Negra", "date": "2026-11-20", "type": "national" },
+            { "name": "Natal", "date": "2026-12-25", "type": "national" }
+          ]
+        }
       ]
     },
     "isBusinessDay": {
@@ -419,7 +567,33 @@
         { "name": "value", "type": "date" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
-      "returns": "boolean"
+      "returns": "boolean",
+      "tests": [
+        { "name": "weekday", "args": [{ "$date": "2024-01-02" }], "returns": true },
+        { "name": "saturday", "args": [{ "$date": "2024-01-06" }], "returns": false },
+        { "name": "sunday", "args": [{ "$date": "2024-01-07" }], "returns": false },
+        { "name": "national-holiday", "args": [{ "$date": "2024-01-01" }], "returns": false },
+        { "name": "carnaval", "args": [{ "$date": "2024-02-13" }], "returns": false, "note": "optional holidays are not business days by default" },
+        { "name": "carnaval-without-optional", "args": [{ "$date": "2024-02-13" }, { "includeOptional": false }], "returns": true },
+        { "name": "corpus-christi", "args": [{ "$date": "2024-05-30" }], "returns": false },
+        { "name": "national-holiday-without-optional", "args": [{ "$date": "2024-01-01" }, { "includeOptional": false }], "returns": false },
+        { "name": "state-holiday", "args": [{ "$date": "2024-07-09" }, { "stateCode": "SP" }], "returns": false, "note": "Revolução Constitucionalista" },
+        { "name": "state-holiday-without-state", "args": [{ "$date": "2024-07-09" }], "returns": true },
+        { "name": "state-holiday-lowercase", "args": [{ "$date": "2024-07-09" }, { "stateCode": " sp " }], "returns": false },
+        { "name": "saturday-counted", "args": [{ "$date": "2024-01-06" }, { "includeSaturday": true }], "returns": true },
+        { "name": "sunday-with-saturday-counted", "args": [{ "$date": "2024-01-07" }, { "includeSaturday": true }], "returns": false },
+        { "name": "holiday-on-a-counted-saturday", "args": [{ "$date": "2024-11-02" }, { "includeSaturday": true }], "returns": false, "note": "Finados" },
+        { "name": "empty-options", "args": [{ "$date": "2024-01-06" }, {}], "returns": false },
+        { "name": "last-supported-day", "args": [{ "$date": "2099-12-31" }], "returns": true },
+        { "name": "year-after-2099", "args": [{ "$date": "2100-01-04" }], "returns": false },
+        { "name": "year-before-1900", "args": [{ "$date": "1899-12-29" }], "returns": false },
+        { "name": "date-as-string", "args": ["2024-01-02"], "returns": false },
+        { "name": "null-date", "args": [null], "returns": false },
+        { "name": "unknown-state", "args": [{ "$date": "2024-07-10" }, { "stateCode": "XX" }], "returns": false },
+        { "name": "empty-state", "args": [{ "$date": "2024-07-10" }, { "stateCode": "" }], "returns": false },
+        { "name": "numeric-state", "args": [{ "$date": "2024-07-10" }, { "stateCode": 7 }], "returns": false },
+        { "name": "null-state", "args": [{ "$date": "2024-07-10" }, { "stateCode": null }], "returns": false }
+      ]
     },
     "isHoliday": {
       "summary": {
@@ -469,7 +643,20 @@
         { "name": "unknown-state-without-date", "args": [{ "stateCode": "XX" }], "returns": false },
         { "name": "date-as-string", "args": [{ "targetDate": "2024-01-01" }], "returns": false, "note": "JavaScript's own test: should return false when targetDate is a string instead of a Date" },
         { "name": "null-options", "args": [null], "returns": false, "note": "JavaScript's own test: should return false when called without arguments" },
-        { "name": "unknown-state-with-string-date", "args": [{ "targetDate": "2024-01-01", "stateCode": "XX" }], "returns": false, "note": "a stateCode that is not a state code is rejected, and so is a targetDate that is not a date" }
+        { "name": "unknown-state-with-string-date", "args": [{ "targetDate": "2024-01-01", "stateCode": "XX" }], "returns": false, "note": "a stateCode that is not a state code is rejected, and so is a targetDate that is not a date" },
+        { "name": "new-year", "args": [{ "targetDate": { "$date": "2024-01-01" } }], "returns": true },
+        { "name": "optional-holiday", "args": [{ "targetDate": { "$date": "2024-05-30" } }], "returns": true, "note": "Corpus Christi: optional holidays count" },
+        { "name": "easter", "args": [{ "targetDate": { "$date": "2024-03-31" } }], "returns": true },
+        { "name": "plain-day", "args": [{ "targetDate": { "$date": "2024-06-10" } }], "returns": false },
+        { "name": "state-holiday", "args": [{ "targetDate": { "$date": "2024-07-09" }, "stateCode": "SP" }], "returns": true, "note": "Revolução Constitucionalista" },
+        { "name": "state-holiday-lowercase", "args": [{ "targetDate": { "$date": "2024-07-09" }, "stateCode": " sp" }], "returns": true },
+        { "name": "state-holiday-without-state", "args": [{ "targetDate": { "$date": "2024-07-09" } }], "returns": false },
+        { "name": "holiday-with-unknown-state", "args": [{ "targetDate": { "$date": "2024-01-01" }, "stateCode": "XX" }], "returns": false, "note": "a stateCode that is not a state code is rejected, even on a national holiday" },
+        { "name": "holiday-with-numeric-state", "args": [{ "targetDate": { "$date": "2024-01-01" }, "stateCode": 123 }], "returns": false },
+        { "name": "year-1900", "args": [{ "targetDate": { "$date": "1900-01-01" } }], "returns": true },
+        { "name": "year-2099", "args": [{ "targetDate": { "$date": "2099-12-25" } }], "returns": true },
+        { "name": "year-before-1900", "args": [{ "targetDate": { "$date": "1899-12-25" } }], "returns": false },
+        { "name": "year-after-2099", "args": [{ "targetDate": { "$date": "2100-01-01" } }], "returns": false }
       ]
     },
     "subBusinessDays": {
@@ -505,7 +692,34 @@
         { "name": "amount", "type": "number" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
-      "returns": "date?"
+      "returns": "date?",
+      "tests": [
+        { "name": "previous-day", "args": [{ "$date": "2024-01-05" }, 1], "returns": "2024-01-04" },
+        { "name": "over-a-weekend", "args": [{ "$date": "2024-01-08" }, 1], "returns": "2024-01-05" },
+        { "name": "over-new-year", "args": [{ "$date": "2025-01-02" }, 1], "returns": "2024-12-31" },
+        { "name": "five-days", "args": [{ "$date": "2024-01-12" }, 5], "returns": "2024-01-05" },
+        { "name": "negative", "args": [{ "$date": "2024-01-05" }, -1], "returns": "2024-01-08" },
+        { "name": "zero-on-a-saturday", "args": [{ "$date": "2024-01-06" }, 0], "returns": "2024-01-06" },
+        { "name": "over-carnaval", "args": [{ "$date": "2024-02-14" }, 1], "returns": "2024-02-09" },
+        { "name": "carnaval-without-optional", "args": [{ "$date": "2024-02-14" }, 1, { "includeOptional": false }], "returns": "2024-02-13" },
+        { "name": "over-a-state-holiday", "args": [{ "$date": "2024-07-10" }, 1, { "stateCode": "SP" }], "returns": "2024-07-08" },
+        { "name": "state-holiday-without-state", "args": [{ "$date": "2024-07-10" }, 1], "returns": "2024-07-09" },
+        { "name": "saturday-counted", "args": [{ "$date": "2024-01-08" }, 1, { "includeSaturday": true }], "returns": "2024-01-06" },
+        { "name": "holiday-on-a-counted-saturday", "args": [{ "$date": "2024-11-04" }, 1, { "includeSaturday": true }], "returns": "2024-11-01" },
+        { "name": "last-business-day-of-a-month", "args": [{ "$date": "2024-04-01" }, 1], "returns": "2024-03-28", "note": "Sexta-feira Santa, then a weekend" },
+        { "name": "last-business-day-in-df", "args": [{ "$date": "2023-12-01" }, 1, { "stateCode": "DF" }], "returns": "2023-11-29", "note": "Dia do Evangélico on 30 November" },
+        { "name": "walk-leaves-1900", "args": [{ "$date": "1900-01-02" }, 1], "returns": null },
+        { "name": "year-after-2099", "args": [{ "$date": "2100-01-01" }, 1], "returns": null },
+        { "name": "fractional-amount", "args": [{ "$date": "2024-01-05" }, 1.5], "returns": null },
+        { "name": "string-amount", "args": [{ "$date": "2024-01-05" }, "1"], "returns": null },
+        { "name": "null-amount", "args": [{ "$date": "2024-01-05" }, null], "returns": null },
+        { "name": "null-date", "args": [null, 1], "returns": null },
+        { "name": "date-as-string", "args": ["2024-01-05", 1], "returns": null },
+        { "name": "unknown-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": "XX" }], "returns": null },
+        { "name": "empty-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": "" }], "returns": null },
+        { "name": "numeric-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": 7 }], "returns": null },
+        { "name": "null-state", "args": [{ "$date": "2024-01-05" }, 1, { "stateCode": null }], "returns": null }
+      ]
     }
   }
 }

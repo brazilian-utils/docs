@@ -9,6 +9,7 @@ open System.Reflection.Metadata
 open System.Reflection.Metadata.Ecma335
 open System.Text.Json
 open Microsoft.FSharp.Core
+open Microsoft.FSharp.Reflection
 
 let dllPath = fsi.CommandLineArgs.[1]
 let asm = Assembly.LoadFrom dllPath
@@ -56,6 +57,9 @@ let rec typeName (t: Type) : string =
         | "System.Void" | "Microsoft.FSharp.Core.Unit" -> "unit"
         | _ -> t.Name
 
+/// `BrazilianUtils.Date.Holiday`: a nested type as F# source writes it.
+let recordName (t: Type) = t.FullName.Replace("+", ".")
+
 /// System.Type -> the shared structured type tree (src/core/model.ts), with F# names.
 let rec typeNode (t: Type) : obj =
     let named (name: string) (args: obj[]) : obj =
@@ -79,7 +83,27 @@ let rec typeNode (t: Type) : obj =
         elif def = typedefof<seq<_>> then named "seq" args
         elif t.FullName <> null && t.FullName.StartsWith "System.Tuple" then node "tuple" "of" args
         else named (t.Name.Substring(0, t.Name.IndexOf '`')) args
-    else named (typeName t) [||]
+    else
+        let n = named (typeName t) [||] :?> Dictionary<string, obj>
+        if FSharpType.IsRecord t then n.["pkg"] <- recordName t
+        box n
+
+/// Fields of the F# records reachable from a type, by their qualified name (src/languages/shared/structs.ts).
+let rec collectRecords (t: Type) (out: Dictionary<string, obj>) : unit =
+    if t.IsArray then collectRecords (t.GetElementType()) out
+    elif t.IsGenericType then t.GetGenericArguments() |> Array.iter (fun a -> collectRecords a out)
+    elif FSharpType.IsRecord t && not (out.ContainsKey(recordName t)) then
+        let record = Dictionary<string, obj>()
+        out.[recordName t] <- record
+        let fields = FSharpType.GetRecordFields t
+        record.["fields"] <-
+            fields
+            |> Array.map (fun f ->
+                let d = Dictionary<string, obj>()
+                d.["name"] <- f.Name
+                d.["typeNode"] <- typeNode f.PropertyType
+                box d)
+        for f in fields do collectRecords f.PropertyType out
 
 let isModule (t: Type) =
     t.GetCustomAttributes(typeof<CompilationMappingAttribute>, false)
@@ -160,6 +184,10 @@ for t in asm.GetExportedTypes() do
                 meta.["qualified"] <- qualified t + "." + name
                 meta.["groups"] <- groups
                 meta.["fsharp"] <- fsharp
+                let structs = Dictionary<string, obj>()
+                for p in ps do collectRecords p.ParameterType structs
+                collectRecords m.ReturnType structs
+                meta.["structs"] <- structs
                 s.["meta"] <- meta
                 symbols.Add(box s)
 

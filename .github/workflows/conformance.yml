@@ -106,7 +106,12 @@ jobs:
         run: |
           status=0
           npx tsx src/cli.ts diff --fail-on-new || status=$?
-          cat output/diff.md >> "$GITHUB_STEP_SUMMARY"
+          # A step summary holds 1 MiB: what changed comes first, then as much of the table as fits.
+          {
+            sed -n '/^## Compared with the divergence baseline/,$p' output/diff.md
+            echo
+            head -c 700000 output/diff.md | iconv -f utf-8 -t utf-8 -c || true
+          } >> "$GITHUB_STEP_SUMMARY"
           exit $status
       # The formal models (contract/<domain>/model.spock), and what every lib answers compared with
       # them. Fails on an answer no model has and contract/<domain>/known-divergences.json does not list.
@@ -307,6 +312,50 @@ jobs:
               gh pr create -R "$repo" --head "$branch" --title "test: update API contract cases" --body-file "$RUNNER_TEMP/pr-$lib.md" --label api-contract
             fi
           done
+
+  # The parity matrix in this repository (docs/parity*.md, and the summary in README.md and
+  # docs/findings.md), from the reports of the job above. It runs no library code, prints nothing a
+  # library controls but states, counts and commit ids (src/reporters/parity.ts), and commits only
+  # when a result or a library commit changed, or after 30 days. Those commits also keep the
+  # schedule alive: GitHub turns off the schedules of a repository with no commit in 60 days.
+  # A push made with GITHUB_TOKEN starts no workflow, so this cannot loop.
+  parity:
+    needs: conformance
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: parity-commit
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the push may need to rebase on a merge that came in meanwhile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: conformance-report
+          path: output/
+      # Fails, and writes nothing, when a library has no report: the last matrix stays.
+      - name: Write the parity matrix
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: npx tsx src/cli.ts parity
+      - name: Commit it when it changed
+        run: |
+          files=(README.md docs/findings.md docs/parity.md docs/parity.pt-br.md)
+          git add "${files[@]}"
+          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "docs: parity matrix of the last conformance run"
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
 
   # One deploy at a time, and the newest wins: a run that finishes late does not put an older
   # site over a newer one.

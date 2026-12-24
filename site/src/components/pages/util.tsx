@@ -13,6 +13,7 @@ import { ArrowRight, ExternalLink, FileJson, Pencil } from 'lucide-react';
 import { Breakdown } from '@/components/breakdown';
 import { breakdownUrl } from '@/lib/breakdown-data';
 import { functionBreakdown } from '@/lib/breakdown';
+import { parityState } from '@/lib/parity-state.mjs';
 import { CONTRACT_DIR, REPO_URL, contractPath, specName, isImplemented, loadGuides, loadLibs, loadReferenceFiles, loadReferences, loadSpec, loadStatus } from '@/lib/data';
 import { type Locale, pick, prefixOf, translator } from '@/lib/i18n';
 import { Markdown } from '@/lib/markdown';
@@ -200,7 +201,10 @@ async function Operation({ op, label, anchor, spec, locale, libs, status }: any)
   const p = prefixOf(locale);
   const description = pick(op.description ?? op.summary, locale);
   const { text, pending } = splitPending(description);
-  const usage = libs.map((lib: any) => ({ lib, entry: loadUsage(lib.id, spec.id, op.id, locale), fn: status?.libs?.[lib.id]?.functions?.[op.fnId] }));
+  const usage = libs.map((lib: any) => {
+    const fn = status?.libs?.[lib.id]?.functions?.[op.fnId];
+    return { lib, entry: loadUsage(lib.id, spec.id, op.id, locale), fn, state: parityState(fn) };
+  });
 
   return (
     <section className="scroll-mt-24">
@@ -210,17 +214,17 @@ async function Operation({ op, label, anchor, spec, locale, libs, status }: any)
 
       {/* Status of this function in every library. */}
       <ul className="not-prose flex flex-wrap gap-x-4 gap-y-1 !my-4 p-0 list-none">
-        {usage.map(({ lib, fn }: any) => (
+        {usage.map(({ lib, fn, state }: any) => (
           <li key={lib.id}>
             <Link
               href={`${p}/libs/${lib.id}/`}
-              title={[t(`status.${fn?.status ?? 'missing'}`), fn?.symbol].filter(Boolean).join(' · ')}
+              title={[t(`status.${state}`), fn?.symbol].filter(Boolean).join(' · ')}
               className="inline-flex items-center gap-1 text-xs text-fd-muted-foreground hover:text-fd-foreground"
             >
-              <StatusIcon status={(fn?.status ?? 'missing') as Status} label={t(`status.${fn?.status ?? 'missing'}`)} className="size-3.5" />
+              <StatusIcon status={state as Status} label={t(`status.${state}`)} className="size-3.5" />
               {lib.label}
               <span className="sr-only">{t('cov.libraryWord')}</span>
-              {fn?.status === 'failing' && <span className="text-fail">{t('status.failedCases', { count: fn.failed })}</span>}
+              {state === 'failing' && <span className="text-fail">{t('status.failedCases', { count: fn.failed })}</span>}
             </Link>
           </li>
         ))}

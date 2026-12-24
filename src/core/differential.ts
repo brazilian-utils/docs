@@ -11,6 +11,7 @@
  * Results are clustered per input; any input where libs disagree is reported, and
  * `--propose` turns the majority answer into contract test proposals for human review.
  */
+import { calendarDates } from "./values.js";
 import type { AdapterContext, LanguageAdapter } from "../languages/types.js";
 import { valuesEqual } from "./conformance.js";
 import { bindLib } from "./analyze.js";
@@ -86,7 +87,7 @@ async function runBatch(lib: DiffLib, items: Array<{ symbol: NativeSymbol; args:
     const r = byId.get(c.id);
     if (!r) return { ok: false, error: "unsupported:no result" };
     if (!r.ok && r.absent) return { ok: true, value: null };
-    return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
+    return r.ok ? { ok: true, value: calendarDates(r.value) } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
   });
 }
 
@@ -167,13 +168,15 @@ export async function differential(
   const plan: Array<{ fn: ContractFunction; args: unknown[] }> = [];
   for (const fn of fns) {
     const required = fn.params.filter((p) => !p.optional);
+    // A generator that needs no input answers at random, so its answers (and a lib that refuses only
+    // some draws) split differently on every run. `check` judges it against the contract instead.
+    if (required.length === 0 && /generate/i.test(fn.operation)) continue;
     // Only deterministic tests: generators (`satisfies`/`matches`) differ by design.
     const inputs: unknown[][] = fn.tests.filter((t) => t.expect.kind === "returns" || t.expect.kind === "throws").map((t) => t.args);
     if (required.length === 1 && acceptsString(parseCType(required[0].type))) {
       for (const v of corpus.get(fn.domain) ?? []) inputs.push([v]);
-    } else if (required.length === 0 && !/generate/i.test(fn.operation) && fn.domain !== "date") {
-      // A no-argument call is only comparable when its answer is fixed: generators are random,
-      // and a `date` function called without a date answers about today (date.isHoliday()),
+    } else if (required.length === 0 && fn.domain !== "date") {
+      // A no-argument call is only comparable when its answer is fixed: a `date` function called without a date answers about today (date.isHoliday()),
       // so libs run at different moments (or time zones) would diverge for no reason.
       inputs.push([]);
     }
