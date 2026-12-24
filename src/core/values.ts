@@ -4,7 +4,7 @@
  *   {"$date": "2024-01-02"}   an argument that is a calendar date. Every runner turns it into the
  *                             date type of the language, on that local day.
  *   {"$omitted": true}        not in the contract: an options field a case leaves out, when the lib
- *                             takes the fields as separate parameters (see `nativeArgs`).
+ *                             takes the fields as separate parameters (see `nativeCall`).
  *
  * A date in a result is compared by its calendar day, `YYYY-MM-DD`.
  */
