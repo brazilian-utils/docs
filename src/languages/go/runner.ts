@@ -17,6 +17,9 @@ import type { AdapterContext } from "../types.js";
 const INTS = new Set(["int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "byte", "uintptr"]);
 const FLOATS = new Set(["float32", "float64"]);
 
+/** Calls made by one function of the program. */
+const GROUP = 200;
+
 /** A value or call the Go literal builders cannot write. */
 export class Unsupported extends Error {}
 
@@ -156,10 +159,18 @@ function program(calls: Array<{ id: string; meta: Meta; body: string }>): { code
     fnLines.forEach((_, k) => lines.set(start + k, c.id));
     body.push(...fnLines);
   });
+  // In groups: the time the compiler takes on one function grows much faster than its length.
+  const groups = Array.from({ length: Math.ceil(calls.length / GROUP) }, (_, g) => [
+    `func group${g}(results []map[string]any) []map[string]any {`,
+    ...calls.slice(g * GROUP, (g + 1) * GROUP).map((c, i) => `\tresults = append(results, run(${JSON.stringify(c.id)}, c${g * GROUP + i}))`),
+    "\treturn results",
+    "}"
+  ]);
   const main = [
+    ...groups.flat(),
     "func main() {",
     "\tresults := []map[string]any{}",
-    ...calls.map((c, i) => `\tresults = append(results, run(${JSON.stringify(c.id)}, c${i}))`),
+    ...groups.map((_, g) => `\tresults = group${g}(results)`),
     '\tos.Stdout.WriteString("\\x00JSON\\x00")',
     "\tjson.NewEncoder(os.Stdout).Encode(results)",
     "}"
@@ -197,11 +208,11 @@ export async function runGo(ctx: AdapterContext, calls: RunnerCall[]): Promise<R
   fs.writeFileSync(path.join(dir, "go.work"), `go ${version}\n\nuse (\n\t.\n\t${JSON.stringify(ctx.root)}\n)\n`);
   const env = { ...process.env, GOWORK: path.join(dir, "go.work"), GOTOOLCHAIN: "local", GOFLAGS: "" };
 
-  // Build, dropping calls that do not compile, until it builds (bounded).
+  // Build, dropping calls that do not compile, until it builds (bounded). `-e`: every error, not the first ten.
   for (let attempt = 0; attempt < 8 && pending.length > 0; attempt++) {
     const { code, lines } = program(pending);
     fs.writeFileSync(path.join(dir, "main.go"), code);
-    const build = run("go", ["build", "-o", "runner", "."], { cwd: dir, env });
+    const build = run("go", ["build", "-gcflags=-e", "-o", "runner", "."], { cwd: dir, env });
     if (build.status === 0) {
       const exec = run(path.join(dir, "runner"), [], { cwd: ctx.root, timeoutMs: 5 * 60 * 1000 });
       if (!exec.stdout.includes("\u0000JSON\u0000")) {

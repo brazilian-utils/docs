@@ -59,7 +59,7 @@ impl<T: Emit, E: std::fmt::Debug> Outcome for Result<T, E> {
     }
 }
 
-fn guard<R: Outcome>(id: &str, out: &mut String, f: impl FnOnce() -> R + std::panic::UnwindSafe) {
+fn guard<R: Outcome>(id: &str, out: &mut String, f: fn() -> R) {
     match std::panic::catch_unwind(f) {
         Ok(r) => r.record(id, out),
         Err(p) => {

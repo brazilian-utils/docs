@@ -69,6 +69,9 @@ describe("literal builders (from structured types)", () => {
   });
 });
 
+/** More calls than one function of the generated program holds, and more bad ones than a compiler lists by default. */
+const many = (name: string): Array<[string, unknown[]]> => Array.from({ length: 450 }, (_, i) => [name, [i % 4 === 0 ? i : String(i)]]);
+
 describe("runners (same protocol, every language)", () => {
   it("python", { skip: !which("python3") && "no python3" }, async () => {
     assert.deepEqual(await run("python", "pkg", [["is_valid_cpf", ["12345678901"]], ["cpf.format_cpf", ["x"]], ["cpf.generate", []], ["cep.format", ["1"]], ["is_valid_cpf", []], ["is_valid_cpf", ["1", "2", "3"]]]), [true, "x", [], null, "<unsupported>", "<unsupported>"]);
@@ -87,6 +90,7 @@ describe("runners (same protocol, every language)", () => {
       await run("go", ".", [["cpf.IsValid", ["12345678901"]], ["cpf.Format", ["1"]], ["cpf.Lookup", [1]], ["cpf.Join", ["-", "a", "b"]], ["cpf.IsValid", [1]]]),
       [true, "<error>", null, "-", "<unsupported>"]
     );
+    assert.deepEqual(await run("go", ".", many("cpf.IsValid")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : false)));
   });
   it("erlang (erlc + escript)", { skip: !which("erlc") && "no erlang" }, async () => {
     assert.deepEqual(
@@ -105,5 +109,6 @@ describe("runners (same protocol, every language)", () => {
       await run("rust", "src/lib.rs", [["cpf.is_valid", ["12345678901"]], ["cpf.format_cpf", ["1"]], ["is_valid_cpf", ["1"]], ["cpf.nested.deep", [2]], ["cpf.is_valid", [1]]]),
       [true, "1", false, 2, "<unsupported>"]
     );
+    assert.deepEqual(await run("rust", "src/lib.rs", many("cpf.format_cpf")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : v)));
   });
 });
