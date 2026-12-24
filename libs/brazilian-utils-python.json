@@ -7,9 +7,9 @@
   "entry": "brutils",
   "bindings": {
     "municipality.getByCode": "ibge.municipality.get_municipality_by_code",
-    "state.getCodeByName": "ibge.uf.convert_name_to_uf",
-    "state.getNameByCode": "ibge.uf.convert_uf_to_name",
-    "state.getByIbgeCode": "ibge.uf.convert_code_to_uf"
+    "state.getCodeByName": ["ibge.uf.get_state_code_by_name", "ibge.uf.convert_name_to_uf"],
+    "state.getNameByCode": ["ibge.uf.get_state_name_by_code", "ibge.uf.convert_uf_to_name"],
+    "state.getByIbgeCode": ["ibge.uf.get_state_by_ibge_code", "ibge.uf.convert_code_to_uf"]
   },
   "ignore": ["*.sieve", "*.display", "*.validate", "*remove*symbols*"],
   "knownFailures": {
