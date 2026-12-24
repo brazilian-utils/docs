@@ -1,7 +1,7 @@
 {
   "library": "brazilian-utils-ruby",
   "language": "ruby",
-  "revision": "d8f99b6725eaaf110891a49d0d330a6771a9afd1",
+  "revision": "fa705df70ab231583fcb82f735cf6234935c98ee",
   "symbols": [
     {
       "name": "AreaCodeUtils.get_info",

@@ -164,15 +164,15 @@
     "javascript | ruby"
   ],
   "cnpj.format": [
-    "dotnet | erlang,python,ruby,rust | go | javascript",
     "dotnet | erlang,python,ruby,rust | go,javascript",
-    "dotnet,erlang,python | go | javascript | ruby,rust",
+    "dotnet,erlang,python | go,javascript | ruby,rust",
     "dotnet,go,javascript | erlang,python,ruby,rust",
-    "dotnet,javascript | erlang,python,ruby,rust | go",
-    "erlang | javascript | python,ruby"
+    "dotnet,go,javascript,python | erlang,ruby,rust",
+    "erlang | go,javascript | python,ruby"
   ],
   "cnpj.isValid": [
     "dotnet | erlang,go,javascript,python,ruby",
+    "dotnet,erlang,go,javascript,ruby | python",
     "dotnet,erlang,javascript,python,ruby | go",
     "dotnet,erlang,python | go,javascript,ruby",
     "dotnet,go | erlang,javascript,python,ruby",
@@ -180,7 +180,7 @@
     "javascript | rust"
   ],
   "cnpj.parse": [
-    "javascript | ruby"
+    "go,javascript | ruby"
   ],
   "cns.format": [
     "dotnet | go,javascript,ruby,rust",
