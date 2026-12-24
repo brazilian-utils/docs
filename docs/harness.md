@@ -32,6 +32,8 @@ A case looks like this:
    Go: `"cpf.isValid": func(a []any) (any, error) { return cpf.IsValid(str(a[0])), nil }`.
    The registry adapts the idioms: positional arguments or options, `(T, bool)`, `Option`,
    `{ok, V}`.
+   An argument `{"$date": "2024-01-02"}`, alone or inside an options object, is a date. The
+   harness turns it into the date type of the library, on that local day, before the call.
 2. **Load** the files listed in `cases/index.json` → `files`, and `skip.json`.
 3. **Make one native test per case**, named by the case id (table-driven or parametrized, as
    the framework prefers). Then apply these rules:
@@ -72,7 +74,7 @@ The authoritative text is in `cases/index.json` → `comparison`. In short:
 | `matches: re` | the result is a string matching `re` |
 | `satisfies: fn` | `registry[fn]([result])` returns `true` |
 
-"JSON form" means: dates as ISO-8601 strings, enums as their value, structs, records and maps
+"JSON form" means: dates as their calendar day (`YYYY-MM-DD`), enums as their value, structs, records and maps
 as objects, tuples and sets as arrays.
 
 ## Rules
@@ -88,6 +90,9 @@ as objects, tuples and sets as arrays.
   it anyway. If a framework rejects empty groups, do not make an empty group.
 - The validator generates `skip.json` from the docs baseline and `knownFailures`. When you fix a
   case in the library, the next update removes its entry, and the harness then runs it.
+- A library whose copy of the harness is older than the date arguments updates the harness
+  **before** the copy of the suite. The old harness passes `{"$date": …}` to the function as an
+  object, and the cases fail.
 - To add a function to the library, implement it and add one registry line. The harness then
   runs its cases, and the validator also sees it.
 - The harness uses only the language, the standard library and the existing test dependencies

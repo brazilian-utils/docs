@@ -18,7 +18,7 @@
           "",
           "- `options.pad` left-pads the value with zeros to 8 digits first. Otherwise, a CEP that starts with `0` and comes as a number loses that zero.",
           "- Every character that is not a digit is removed, and digits past the 8th are dropped. An incomplete value is masked only as far as it goes (`010010` is `01001-0`).",
-          "- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has. It returns an empty string for empty or invalid input. The other libraries return `null`.",
+          "- It formats only the characters an incomplete value has. It returns an empty string for empty or invalid input.",
           "- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask (`00000-000`).",
           "- A number is read only when it is a safe non-negative integer. Any other number (negative, fractional, non-finite) returns an empty string, with or without `pad`."
         ],
@@ -27,7 +27,7 @@
           "",
           "- `options.pad` primeiro completa o valor com zeros à esquerda até 8 dígitos. Sem isso, um CEP que começa com `0` e chega como número perde esse zero.",
           "- Todo caractere que não é dígito é removido, e os dígitos depois do 8º são descartados. Um valor incompleto recebe a máscara só até onde vai (`010010` vira `01001-0`).",
-          "- Decisão pendente (findings §2 #2, #3): a referência (JS) formata só os caracteres que um valor incompleto tem. Ela retorna uma string vazia para entrada vazia ou inválida. As outras bibliotecas retornam `null`.",
+          "- Formata só os caracteres que um valor incompleto tem. Retorna uma string vazia para entrada vazia ou inválida.",
           "- Um valor vazio, ou sem dígitos, retorna uma string vazia mesmo com `pad`. Até a 2.4.0 o `pad` retornava a máscara toda de zeros (`00000-000`).",
           "- Um número só é lido se for um inteiro seguro não negativo. Qualquer outro número (negativo, fracionário, não finito) retorna uma string vazia, com ou sem `pad`."
         ]
@@ -69,7 +69,9 @@
         { "name": "negative-number", "args": [-92500000], "returns": "", "note": "JavaScript docs example: not a non-negative safe integer" },
         { "name": "negative-number-pad", "args": [-20040020, { "pad": true }], "returns": "", "note": "JavaScript's own test: when it is a negative, fractional or unsafe number" },
         { "name": "fractional-number", "args": [1.5], "returns": "", "note": "JavaScript's own test: when it is a negative, fractional or unsafe number" },
-        { "name": "unsafe-number", "args": [9007199254740992], "returns": "", "note": "JavaScript's own test: when it is a negative, fractional or unsafe number" }
+        { "name": "unsafe-number", "args": [9007199254740992], "returns": "", "note": "JavaScript's own test: when it is a negative, fractional or unsafe number" },
+        { "name": "decision-incomplete", "args": ["123"], "returns": "123", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does" },
+        { "name": "decision-no-digits", "args": ["--"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null" }
       ]
     },
     "generate": {
@@ -344,7 +346,7 @@
           "Validates a CEP: exactly 8 digits.",
           "",
           "- `cep` may be a string or a number. A CEP that starts with `0` must be a string.",
-          "- Pending decision (findings §2 #1): the reference (JS) ignores spaces, dots and hyphens (`01310-200` is valid). The other libraries accept digits only.",
+          "- It ignores spaces, dots and hyphens (`01310-200` is valid).",
           "- Spaces, dots, hyphens and slashes are ignored, wherever they appear. Any other character makes the value invalid.",
           "- A number is read only when it is a safe non-negative integer: `-20040020` and `2004002.1` are invalid. `isValid` and `getState` read the number `1310100` as 7 digits and reject it, while `getAddressInfo` and `format` with `pad` left-pad it."
         ],
@@ -352,7 +354,7 @@
           "Valida um CEP: exatamente 8 dígitos.",
           "",
           "- `cep` pode ser uma string ou um número. Um CEP que começa com `0` precisa ser uma string.",
-          "- Decisão pendente (findings §2 #1): a referência (JS) ignora espaços, pontos e hífens (`01310-200` é válido). As outras bibliotecas aceitam somente dígitos.",
+          "- Ignora espaços, pontos e hífens (`01310-200` é válido).",
           "- Espaços, pontos, hífens e barras são ignorados, onde quer que apareçam. Qualquer outro caractere torna o valor inválido.",
           "- Um número só é lido se for um inteiro seguro não negativo: `-20040020` e `2004002.1` são inválidos. `isValid` e `getState` leem o número `1310100` como 7 dígitos e o rejeitam, enquanto `getAddressInfo` e `format` com `pad` o completam com zeros."
         ]
@@ -394,7 +396,8 @@
         { "args": [2004002.1], "returns": false, "note": "JavaScript's own test: when it is a negative or fractional number" },
         { "name": "seven-digit-number", "args": [1310100], "returns": false, "note": "JavaScript docs: a 7-digit number is rejected, the leading zero is lost" },
         { "args": ["9250000A"], "returns": false, "note": "JavaScript docs example" },
-        { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" }
+        { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" },
+        { "name": "decision-masked", "args": ["01310-200"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
       ]
     },
     "parse": {

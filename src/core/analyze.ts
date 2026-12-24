@@ -16,9 +16,9 @@ import type {
 import { bestOverload, requiredParamsCompatible } from "./signature.js";
 import { which } from "./shell.js";
 
-function gitRevision(root: string): string | undefined {
+function git(root: string, ...args: string[]): string | undefined {
   try {
-    return execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    return execFileSync("git", args, { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || undefined;
   } catch {
     return undefined;
   }
@@ -27,7 +27,7 @@ function gitRevision(root: string): string | undefined {
 export async function extractSurface(adapter: LanguageAdapter, ctx: AdapterContext): Promise<ApiSurface> {
   const { symbols, warnings } = await adapter.extract(ctx);
   symbols.sort((a, b) => a.name.localeCompare(b.name) || a.params.length - b.params.length);
-  return { library: ctx.lib.name, language: adapter.id, revision: gitRevision(ctx.root), symbols, warnings };
+  return { library: ctx.lib.name, language: adapter.id, revision: git(ctx.root, "rev-parse", "HEAD"), symbols, warnings };
 }
 
 export interface AnalyzeOptions {
@@ -174,6 +174,7 @@ export async function analyzeLib(opts: AnalyzeOptions): Promise<LibReport> {
     library: lib.name,
     language: adapter.id,
     revision: surface.revision,
+    revisionDate: git(ctx.root, "show", "-s", "--format=%cI", "HEAD"),
     functions,
     unmapped,
     configIssues: validateLibAgainstContract(lib, contract),

@@ -157,6 +157,50 @@ import {
 	removeAccents,
 	subBusinessDays,
 	type IsValidIeParams,
+	formatSuframa,
+	getCodeByMunicipalityName,
+	isValidServiceItem,
+	formatCfop,
+	getStatesByRegion,
+	getCstIbsCbs,
+	isValidIsbn,
+	isValidGtin,
+	getAreaCodeByMunicipalityCode,
+	getCid10,
+	generateSuframa,
+	getIsbnInfo,
+	isValidCest,
+	getNbs,
+	getNfseKeyInfo,
+	isValidCid10,
+	formatCbo,
+	getVoterIdInfo,
+	formatIsbn,
+	parseCid10,
+	getMunicipalitiesByAreaCode,
+	parseNbs,
+	formatNbs,
+	isValidNbs,
+	getStateCapital,
+	formatCid10,
+	getClassTrib,
+	getRegions,
+	parseNfseKey,
+	parseCest,
+	getCest,
+	getStateByCep,
+	getGtinInfo,
+	isValidNfseKey,
+	parseSuframa,
+	getProcessoJuridicoInfo,
+	getCnpjInfo,
+	isValidSuframa,
+	parseIsbn,
+	getServiceItem,
+	formatCest,
+	isValidClassTrib,
+	isValidCstIbsCbs,
+	getCpfInfo,
 } from "./index";
 
 type Json = boolean | number | string | null | Json[] | { [key: string]: Json };
@@ -201,6 +245,7 @@ const positional =
  */
 const REGISTRY: Record<string, Implementation> = {
 	// areaCode
+	"areaCode.getByMunicipalityCode": positional(getAreaCodeByMunicipalityCode),
 	"areaCode.getInfo": positional(getAreaCodeInfo),
 	"areaCode.listByState": positional(getAreaCodesByState),
 
@@ -225,6 +270,7 @@ const REGISTRY: Record<string, Implementation> = {
 	"caepf.parse": positional(parseCaepf),
 
 	// cbo
+	"cbo.format": positional(formatCbo),
 	"cbo.get": positional(getCbo),
 	"cbo.isValid": positional(isValidCbo),
 	"cbo.parse": positional(parseCbo),
@@ -239,6 +285,7 @@ const REGISTRY: Record<string, Implementation> = {
 	"cep.generate": positional(generateCep),
 	"cep.getAddressInfo": positional(getAddressInfoByCep),
 	"cep.getInfoByAddress": positional(getCepInfoByAddress),
+	"cep.getState": positional(getStateByCep),
 	"cep.isValid": positional(isValidCep),
 	"cep.parse": positional(parseCep),
 
@@ -248,10 +295,27 @@ const REGISTRY: Record<string, Implementation> = {
 	"certidao.isValid": positional(isValidCertidao),
 	"certidao.parse": positional(parseCertidao),
 
+	// cest
+	"cest.format": positional(formatCest),
+	"cest.get": positional(getCest),
+	"cest.isValid": positional(isValidCest),
+	"cest.parse": positional(parseCest),
+
 	// cfop
+	"cfop.format": positional(formatCfop),
 	"cfop.get": positional(getCfop),
 	"cfop.isValid": positional(isValidCfop),
 	"cfop.parse": positional(parseCfop),
+
+	// cid10
+	"cid10.format": positional(formatCid10),
+	"cid10.get": positional(getCid10),
+	"cid10.isValid": positional(isValidCid10),
+	"cid10.parse": positional(parseCid10),
+
+	// classTrib
+	"classTrib.get": positional(getClassTrib),
+	"classTrib.isValid": positional(isValidClassTrib),
 
 	// cnae
 	"cnae.format": positional(formatCnae),
@@ -273,6 +337,7 @@ const REGISTRY: Record<string, Implementation> = {
 	// cnpj
 	"cnpj.format": positional(formatCnpj),
 	"cnpj.generate": positional(generateCnpj),
+	"cnpj.getInfo": positional(getCnpjInfo),
 	"cnpj.isValid": positional(isValidCnpj),
 	"cnpj.parse": positional(parseCnpj),
 
@@ -284,6 +349,7 @@ const REGISTRY: Record<string, Implementation> = {
 	// cpf
 	"cpf.format": positional(formatCpf),
 	"cpf.generate": positional(generateCpf),
+	"cpf.getInfo": positional(getCpfInfo),
 	"cpf.isValid": positional(isValidCpf),
 	"cpf.parse": positional(parseCpf),
 
@@ -295,6 +361,10 @@ const REGISTRY: Record<string, Implementation> = {
 
 	// cst
 	"cst.isValid": positional(isValidCst),
+
+	// cstIbsCbs
+	"cstIbsCbs.get": positional(getCstIbsCbs),
+	"cstIbsCbs.isValid": positional(isValidCstIbsCbs),
 
 	// currency
 	"currency.convertToWords": positional(convertCurrencyToWords),
@@ -313,6 +383,10 @@ const REGISTRY: Record<string, Implementation> = {
 	// email
 	"email.isValid": positional(isValidEmail),
 
+	// gtin
+	"gtin.getInfo": positional(getGtinInfo),
+	"gtin.isValid": positional(isValidGtin),
+
 	// iban
 	"iban.format": positional(formatIban),
 	"iban.getInfo": positional(getIbanInfo),
@@ -320,8 +394,15 @@ const REGISTRY: Record<string, Implementation> = {
 	"iban.parse": positional(parseIban),
 
 	// ie
+
 	// The object form: `positional` would pick the deprecated `(stateCode, ie)` overload.
 	"ie.isValid": ([params]) => isValidIe(params as unknown as IsValidIeParams),
+
+	// isbn
+	"isbn.format": positional(formatIsbn),
+	"isbn.getInfo": positional(getIsbnInfo),
+	"isbn.isValid": positional(isValidIsbn),
+	"isbn.parse": positional(parseIsbn),
 
 	// legalNature
 	"legalNature.format": positional(formatLegalNature),
@@ -335,6 +416,7 @@ const REGISTRY: Record<string, Implementation> = {
 	// legalProcess
 	"legalProcess.format": positional(formatProcessoJuridico),
 	"legalProcess.generate": positional(generateProcessoJuridico),
+	"legalProcess.getInfo": positional(getProcessoJuridicoInfo),
 	"legalProcess.isValid": positional(isValidProcessoJuridico),
 	"legalProcess.parse": positional(parseProcessoJuridico),
 
@@ -348,7 +430,15 @@ const REGISTRY: Record<string, Implementation> = {
 
 	// municipality
 	"municipality.getByCode": positional(getMunicipalityByCode),
+	"municipality.getCodeByName": positional(getCodeByMunicipalityName),
 	"municipality.list": positional(getMunicipalities),
+	"municipality.listByAreaCode": positional(getMunicipalitiesByAreaCode),
+
+	// nbs
+	"nbs.format": positional(formatNbs),
+	"nbs.get": positional(getNbs),
+	"nbs.isValid": positional(isValidNbs),
+	"nbs.parse": positional(parseNbs),
 
 	// ncm
 	"ncm.format": positional(formatNcm),
@@ -360,6 +450,11 @@ const REGISTRY: Record<string, Implementation> = {
 	"nfeKey.getInfo": positional(getNfeKeyInfo),
 	"nfeKey.isValid": positional(isValidNfeKey),
 	"nfeKey.parse": positional(parseNfeKey),
+
+	// nfseKey
+	"nfseKey.getInfo": positional(getNfseKeyInfo),
+	"nfseKey.isValid": positional(isValidNfseKey),
+	"nfseKey.parse": positional(parseNfseKey),
 
 	// number
 	"number.convertToWords": positional(convertNumberToWords),
@@ -401,12 +496,25 @@ const REGISTRY: Record<string, Implementation> = {
 	"renavam.generate": positional(generateRenavam),
 	"renavam.isValid": positional(isValidRenavam),
 
+	// serviceItem
+	"serviceItem.get": positional(getServiceItem),
+	"serviceItem.isValid": positional(isValidServiceItem),
+
 	// state
 	"state.getByIbgeCode": positional(getStateByIbgeCode),
+	"state.getCapital": positional(getStateCapital),
 	"state.getCodeByName": positional(getStateCodeByName),
 	"state.getNameByCode": positional(getStateNameByCode),
+	"state.getRegions": positional(getRegions),
 	"state.getTimezone": positional(getTimezoneByState),
 	"state.list": positional(getStates),
+	"state.listByRegion": positional(getStatesByRegion),
+
+	// suframa
+	"suframa.format": positional(formatSuframa),
+	"suframa.generate": positional(generateSuframa),
+	"suframa.isValid": positional(isValidSuframa),
+	"suframa.parse": positional(parseSuframa),
 
 	// text
 	"text.capitalize": positional(capitalize),
@@ -418,6 +526,7 @@ const REGISTRY: Record<string, Implementation> = {
 	// voterId
 	"voterId.format": positional(formatVoterId),
 	"voterId.generate": positional(generateVoterId),
+	"voterId.getInfo": positional(getVoterIdInfo),
 	"voterId.isValid": positional(isValidVoterId),
 	"voterId.parse": positional(parseVoterId),
 };
@@ -463,10 +572,30 @@ const ignoreSkipList = envFlag("API_CONTRACT_NO_SKIP");
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The JSON form of a result: dates as ISO strings, maps as objects, sets as arrays. */
+/** The value of a case argument: `{"$date": "2024-01-02"}` is that day, at local midnight. */
+const fromJson = (value: Json): unknown => {
+	if (Array.isArray(value)) return value.map((item) => fromJson(item));
+	if (!isObject(value)) return value;
+	const { $date: date } = value;
+	if (typeof date === "string") {
+		const [year, month, day] = date.split("-").map(Number);
+		return new Date(year, month - 1, day);
+	}
+	return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fromJson(item)]));
+};
+
+/** The local calendar day of a date, `YYYY-MM-DD`. */
+const calendarDay = (date: Date): string =>
+	[
+		String(date.getFullYear()).padStart(4, "0"),
+		String(date.getMonth() + 1).padStart(2, "0"),
+		String(date.getDate()).padStart(2, "0"),
+	].join("-");
+
+/** The JSON form of a result: dates as their calendar day, maps as objects, sets as arrays. */
 const toJson = (value: unknown): Json => {
 	if (value === undefined || value === null) return null;
-	if (value instanceof Date) return value.toISOString();
+	if (value instanceof Date) return calendarDay(value);
 	if (typeof value === "bigint") return Number(value);
 	if (value instanceof Map) return toJson(Object.fromEntries(value));
 	if (value instanceof Set) return [...value].map((item) => toJson(item));
@@ -523,7 +652,10 @@ type Outcome = { ok: true; value: Json } | { ok: false; error: unknown };
 
 const invoke = async (implementation: Implementation, args: Json[]): Promise<Outcome> => {
 	try {
-		return { ok: true, value: toJson(await implementation(args)) };
+		return {
+			ok: true,
+			value: toJson(await implementation(args.map((arg) => fromJson(arg) as Json))),
+		};
 	} catch (error) {
 		return { ok: false, error };
 	}

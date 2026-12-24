@@ -42,6 +42,13 @@ impl<T: Emit> Emit for [T] {
     }
 }
 impl<T: Emit> Emit for Vec<T> { fn emit(&self, out: &mut String) { self.as_slice().emit(out) } }
+fn emit_map<'a, K: ToString + 'a, V: Emit + 'a>(entries: impl Iterator<Item = (&'a K, &'a V)>, out: &mut String) {
+    out.push('{');
+    for (i, (k, v)) in entries.enumerate() { if i > 0 { out.push(','); } esc(&k.to_string(), out); out.push(':'); v.emit(out); }
+    out.push('}');
+}
+impl<K: ToString, V: Emit> Emit for std::collections::HashMap<K, V> { fn emit(&self, out: &mut String) { emit_map(self.iter(), out) } }
+impl<K: ToString, V: Emit> Emit for std::collections::BTreeMap<K, V> { fn emit(&self, out: &mut String) { emit_map(self.iter(), out) } }
 impl<A: Emit, B: Emit> Emit for (A, B) {
     fn emit(&self, out: &mut String) { out.push('['); self.0.emit(out); out.push(','); self.1.emit(out); out.push(']'); }
 }
