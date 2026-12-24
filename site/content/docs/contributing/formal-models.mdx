@@ -1,9 +1,9 @@
 ---
 title: Formal models
-description: How the CPF, CNPJ and currency rules are checked for every input with Spock, how each library is compared with them, and what this proves and does not prove.
+description: How the rules of the contract are checked for every input with Spock, how each library is compared with them, and what this proves and does not prove.
 ---
 
-A test case checks one input. A formal model checks the rule for every input. Some utilities have both: the cases in `contract.json`, and a model in `contract/<domain>/model.spock`.
+A test case checks one input. A formal model checks the rule for every input. Every utility with a rule has both: the cases in `contract.json`, and a model in `contract/<domain>/model.spock`. [What has a model](#what-has-a-model) lists them.
 
 [Spock](https://spock.leostera.dev) checks the models. It is a model checker, not the Java test framework of the same name. The model is one file for all the libraries, and no library gets a new dependency.
 
@@ -40,32 +40,55 @@ These words are not the same thing here:
 | --- | --- |
 | Every CPF and CNPJ built with the rule is valid, and a generated CNPJ never has the branch `0000` | Proved |
 | The two CPF formulas in use (weights 10 to 2, and weights 1 to 9) give the same digits | Proved |
-| A wrong digit in a CPF or a numeric CNPJ is detected, except in the cases below | Proved |
+| A wrong digit is detected in every number with check digits, except in the cases below | Proved |
 | An amount is rounded to the nearest unit, and zero never has a minus sign | Proved, for every amount with one decimal more than the text shows |
 | `parse` undoes `format` for CPF and CNPJ | Explored in part: every length, with two characters |
+| `parse` undoes `format` for every other mask, and no separator is left at the end of a value half typed | Proved: a mask never looks at which character it moves, so the model moves positions |
+| The words of a number, an amount or a year can be read back as the same number, so no two have the same words | Explored in part: every group of three digits alone, and the five groups together with one of each shape |
+| The Easter formula gives the Sunday after the full moon of the church calendar, for 1900 to 2099 | Proved |
+| No phone number is of two kinds, and no plate is of both formats | Proved |
+| The CRC of a Pix code detects any one or two wrong bytes | Proved |
 | `parse` undoes `format` for currency, with the dots and the comma in place | Explored in part: up to 8 digits, made of 0, 1, 5 and 9 |
 | Each library gives the answers of the model | Tested: the calls of `src/formal/` |
 
-A CPF has a billion possible bases, but the check digits depend only on two sums modulo 11. The model keeps the two remainders and not the digits. It then has about 16,000 states, and Spock visits all of them. That the remainders are enough is arithmetic, and a person checked it: `(a + b) mod 11` needs only `a mod 11` and `b mod 11`.
+A CPF has a billion possible bases, but the check digits depend only on two sums modulo 11. The model keeps the two remainders and not the digits. It then has about 16,000 states, and Spock visits all of them. The other numbers with check digits work the same way. The rule of the IBAN is explored in part, with five of the possible check digits. That the remainders are enough is arithmetic, and a person checked it: `(a + b) mod 11` needs only `a mod 11` and `b mod 11`.
 
 The rounding model has no limit on the amount. Spock proves it by induction, with a solver.
 
 ### Wrong digits that the rule accepts
 
-The remainders 0 and 1 both give the check digit 0. So a few wrong digits pass, and no library can detect them:
+In most rules two remainders share a check digit: in a CPF, 0 and 1 both give 0. So a few wrong digits pass, and no library can detect them:
 
 - **CPF**: the 1st digit off by 1, or the 6th digit off by 2 or 9. For example, `12345678909` and `22345678909` are both valid.
 - **CNPJ**: the 1st or the 9th character off by 2 or 9, or the 5th off by 5 or 6.
 - **Alphanumeric CNPJ**: also any two characters with the same remainder modulo 11, such as `6` and `A`. The rule never tells them apart.
 
-These are the only ones. Spock proves that every other single wrong digit is detected.
+In the other numbers, one wrong digit can pass only in these positions:
+
+| Number | Where one wrong digit can pass |
+| --- | --- |
+| PIS, RENAVAM, CEI, CNO | Any digit before the check digits |
+| CNH | 4th and 9th |
+| CAEPF | 1st, 5th and 9th |
+| CNS | 5th |
+| SUFRAMA | 1st to 8th |
+| Certidão | 5th, 11th, 16th, 21st, 22nd and 27th |
+| Voter ID | 1st to 8th, and 10th |
+| NF-e key, NFS-e key | Any |
+| Boleto | Any in the barcode. In the line, none of the first 32 digits |
+| IBAN, court case number, GTIN, ISBN, card number (Luhn), Nubank account (Verhoeff) | None |
+
+Spock proves that every other single wrong digit is detected.
+
+The general rule of `bankAccount`, for banks with no rule of their own, accepts more than one check digit for the same account.
 
 ## What it does not cover
 
 - The code of a library. A comparison covers the calls that ran, and a bug outside them stays hidden.
-- Masks, spaces and other text in `isValid`. The models read digits, and what to do with the rest is still a pending decision in the contract.
+- Masks, spaces and other text in `isValid`. The models read digits and capital letters, and what to do with the rest is still a pending decision in the contract.
 - Amounts halfway between two units, such as `0.125`. The contract does not say where they go, and the libraries differ, so the model accepts both neighbors.
-- The `R$ ` prefix, which is also a pending decision.
+- The `R$ ` prefix, and the capital letters and commas of number words, which are also pending decisions.
+- The typos of a state registration (`ie`). The rule of each state is a model, but what it misses is not listed.
 - Calls that a language runner cannot make. The command lists them as "not run". For example, Go cannot receive the options of `cnpj.isValid`, and .NET cannot receive a fractional amount.
 - Spock itself. It is young, so the version is pinned.
 
@@ -90,13 +113,13 @@ Some libraries give a wrong or undecided answer today. `contract/<domain>/known-
 
 1. **Choose the state.** Read the input one character at a time and keep only what the rule needs: the position, a sum modulo 11, a flag. A small state is what makes every input possible.
 
-2. **Write the steps** in `contract/<domain>/model.spock`: one action per character, and one last action for the answer of the library, such as `answer(valid)`. The last action returns to the start, so one log holds many calls.
+2. **Write the steps** in `contract/<domain>/model.spock`. A number with check digits or a mask needs none: give the lengths, weights and groups as data to a [shared model](#shared-models). For any other rule, write one action per character, and one last action for the answer of the library, such as `answer(valid)`. The last action returns to the start, so one log holds many calls.
 
 3. **Write what must hold** as an invariant, and a `model` that lists it.
 
 4. **Write a model with a mistake**, named `bug_...`, with `expect = invariant(...)`. If Spock does not find the mistake, the invariant checks nothing. For a limit of the rule itself, use the name `limit_...`.
 
-5. **List the calls** in `src/formal/<domain>.ts` and add the domain to `src/formal/registry.ts`. The last step of a trace is always the answer that the library gave, never the one that you expect. Add at least one planted mistake.
+5. **List the calls** in `src/formal/` and add the domain to `src/formal/registry.ts`. The last step of a trace is always the answer that the library gave, never the one that you expect. Add at least one planted mistake.
 
 6. **Run** `tools/spock/node_modules/.bin/spock fmt contract` and `npm run verify`.
 
@@ -111,18 +134,39 @@ tools/spock/node_modules/.bin/spock trace contract/cpf/model.spock \
   output/formal/go.cpf.validate.jsonl --model validate
 ```
 
-## Which utilities come next
+## Shared models
 
-| Utilities | Worth a model? | Why |
+A rule is easier to compare with its source when it is short. So the domains use the modules in `contract/_models/`:
+
+| Module | What it does | The domain gives |
 | --- | --- | --- |
-| PIS, CNH, RENAVAM, voter ID | Yes, first | Every library has them. Modulus 11 with special cases, and the state is as small as in CPF |
-| Boleto, NF-e key, CEI, CNO, CAEPF, CNS, certidão | Yes, second | Check digits in most libraries. Boleto has several, on two layouts |
-| Legal process, IBAN | Yes, second | Modulus 97: about 100 remainders for each position |
-| Card number, GTIN, ISBN, SUFRAMA | Yes, but later | Small models. Few libraries have GTIN, ISBN and SUFRAMA |
-| State registration (`ie`) | One state at a time | 27 different rules, and a wrong model is as likely as a wrong library |
-| `currency.convertToWords`, `number.convertToWords` | Maybe | The rules for "e" and "de" fit a model of three-digit groups. The words themselves are a table |
-| Business days | Maybe | The calendar arithmetic fits. The holidays are a table |
-| PIX payload | Only the CRC | The CRC has 65,536 states. The nested fields fit test cases better |
-| Phone, CEP, license plate, passport, e-mail, PIX key, VIN | No | A pattern with no arithmetic. A model would only repeat the regular expression |
-| Banks, municipalities, states, CFOP, CNAE, NCM, CBO and other tables | No | The risk is old data, and a model cannot see that. Compare them with the official source |
-| `capitalize`, `removeAccents` | No | Unicode and word lists |
+| `number` | Reads a number and its check digits, and compares two numbers that differ in one digit | Lengths, weights, modulus, what each remainder gives, and the codes a number may have inside |
+| `mask` | Writes and reads a mask | The size of each group and the separator after it |
+| `words` | Writes a number in words, and reads the words back | Nothing |
+| `agreement` | Compares `isValid` with `get` or `getInfo` | Nothing |
+
+`src/formal/builders.ts` has the same parts on the side of the calls: `numbers`, `masks` and `agreement`.
+
+## What has a model
+
+| Domains | What the model has |
+| --- | --- |
+| CPF, CNPJ, PIS, CNH, RENAVAM, voter ID, CNS, CEI, CNO, CAEPF, SUFRAMA, certidão, court case number | Check digits, wrong digits, and the mask when there is one |
+| Boleto, IBAN, NF-e key, NFS-e key | The same, and `isValid` with `getInfo` |
+| Card number, GTIN, ISBN, VIN, bank account | Check digits. For the bank account, one model for each bank with a rule |
+| State registration (`ie`) | One model for each rule: 27 states, 21 rules |
+| License plate, passport, phone, professional registration, CST, CSOSN | Which texts are valid |
+| Pix payload | The CRC, and `isValid` with `getInfo` |
+| CEP, CBO, CEST, CFOP, CNAE, NBS, NCM, CID-10, legal nature | Mask, and `isValid` with `get` when there is one |
+| Pix key, service item, `cClassTrib`, CST of IBS and CBS | `isValid` with `get` or `getInfo` |
+| Currency, number, date | Rounding, format, words, national holidays |
+
+These have no model:
+
+| Utilities | Why |
+| --- | --- |
+| The content of the official tables: banks, area codes, municipalities, states, CFOP, CNAE, NCM, CBO and others | The risk is old data, and a model cannot see that. Compare them with the official source |
+| `text`, `email` | Unicode, word lists and one pattern. A model would repeat the regular expression |
+| Business days | The contract has no way to write a date as an argument, so no call can be made yet |
+| `cep.getAddressInfo`, `cep.getInfoByAddress` | They read the network |
+| The nested fields of a Pix payload | They fit test cases better |
