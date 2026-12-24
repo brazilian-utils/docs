@@ -13,10 +13,10 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5183 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
 | Python | 9 | 0 | 31 | 7 | 135 | 0 | 508 / 512 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 48 | 2 | 86 | 2 | 44 | 0 | 2816 / 897 / 433 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 25 | 1 | 107 | 5 | 44 | 0 | 2665 / 1049 / 150 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 2 | 77 | 5 | 45 | 0 | 2462 / 786 / 848 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 37 | 3 | 93 | 3 | 46 | 0 | 2521 / 795 / 738 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Go | 48 | 2 | 88 | 0 | 44 | 0 | 2843 / 899 / 454 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 25 | 1 | 109 | 3 | 44 | 0 | 2700 / 1064 / 150 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 53 | 2 | 79 | 3 | 45 | 0 | 2489 / 786 / 871 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 37 | 3 | 95 | 1 | 46 | 0 | 2544 / 798 / 762 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
 | Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 341 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 - ✅ conforms: every shared case that could run passes
@@ -30,7 +30,7 @@ Every function in every library: **[parity matrix](parity.md)** · **[matriz de 
 
 The contract has 182 functions in 52 domains and 5,200 cases. 48 domains have no long spec yet, and 0 functions have no cases.
 
-`diff` also compares the 1,420 mined inputs of `baselines/_corpus.json`. It knows 438 splits in 117 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
+`diff` also compares the 1,420 mined inputs of `baselines/_corpus.json`. It knows 443 splits in 119 functions (`baselines/_divergences.json`); the nightly fails only on a split that is not there.
 <!-- parity:end -->
 
 The runners pass dates, parameter structs and options in every language. A function is "not verified"
@@ -75,6 +75,7 @@ stays as it is in every row.
 | `legalNature.list` | Python, Ruby, .NET | Python lists 60 codes of an older table: 40 of the 92 in force are missing, and 8 retired ones are listed as current. Go, Ruby, Rust and .NET fail only the case that includes the retired codes | The 92 codes are those of [CONCLA's 2021 table](https://concla.ibge.gov.br/images/concla/documentacao/CONCLA-TNJ2021-EstruturaDetalhada.pdf). Go, Ruby, Rust and .NET return the same ones as JS |
 | `licensePlate.convertToMercosul("ABC-1234")` | Erlang, Python (`null`) | reject the hyphen | The other five accept it, and so does decision 1 below for the validators |
 | `date.convertToWords` | Python | capitalized, and ISO strings (`"2024-12-25"`) not read | JS, Go, Ruby, Rust and .NET write lower case and read ISO strings |
+| `date.addBusinessDays`, `date.subBusinessDays` | Ruby | never return when the walk leaves the years 1900 to 2099 (`2099-12-31` plus 1). The runner stops the call after 5 seconds | JS, Go, Rust and .NET return `null` |
 
 ## 2. Decisions taken
 

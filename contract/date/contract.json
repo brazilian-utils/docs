@@ -72,7 +72,7 @@
       "flatName": "addBusinessDays",
       "params": [
         { "name": "date", "type": "date" },
-        { "name": "amount", "type": "number" },
+        { "name": "amount", "type": "integer" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
       "returns": "date?",
@@ -689,7 +689,7 @@
       "flatName": "subBusinessDays",
       "params": [
         { "name": "date", "type": "date" },
-        { "name": "amount", "type": "number" },
+        { "name": "amount", "type": "integer" },
         { "name": "options", "type": "BusinessDayOptions", "optional": true, "fields": [{ "name": "stateCode", "type": "string", "optional": true }, { "name": "includeOptional", "type": "boolean", "optional": true }, { "name": "includeSaturday", "type": "boolean", "optional": true }] }
       ],
       "returns": "date?",
