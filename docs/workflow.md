@@ -177,7 +177,8 @@ it.
 - **Utility page** (`/utils/<util>/`): the spec. Then, for each function: its signature, a
   status chip per library (implemented, failing, missing), the description from the contract,
   a usage tab per library, and the shared cases with the result of each library.
-- **Parity matrix**: utility × library.
+- **Parity matrix**: function × library, with the commit each library was measured at. The same
+  matrix is in [parity.md](parity.md), which the pipeline rewrites and commits when a result changes.
 
 The site computes everything from the contract, the usage files of the libraries and the
 latest run. `docs site-data` writes `site/.generated/status.json`, which scripts can

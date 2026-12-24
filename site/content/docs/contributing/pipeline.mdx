@@ -34,7 +34,7 @@ A newer push to the same pull request cancels the run in progress. These jobs ru
 
 ## What runs on a merge to main
 
-A merge to main starts the Conformance workflow when it changes the same paths as above, or `site/`. The workflow has three jobs.
+A merge to main starts the Conformance workflow when it changes the same paths as above, or `site/`. The workflow has four jobs.
 
 <Steps>
 
@@ -42,7 +42,9 @@ A merge to main starts the Conformance workflow when it changes the same paths a
 
 2. **lib-repos** runs only when `LIBS_TOKEN` is set. It starts from a clean checkout and runs no library code. It opens an `Implement <function>` issue in every library that lacks a function the merge added. It opens a `Fix <function>` issue in every library that fails a case the merge added or changed. It refreshes every open `api-contract` issue and closes the ones that are done. Last, it pushes each suite patch to an `api-contract/cases` branch in the library and opens a PR, if none is open.
 
-3. **publish** deploys the site to Cloudflare Pages. It runs only when the site is complete and `PUBLISH_SITE` is `true`.
+3. **parity** writes the [parity matrix](https://github.com/brazilian-utils/docs/blob/main/docs/parity.md) of the docs repository from the reports of this run, and commits it to main. It commits only when a result or a library commit changed, or when the last matrix is 30 days old.
+
+4. **publish** deploys the site to Cloudflare Pages. It runs only when the site is complete and `PUBLISH_SITE` is `true`.
 
 </Steps>
 
@@ -141,6 +143,8 @@ A build outside the pipeline needs no variable. These are optional:
 | Notice: `vars.PUBLISH_SITE is not 'true'` | the variable is missing | Set `PUBLISH_SITE` to `true`. The site was built but not published. |
 | Warning: `the site did not build` | the site build failed | Read the log of the build step and fix it. The last site stays online. |
 | Warning: `N of M libs have a report` | a library crashed, for example its default branch does not build | Read the log of the check step. The last site stays online until every library gets a report. |
+| The nightly run stopped and the Actions tab says the workflow is disabled | GitHub disables the schedules of a repository with no commit in 60 days | Go to Actions, then Conformance, then Enable workflow. The commits of the parity job keep the schedule on from then on. |
+| The parity job failed | a library has no report, or main refuses pushes from the workflow | Read the log of the job. The last matrix stays. |
 | A merge opened no issues | the run failed before its issues step | Run the workflow by hand with `since` set to the commit before the merge. |
 | Warning: `<commit> is not in the repository` | a force-push removed the commit before the merge | Run the workflow by hand with `since` set to a commit before the merge. |
 | Two open issues for the same function | two runs opened it at the same time | Nothing. The next run closes the newer one and keeps the oldest. |

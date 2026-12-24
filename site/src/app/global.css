@@ -233,6 +233,12 @@ tr:hover > .pinned {
   --pinned-paper: color-mix(in srgb, var(--color-fd-accent) 40%, var(--color-fd-background));
 }
 
+/* A function's mark in a library, in the parity matrix: one short class for a thousand-odd cells. */
+.mark {
+  border-bottom: 1px solid var(--color-fd-border);
+  padding: 0.375rem 0.75rem;
+}
+
 /* Headings as on the home page: the title clearly above its sections, both set tight. */
 #nd-page h1 {
   font-size: 2.25rem;

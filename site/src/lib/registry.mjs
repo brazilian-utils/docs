@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isImplemented } from './text.mjs';
+import { parityState, utilityState } from './parity-state.mjs';
 import { keyOf, operationLabel, opRank, resolveOperation as resolveIn, shortName, repoSlug, slugOf } from './usage-format.mjs';
 
 export { keyOf, slugOf };
@@ -244,11 +245,12 @@ export const loadStatus = once(() => (fs.existsSync(STATUS_FILE) ? readJson(STAT
  * How much of a utility a lib covers, for the parity views. With a validator run (status.json,
  * for every lib alike): the operations it implements, and whether they pass the shared cases.
  * Without one: the operations its usage files document (.cache/usage/manifest.json).
- *   state   full | partial | failing | none
+ *   state   none | failing | partial (some functions missing) | signature | unverified | full;
+ *           the first that applies. A waived function does not count as missing.
  *   count   operations implemented (or documented); failing: how many of them fail cases
  *   detail  per operation, in page order: { op, status } where status is the function's
- *           status.json status (ok|failing|signature|missing|waived), or ok|missing for documented
- * @returns {{state:'full'|'partial'|'failing'|'none',count:number,failing:number,total:number,detail:Array<{op:SpecMeta['operations'][number],status:string}>}}
+ *           parity state (parity-state.mjs), or ok|missing for documented
+ * @returns {{state:'full'|'partial'|'failing'|'signature'|'unverified'|'none',count:number,failing:number,total:number,detail:Array<{op:SpecMeta['operations'][number],status:string}>}}
  */
 export function coverage(spec, libId) {
   const total = spec.operations.length;
@@ -256,14 +258,15 @@ export function coverage(spec, libId) {
   let detail;
   if (status) {
     const fns = status.libs?.[libId]?.functions ?? {};
-    detail = spec.operations.map((op) => ({ op, status: fns[op.fnId]?.status ?? 'missing' }));
+    detail = spec.operations.map((op) => ({ op, status: parityState(fns[op.fnId]) }));
   } else {
     const documented = new Set(Object.values(loadUsageManifest()?.libs?.[libId]?.utils?.[spec.id] ?? {}).flat());
     detail = spec.operations.map((op) => ({ op, status: documented.has(op.id) ? 'ok' : 'missing' }));
   }
-  const count = detail.filter((d) => isImplemented(d)).length;
-  const failing = detail.filter((d) => d.status === 'failing').length;
-  const state = count === 0 ? 'none' : failing ? 'failing' : count >= total ? 'full' : 'partial';
+  const n = (status) => detail.filter((d) => d.status === status).length;
+  const failing = n('failing');
+  const count = n('ok') + n('unverified') + failing;
+  const state = utilityState(detail.map((d) => d.status));
   return { state, count, failing, total, detail };
 }
 

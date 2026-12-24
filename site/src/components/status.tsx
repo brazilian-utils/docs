@@ -1,11 +1,12 @@
 // Status marks, icon first and text for screen readers: the same everywhere on the site.
-import { AlertTriangle, CheckCircle2, Circle, CircleDot, MinusCircle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Circle, CircleDot, CircleQuestionMark, MinusCircle, XCircle } from 'lucide-react';
 
 const ICON = {
   ok: [CheckCircle2, 'text-ok'],
   full: [CheckCircle2, 'text-ok'],
   partial: [CircleDot, 'text-warn'],
   failing: [XCircle, 'text-fail'],
+  unverified: [CircleQuestionMark, 'text-warn'],
   signature: [AlertTriangle, 'text-warn'],
   missing: [Circle, 'text-fd-muted-foreground'],
   none: [Circle, 'text-fd-muted-foreground'],
@@ -47,5 +48,14 @@ export function StatusIcon({ status, label, className = 'size-4' }: { status: St
     </span>
   ) : (
     icon
+  );
+}
+
+/** The same mark as one element, for the parity matrix's thousand-odd cells: half the markup. */
+export function StatusMark({ status, label }: { status: Status; label: string }) {
+  return (
+    <svg role="img" aria-label={label} className={`size-4 ${ICON[status][1]}`}>
+      <use href={`#status-${status}`} />
+    </svg>
   );
 }
