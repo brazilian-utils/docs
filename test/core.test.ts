@@ -10,6 +10,7 @@ import { valuesEqual } from "../src/core/conformance.js";
 import { ContractError, loadContract } from "../src/core/contract.js";
 import { checkParam, checkReturn, format, parseCType, T } from "../src/core/ctype.js";
 import { SymbolIndex, proposeBindings, resolve, score, suggestFunctions, suggestSymbols } from "../src/core/match.js";
+import { nativeCall } from "../src/core/signature.js";
 import type { ApiSurface, LibConfig, NativeSymbol, RunnerCall, TypeNode } from "../src/core/model.js";
 import { lookupKey, snake, words } from "../src/core/naming.js";
 import { getAdapter } from "../src/languages/registry.js";
@@ -441,6 +442,43 @@ describe("options object spread into separate parameters", () => {
     assert.equal(fn.status, "ok");
     assert.ok(fn.issues.some((i) => i.code === "spread-options"));
     assert.deepEqual(calls, [["ABC1234"], ["ABC1D23", "LLLNNNN"], ["ABC1D23"]]);
+  });
+
+  it("a parameter of any type named after a field is that field, not the object", () => {
+    const fn = contract.functions.get("plate.isValid")!;
+    const call = (param: string) => nativeCall(fn, sym("plate.is_valid", ["plate:str", `${param}?:any`], "bool"), fakeAdapter(impls), ["A", { format: "x" }]).args;
+    assert.deepEqual(call("format"), ["A", "x"]);
+    assert.deepEqual(call("options"), ["A", { format: "x" }]);
+  });
+
+  it("null options are no options; what cannot be written is skipped, not called", () => {
+    const fn = contract.functions.get("plate.isValid")!;
+    const symbol = surface.symbols[0];
+    const adapter = { ...fakeAdapter(impls), namedArgs: false };
+    assert.deepEqual(nativeCall(fn, symbol, adapter, ["A", null]), { symbol, args: ["A"] });
+    assert.match(nativeCall(fn, symbol, adapter, ["A", "x"]).unsupported!, /cannot take their place/);
+    assert.match(nativeCall(fn, symbol, adapter, ["A", { format: null }]).unsupported!, /leaving it out/);
+    assert.deepEqual(nativeCall(fn, symbol, { ...adapter, namedArgs: true }, ["A", { format: null }]).args, ["A", null]);
+    // A value the contract lists beside the options object goes to the first field.
+    const versioned = { ...fn, params: [fn.params[0], { ...fn.params[1], type: "1 | 2 | Options" }] };
+    assert.deepEqual(nativeCall(versioned, symbol, adapter, ["A", 2]).args, ["A", 2]);
+    assert.ok(nativeCall(versioned, symbol, adapter, ["A", 3]).unsupported);
+  });
+
+  it("a <Function>WithOptions pair is one function: each half gets the cases it can take", async () => {
+    const got: string[] = [];
+    const pair = {
+      "plate.is_valid": (v: unknown) => (got.push(`plain ${v}`), true),
+      "plate.is_valid_with_options": (v: unknown, f: unknown) => (got.push(`options ${v} ${f}`), false)
+    };
+    const symbols = [sym("plate.is_valid", ["plate:str"], "bool"), sym("plate.is_valid_with_options", ["plate:str", "format?:str"], "bool")];
+    const adapter = { ...fakeAdapter(pair), optionsSuffix: "WithOptions" };
+    const report = await analyzeLib({ contract, adapter, ctx: { lib: lib(), root: "/", workDir: "/tmp" }, surface: { ...surface, symbols }, runTests: true });
+    const fn = report.functions.find((f) => f.id === "plate.isValid")!;
+    assert.equal(fn.status, "ok");
+    assert.equal(fn.symbol, "plate.is_valid_with_options");
+    assert.deepEqual(got, ["plain ABC1234", "options ABC1D23 LLLNNNN", "plain ABC1D23"]);
+    assert.deepEqual(report.unmapped, []);
   });
 
   it("leaves a lib that takes the object itself alone", async () => {

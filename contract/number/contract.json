@@ -68,7 +68,10 @@
         { "name": "maximum", "args": [999999999999999], "returns": "novecentos e noventa e nove trilhões novecentos e noventa e nove bilhões novecentos e noventa e nove milhões novecentos e noventa e nove mil novecentos e noventa e nove", "note": "JavaScript's own test: should convert the maximum supported value (999999999999999, 999 trillion)" },
         { "name": "above-maximum", "args": [1000000000000000], "returns": "", "note": "JavaScript's own test: should return '' above the maximum supported value" },
         { "name": "below-minimum", "args": [-1000000000000000], "returns": "", "note": "JavaScript's own test: should return '' below the negative of the maximum supported value" },
-        { "name": "null", "args": [null], "returns": "", "note": "not a finite number" }
+        { "name": "null", "args": [null], "returns": "", "note": "not a finite number" },
+        { "name": "feminine-one-million", "args": [1000000, { "gender": "feminine" }], "returns": "um milhão" },
+        { "name": "feminine-two-million", "args": [2000000, { "gender": "feminine" }], "returns": "dois milhões" },
+        { "name": "feminine-million-and-hundreds", "args": [1000200, { "gender": "feminine" }], "returns": "um milhão e duzentas" }
       ]
     }
   }

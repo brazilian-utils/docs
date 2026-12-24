@@ -49,6 +49,12 @@ export interface LanguageAdapter {
   namedArgs?: boolean;
 
   /**
+   * Suffix of the function that takes the options of another one, in a language that writes them as
+   * two functions: `"WithOptions"` pairs `Cpf.Format value` with `Cpf.FormatWithOptions value pad`.
+   */
+  optionsSuffix?: string;
+
+  /**
    * Native symbol names (as produced by `extract`) that would implement `fn` when the lib
    * follows the language's idiomatic naming, most preferred first. Lookup is case- and
    * separator-insensitive, so `cpf.IsValid` also finds `cpf.isValid`.

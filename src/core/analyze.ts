@@ -78,7 +78,10 @@ export function bindLib(contract: Contract, adapter: LanguageAdapter, lib: LibCo
       continue;
     }
 
-    for (const o of res.overloads) mappedTargets.add(index.target(o));
+    for (const o of res.overloads) {
+      mappedTargets.add(index.target(o));
+      if (o.withOptions) mappedTargets.add(index.target(o.withOptions));
+    }
     const best = bestOverload(fn, res.overloads, adapter);
     report.symbol = best.symbol.name;
     report.matchedBy = "matchedBy" in res ? res.matchedBy : undefined;

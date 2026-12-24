@@ -38,6 +38,7 @@ export const dotnet: LanguageAdapter = {
   aliases: ["csharp", "fsharp", "c#", "f#"],
   displayName: ".NET",
   optionalParams: false,
+  optionsSuffix: "WithOptions",
   candidates: (fn) => {
     const mod = pascal(fn.domain);
     return [`${mod}.${pascal(fn.operation)}`, `${mod}.${pascal(fn.flatName)}`, `${mod}Utils.${pascal(fn.operation)}`];
