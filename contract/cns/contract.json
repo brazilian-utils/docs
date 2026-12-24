@@ -138,7 +138,8 @@
         { "args": ["712345678901236"], "returns": true, "note": "JavaScript's own test: should return true for a provisional CNS whose base 11 digits would NOT be a valid definitive checksum" },
         { "args": [-139457218230006], "returns": false, "note": "JavaScript's own test: should return false when it is a negative or fractional number (#593 number rule)" },
         { "args": [13945721823.0006], "returns": false, "note": "JavaScript's own test: should return false when it is a negative or fractional number (#593 number rule)" },
-        { "args": [-123456789010000], "returns": false, "note": "JavaScript docs example (not a non-negative safe integer)" }
+        { "args": [-123456789010000], "returns": false, "note": "JavaScript docs example (not a non-negative safe integer)" },
+        { "args": ["101436706510883"], "returns": false }
       ]
     },
     "parse": {

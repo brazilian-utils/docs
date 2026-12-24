@@ -164,6 +164,10 @@ export interface NativeSymbol {
   doc?: string;
   /** If this symbol is a re-export/alias, the symbol it points to. */
   aliasOf?: string;
+  /** The function that takes the options this one leaves out (see `LanguageAdapter.optionsSuffix`). */
+  withOptions?: NativeSymbol;
+  /** The other half of that pair: the function to call when no options are given. */
+  plain?: NativeSymbol;
   location?: { file: string; line: number };
   /** Adapter-specific data needed later (e.g. by the runner). */
   meta?: Record<string, unknown>;

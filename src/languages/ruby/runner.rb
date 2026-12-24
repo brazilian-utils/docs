@@ -1,6 +1,7 @@
 # Conformance runner for Ruby libs. Protocol: src/languages/shared/process-runner.ts
 # usage: ruby runner.rb <repo_root> <entry> [namespace]   (calls JSON on stdin)
 require "date"
+require "timeout"
 require_relative "loader"
 
 root, entry, namespace = ARGV
@@ -74,6 +75,7 @@ def fit_args(method, args)
   [args, kwargs]
 end
 
+CALL_SECONDS = 5
 fields = JSON.parse(ENV.fetch("DOCS_FIELDS", "{}"))
 results = input["calls"].map do |call|
   $renamed = renamed_in(call["symbol"].rpartition(".").first, fields)
@@ -90,7 +92,8 @@ results = input["calls"].map do |call|
   end
   args, kwargs = fitted
   begin
-    value = kwargs.empty? ? owner.public_send(meth, *args) : owner.public_send(meth, *args, **kwargs)
+    # A call that never ends is a failure of that case, not of the whole run.
+    value = Timeout.timeout(CALL_SECONDS) { kwargs.empty? ? owner.public_send(meth, *args) : owner.public_send(meth, *args, **kwargs) }
     { id: call["id"], ok: true, value: ApiValidatorLoader.to_json_value(value) }
   rescue StandardError => e
     { id: call["id"], ok: false, error: "#{e.class}: #{e.message}" }

@@ -116,7 +116,7 @@
       ],
       "params": [
         { "name": "value", "type": "string" },
-        { "name": "options", "type": "IsValidGtinOptions", "optional": true, "fields": [{ "name": "lengths", "type": "GtinLength[]", "optional": true }] }
+        { "name": "options", "type": "IsValidGtinOptions", "optional": true, "fields": [{ "name": "lengths", "type": "(8 | 12 | 13 | 14)[]", "optional": true }] }
       ],
       "returns": "boolean",
       "tests": [

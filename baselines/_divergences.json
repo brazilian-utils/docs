@@ -205,6 +205,7 @@
   ],
   "cns.isValid": [
     "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,ruby | rust",
     "dotnet,go,javascript,rust | ruby",
     "dotnet,go,ruby,rust | javascript",
     "javascript | ruby"
@@ -238,7 +239,6 @@
     "dotnet,go,ruby | javascript",
     "dotnet,go,ruby,rust | javascript",
     "dotnet,go,rust | javascript,ruby",
-    "dotnet,javascript | ruby",
     "dotnet,javascript,ruby | go,rust",
     "dotnet,javascript,ruby,rust | go",
     "dotnet,javascript,rust | ruby",
@@ -278,6 +278,12 @@
     "dotnet,go,javascript,ruby | rust",
     "go | javascript,ruby"
   ],
+  "date.addBusinessDays": [
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby,rust | javascript",
+    "javascript | ruby"
+  ],
   "date.convertToWords": [
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,go,javascript,rust | python | ruby",
@@ -288,7 +294,6 @@
   "date.differenceInBusinessDays": [
     "dotnet | go,javascript,ruby,rust",
     "dotnet,go,ruby,rust | javascript",
-    "dotnet,ruby,rust | javascript",
     "javascript | ruby"
   ],
   "date.getHolidays": [
@@ -297,7 +302,6 @@
   "date.isBusinessDay": [
     "dotnet | go,javascript,ruby,rust",
     "dotnet,go,ruby,rust | javascript",
-    "dotnet,ruby,rust | javascript",
     "javascript | ruby"
   ],
   "date.isHoliday": [
@@ -307,6 +311,12 @@
     "dotnet,go,ruby | javascript | rust",
     "dotnet,go,ruby,rust | javascript",
     "go,javascript,ruby | rust",
+    "javascript | ruby"
+  ],
+  "date.subBusinessDays": [
+    "dotnet | go,javascript,ruby,rust",
+    "dotnet,go,javascript,rust | ruby",
+    "dotnet,go,ruby,rust | javascript",
     "javascript | ruby"
   ],
   "email.isValid": [
@@ -466,7 +476,8 @@
     "javascript | ruby"
   ],
   "number.convertToWords": [
-    "dotnet | go,javascript,ruby,rust"
+    "dotnet | go,javascript,ruby,rust",
+    "javascript | ruby"
   ],
   "passport.format": [
     "dotnet,go,javascript,ruby,rust | erlang,python"
@@ -505,6 +516,7 @@
     "erlang | go,ruby | javascript,rust"
   ],
   "phone.isValidLandline": [
+    "dotnet,javascript,rust | go,ruby",
     "dotnet,ruby | go,javascript,rust",
     "dotnet,ruby,rust | go,javascript"
   ],
