@@ -7,6 +7,7 @@ import { which } from "../src/core/shell.js";
 import fs from "node:fs";
 import os from "node:os";
 import { getAdapter } from "../src/languages/registry.js";
+import { format } from "../src/core/ctype.js";
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
 
@@ -23,7 +24,7 @@ const params = (s: NativeSymbol | undefined) => s?.params.map((p) => `${p.rest ?
 describe("python extractor (ast)", async () => {
   const s = await extract("python", "pkg");
   it("finds module functions and facade re-exports, skips private modules/functions", () => {
-    assert.deepEqual(names(s), ["cep.format", "cpf.due", "cpf.format_cpf", "cpf.generate", "cpf.is_valid", "format_cep", "format_cpf", "is_valid_cpf", "legacy.validate", "star.impl.shout", "star.impl.whisper", "star.shout"]);
+    assert.deepEqual(names(s), ["cep.format", "cpf.due", "cpf.format_cpf", "cpf.generate", "cpf.is_valid", "cpf.is_valid_kind", "format_cep", "format_cpf", "is_valid_cpf", "legacy.validate", "star.impl.shout", "star.impl.whisper", "star.shout"]);
   });
   it("expands `from x import *`, honouring __all__", () => assert.equal(s.get("star.shout")?.aliasOf, "star.impl.shout"));
   it("links re-exports to their target and keeps the signature", () => {
@@ -35,6 +36,11 @@ describe("python extractor (ast)", async () => {
     assert.deepEqual(params(s.get("cpf.format_cpf")), ["cpf: str", "pad?(kw): bool"]);
     assert.deepEqual(params(s.get("cpf.generate")), ["count?: int", "...more?: str"]);
     assert.equal(s.get("cpf.format_cpf")?.returns, "Optional[str]");
+  });
+  it("reads a named type as what it stands for, also when imported", () => {
+    const [, kinds, region] = s.get("cpf.is_valid_kind")!.params.map((p) => format(getAdapter("python").mapType(p.typeNode, "param", s.get("cpf.is_valid_kind")!)));
+    assert.equal(kinds, '("person" | "company")[]?');
+    assert.equal(region, "1 | 2");
   });
   it("detects PEP 702 @deprecated", () => assert.equal(s.get("legacy.validate")?.deprecated, true));
 });

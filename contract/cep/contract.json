@@ -153,7 +153,7 @@
       "network": true,
       "params": [
         { "name": "cep", "type": "string | number" },
-        { "name": "options", "type": "GetAddressInfoByCepOptions", "optional": true, "fields": [{ "name": "providers", "type": "CepProvider[]", "optional": true }, { "name": "signal", "type": "AbortSignal", "optional": true }, { "name": "timeoutMs", "type": "number", "optional": true }] }
+        { "name": "options", "type": "GetAddressInfoByCepOptions", "optional": true, "fields": [{ "name": "providers", "type": "(\"viacep\" | \"widenet\" | \"brasilapi\")[]", "optional": true }, { "name": "signal", "type": "AbortSignal", "optional": true }, { "name": "timeoutMs", "type": "number", "optional": true }] }
       ],
       "returns": "AddressInfo"
     },
