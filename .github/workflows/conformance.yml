@@ -28,9 +28,9 @@ on:
     types: [lib-released]
   push:
     branches: [main]
-    paths: ["contract/**", "libs/**", "baselines/**", "schema/**", "site/**", "src/**", "package*.json", ".github/workflows/conformance.yml"]
+    paths: ["contract/**", "libs/**", "baselines/**", "schema/**", "site/**", "src/**", "tools/**", "package*.json", ".github/workflows/conformance.yml"]
   pull_request:
-    paths: ["contract/**", "libs/**", "baselines/**", "schema/**", "src/**", "package*.json", ".github/workflows/conformance.yml"]
+    paths: ["contract/**", "libs/**", "baselines/**", "schema/**", "src/**", "tools/**", "package*.json", ".github/workflows/conformance.yml"]
 
 # A push to main is never cancelled or replaced by a later run: its issues step is the only one
 # that opens the issues for that merge. A manual run keeps its inputs (its own group, never
@@ -108,6 +108,13 @@ jobs:
           npx tsx src/cli.ts diff --fail-on-new || status=$?
           cat output/diff.md >> "$GITHUB_STEP_SUMMARY"
           exit $status
+      # The formal models (contract/<domain>/model.spock), and what every lib answers compared with
+      # them. Fails on an answer no model has and contract/<domain>/known-divergences.json does not list.
+      - name: Formal models and traces (fails on new divergences)
+        if: ${{ !cancelled() }}
+        run: |
+          npm ci --prefix tools/spock
+          npx tsx src/cli.ts verify --summary "$GITHUB_STEP_SUMMARY"
       - name: Contract changes in this PR
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
