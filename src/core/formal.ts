@@ -17,7 +17,7 @@ import type { DiffLib } from "./differential.js";
 import type { Contract, RunnerCall, RunnerResult } from "./model.js";
 import { PACKAGE_ROOT } from "./paths.js";
 import { run } from "./shell.js";
-import { nativeArgs } from "./signature.js";
+import { nativeCall } from "./signature.js";
 import { slugOf } from "../../site/src/lib/usage-format.mjs";
 
 const SPOCK_DIR = path.join(PACKAGE_ROOT, "tools", "spock");
@@ -180,16 +180,22 @@ export interface LibTraces {
 export async function recordCalls(contract: Contract, lib: DiffLib, calls: FormalCall[]): Promise<LibTraces> {
   const { boundById } = bindLib(contract, lib.adapter, lib.ctx.lib, lib.surface);
   const tally = new Map<string, FnTally>();
-  const planned: Array<{ call: FormalCall; run: RunnerCall }> = [];
+  const planned: Array<{ call: FormalCall; id: string }> = [];
+  const runs: RunnerCall[] = [];
+  const refused: RunnerResult[] = [];
   const missing = new Set<string>();
   calls.forEach((call, i) => {
     const symbol = boundById.get(call.fn);
     if (!symbol) return void missing.add(call.fn);
-    planned.push({ call, run: { id: `v${i}`, symbol, args: nativeArgs(contract.functions.get(call.fn)!, symbol, lib.adapter, call.args) } });
+    const id = `v${i}`;
+    planned.push({ call, id });
+    const native = nativeCall(contract.functions.get(call.fn)!, symbol, lib.adapter, call.args);
+    if (native.unsupported) refused.push({ id, ok: false, error: native.unsupported, unsupported: true });
+    else runs.push({ id, symbol: native.symbol, args: native.args });
   });
-  const results = new Map((planned.length ? await lib.adapter.runner!.run(lib.ctx, planned.map((p) => p.run)) : []).map((r) => [r.id, r]));
+  const results = new Map([...refused, ...(runs.length ? await lib.adapter.runner!.run(lib.ctx, runs) : [])].map((r) => [r.id, r]));
   const recorded: Recorded[] = [];
-  for (const { call, run: { id } } of planned) {
+  for (const { call, id } of planned) {
     const answer = results.get(id) ?? { id, ok: false as const, error: "no result", unsupported: true };
     const t = tally.get(call.fn) ?? { followed: 0, unsupported: 0 };
     tally.set(call.fn, t);
