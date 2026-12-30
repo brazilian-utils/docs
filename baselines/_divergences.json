@@ -233,7 +233,8 @@
     "dotnet,javascript | go | python | ruby | rust",
     "dotnet,javascript,ruby | go | python | rust",
     "dotnet,javascript,ruby,rust | go | python",
-    "dotnet,ruby,rust | go | javascript | python"
+    "dotnet,ruby,rust | go | javascript | python",
+    "javascript | python,ruby"
   ],
   "currency.format": [
     "dotnet | go | javascript | python | ruby",

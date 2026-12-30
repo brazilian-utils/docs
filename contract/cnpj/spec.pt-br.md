@@ -81,7 +81,7 @@ Exemplos:
 
 - Válido: `03560714000142` (CNPJ numérico válido)
 - Válido: `9359QAG9000184` (CNPJ alfanumérico válido)
-- `03.560.714/0001-42`: decisão pendente. A referência (JS) aceita, as outras bibliotecas não.
+- Válido: `03.560.714/0001-42` (a máscara é ignorada)
 - Inválido: `00111222000133` (dígitos verificadores inválidos)
 - Inválido: `12ABC34501DE3X` (os dígitos verificadores devem ser numéricos)
 - Inválido: `12ABC34501DE3` (deve conter exatamente 14 caracteres)

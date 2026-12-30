@@ -26,7 +26,7 @@
           "- A value with no characters the version keeps (empty, or only symbols) returns an empty string even with `options.pad`. Until 2.4.0 `pad` returned the whole zero mask (`00.000.000/0000-00`).",
           "- The value is read up to 14 characters: characters past the 14th are dropped, also with `options.pad`.",
           "- Since July 2026 new CNPJs may be alphanumeric. The default `version: 1` drops their letters, so pass `version: 2` to keep them. A number loses its leading zeros: pass a string, or use `options.pad`, for a CNPJ that starts with `0`.",
-          "- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has. It returns an empty string for empty or invalid input. The other libraries return `null`."
+          "- It formats only the characters an incomplete value has. It returns an empty string for empty or invalid input."
         ],
         "pt-BR": [
           "Formata um CNPJ como `00.000.000/0000-00`.",
@@ -38,7 +38,7 @@
           "- Um valor sem nenhum caractere que a versão mantém (vazio, ou só símbolos) retorna uma string vazia mesmo com `options.pad`. Até a 2.4.0, `pad` retornava a máscara inteira de zeros (`00.000.000/0000-00`).",
           "- O valor é lido até 14 caracteres: os caracteres depois do 14º são descartados, também com `options.pad`.",
           "- Desde julho de 2026 os novos CNPJs podem ser alfanuméricos. A `version: 1` padrão descarta as letras deles; passe `version: 2` para mantê-las. Um número perde os zeros à esquerda: passe uma string, ou use `options.pad`, para um CNPJ que começa com `0`.",
-          "- Decisão pendente (findings §2 #2, #3): a referência (JS) formata só os caracteres que um valor incompleto tem. Ela retorna uma string vazia para entrada vazia ou inválida. As outras bibliotecas retornam `null`."
+          "- Formata só os caracteres que um valor incompleto tem. Retorna uma string vazia para entrada vazia ou inválida."
         ]
       },
       "references": [
@@ -151,7 +151,9 @@
         { "args": ["24522200000174"], "returns": "24.522.200/0001-74", "note": "JavaScript docs example" },
         { "args": ["245222000174", { "pad": true }], "returns": "00.245.222/0001-74", "note": "JavaScript docs example" },
         { "args": ["12345678000195", { "obfuscate": true }], "returns": "**.345.678/0001-**", "note": "JavaScript docs example" },
-        { "args": ["12OUT345000199"], "returns": "12.345.000/199", "note": "docs note: the default version 1 keeps digits only, so the letters of an alphanumeric CNPJ are dropped and the rest is masked as a partial value" }
+        { "args": ["12OUT345000199"], "returns": "12.345.000/199", "note": "docs note: the default version 1 keeps digits only, so the letters of an alphanumeric CNPJ are dropped and the rest is masked as a partial value" },
+        { "name": "decision-incomplete", "args": ["123"], "returns": "12.3", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does" },
+        { "name": "decision-no-digits", "args": ["--"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null" }
       ]
     },
     "generate": {
@@ -279,7 +281,7 @@
           "- Since July 2026 new CNPJs may be alphanumeric, which the default `version: 1` rejects. Pass `version: 2` to accept them.",
           "- The official character set of the alphanumeric CNPJ is the capital letters `A` to `Z` and the digits; the 2 check digits are always digits. A lower case letter is accepted only as input normalization, like a mask character: the value is upper-cased first.",
           "- The Ex1 of question 23 of the Receita Federal Q&A on the alphanumeric CNPJ, `AA345678/0003-29`, is a misprint: its check digits are `86`, so it is rejected.",
-          "- Pending decision (findings §2 #1): the reference (JS) ignores the formatting characters (`.`, `-`, `/`) and whitespace around and between groups. The other libraries accept digits only."
+          "- It ignores the formatting characters (`.`, `-`, `/`) and whitespace around and between groups."
         ],
         "pt-BR": [
           "Valida um CNPJ: 12 caracteres de base e 2 dígitos verificadores por módulo 11.",
@@ -289,7 +291,7 @@
           "- Desde julho de 2026 os novos CNPJs podem ser alfanuméricos, o que a `version: 1` padrão rejeita. Passe `version: 2` para aceitá-los.",
           "- O conjunto oficial de caracteres do CNPJ alfanumérico são as letras maiúsculas `A` a `Z` e os dígitos; os 2 dígitos verificadores são sempre dígitos. Uma letra minúscula é aceita só como normalização da entrada, como um caractere da máscara: o valor é convertido para maiúsculas antes.",
           "- O Ex1 da pergunta 23 das Perguntas e Respostas da Receita Federal sobre o CNPJ alfanumérico, `AA345678/0003-29`, é um erro de impressão: seus dígitos verificadores são `86`, então é rejeitado.",
-          "- Decisão pendente (findings §2 #1): a referência (JS) ignora os caracteres de formatação (`.`, `-`, `/`) e os espaços em branco em volta dos grupos e entre eles. As outras bibliotecas aceitam somente dígitos."
+          "- Ignora os caracteres de formatação (`.`, `-`, `/`) e os espaços em branco em volta dos grupos e entre eles."
         ]
       },
       "references": [
@@ -345,7 +347,8 @@
         { "args": ["q0slfmbd7vx439", { "version": 2 }], "returns": true, "note": "JavaScript's own test: should return true when is a lowercase alphanumeric CNPJ" },
         { "args": ["1z000000000039", { "version": 2 }], "returns": true, "note": "JavaScript's own test: should return true when the lowercase letter is exactly the boundary z, which must still be uppercased and counted" },
         { "args": ["15515147234255"], "returns": false, "note": "JavaScript docs example" },
-        { "args": ["q0slfmbd7vx439"], "returns": false, "note": "default version 1 rejects an alphanumeric CNPJ" }
+        { "args": ["q0slfmbd7vx439"], "returns": false, "note": "default version 1 rejects an alphanumeric CNPJ" },
+        { "name": "decision-masked", "args": ["03.560.714/0001-42"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
       ]
     },
     "parse": {

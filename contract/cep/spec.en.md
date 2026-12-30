@@ -40,7 +40,7 @@ The Correios assign each state one or more blocks of CEPs. `cep.getState` reads 
 ## Examples
 
 - Valid: `01310200`
-- `01310-200`: pending decision. The reference (JS) accepts it, the other libraries do not.
+- Valid: `01310-200` (the mask is ignored)
 - Invalid: `12345` (must contain exactly `8` characters)
 - Invalid: `123456789` (must contain exactly `8` characters)
 - Invalid: `abcdefgh` (must contain only digits)

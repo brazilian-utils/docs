@@ -23,7 +23,7 @@
           "- `options.pad` first left-pads the value with zeros to 20 digits.",
           "- A number is read only when it is a safe non-negative integer. A negative, fractional, non-finite or unsafe number returns an empty string (2.4.0 read the digits of any number, sign and decimal point dropped).",
           "- An empty value, or one without digits, returns an empty string even with `pad`. Until 2.4.0 `pad` returned the whole zero mask.",
-          "- Pending decision (findings §2 #2, #3): the reference (JS) formats only the characters an incomplete value has. It returns an empty string for empty or invalid input. The other libraries return `null`."
+          "- It formats only the characters an incomplete value has. It returns an empty string for empty or invalid input."
         ],
         "pt-BR": [
           "Formata um número de processo judicial com a máscara do CNJ `NNNNNNN-DD.AAAA.J.TR.OOOO`.",
@@ -32,7 +32,7 @@
           "- `options.pad` primeiro completa o valor com zeros à esquerda até 20 dígitos.",
           "- Um número só é lido se for um inteiro seguro não negativo. Número negativo, fracionário, não finito ou inseguro retorna uma string vazia (a 2.4.0 lia os dígitos de qualquer número, descartando sinal e ponto decimal).",
           "- Um valor vazio, ou sem dígitos, retorna uma string vazia mesmo com `pad`. Até a 2.4.0 o `pad` retornava a máscara toda de zeros.",
-          "- Decisão pendente (findings §2 #2, #3): a referência (JS) formata só os caracteres que um valor incompleto tem. Ela retorna uma string vazia para entrada vazia ou inválida. As outras bibliotecas retornam `null`."
+          "- Formata só os caracteres que um valor incompleto tem. Retorna uma string vazia para entrada vazia ou inválida."
         ]
       },
       "references": ["https://atos.cnj.jus.br/atos/detalhar/119"],
@@ -78,7 +78,9 @@
         { "args": [9007199254740992], "returns": "", "note": "JavaScript's own test: should return an empty string when it is a negative, fractional or unsafe number (#593 number rule)" },
         { "name": "pad", "args": ["20802520125150049", { "pad": true }], "returns": "0002080-25.2012.5.15.0049", "note": "JavaScript docs example" },
         { "name": "empty-with-pad", "args": ["", { "pad": true }], "returns": "", "note": "changed in 2.5.0 (#615): a value with no digits gives an empty string even with pad" },
-        { "name": "no-digits-with-pad", "args": ["abc", { "pad": true }], "returns": "", "note": "changed in 2.5.0 (#615): a value with no digits gives an empty string even with pad" }
+        { "name": "no-digits-with-pad", "args": ["abc", { "pad": true }], "returns": "", "note": "changed in 2.5.0 (#615): a value with no digits gives an empty string even with pad" },
+        { "name": "decision-incomplete", "args": ["12345678"], "returns": "1234567-8", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format goes as far as the value does" },
+        { "name": "decision-no-digits", "args": ["--"], "returns": "", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: format of a value with nothing to format is an empty string, not null" }
       ]
     },
     "generate": {
@@ -134,7 +136,7 @@
           "- Accepts the 20 digits bare or with the CNJ mask, and only a string (a number is invalid). Whitespace, `.`, `-` and `/` (the mask characters `cpf.isValid` reads), in any run, are accepted between the `NNNNNNN`, `DD`, `AAAA`, `J`, `TR` and `OOOO` fields, or omitted, so `0002080-25.2012.515.0049` (`J` and `TR` fused) is valid. Whitespace around the value is ignored. A separator inside a field (`000208-0252012.5.15.0049`), at the start or the end of the value, any other character (`_`) and a letter make it invalid. Until 2.4.0 a slash between the fields made it invalid, so `0002080/25.2012.5.15.0049` was `false`.",
           "- The check digits follow art. 1º § 2º and Anexo VIII (\"Cálculo do dígito verificador\") of Resolução CNJ 65/2008. The TRF da 6ª Região (`4.06`) is valid per Resolução CNJ 477/2022.",
           "- The TRF6 example printed in Anexo II, `0000100-15.2008.406.0000`, is fictitious, as the Anexo says. Written in the `NNNNNNN-DD.AAAA.J.TR.OOOO` form its check digits are 68, not 15, so the function accepts `0000100-68.2008.4.06.0000` and rejects the printed one.",
-          "- Pending decision (findings §2 #7): Go, Python, Ruby and Rust reject numbers that the reference (JS) generates for the current year. The segment/tribunal rules need to be reconciled."
+          "- The filing year (`AAAA`) is not limited: a number of the current year or of a later one is valid when its segment, tribunal and check digits are."
         ],
         "pt-BR": [
           "Valida um número de processo judicial (Resolução CNJ nº 65/2008). Verifica o formato `NNNNNNN-DD.AAAA.J.TR.OOOO`, os dígitos verificadores `DD` (ISO 7064 MOD 97-10) e o par `J`/`TR`.",
@@ -144,7 +146,7 @@
           "- Aceita os 20 dígitos sem máscara ou com a máscara do CNJ, e só string (um número é inválido). Espaço em branco, `.`, `-` e `/` (os caracteres de máscara que `cpf.isValid` lê), em qualquer sequência, são aceitos entre os campos `NNNNNNN`, `DD`, `AAAA`, `J`, `TR` e `OOOO`, ou omitidos, então `0002080-25.2012.515.0049` (`J` e `TR` juntos) é válido. Espaços nas pontas são ignorados. Um separador dentro de um campo (`000208-0252012.5.15.0049`), no começo ou no fim do valor, qualquer outro caractere (`_`) e uma letra tornam o valor inválido. Até a 2.4.0 uma barra entre os campos o tornava inválido, então `0002080/25.2012.5.15.0049` era `false`.",
           "- Os dígitos verificadores seguem o art. 1º § 2º e o Anexo VIII (\"Cálculo do dígito verificador\") da Resolução CNJ 65/2008. O TRF da 6ª Região (`4.06`) é válido conforme a Resolução CNJ 477/2022.",
           "- O exemplo do TRF6 impresso no Anexo II, `0000100-15.2008.406.0000`, é fictício, como o próprio Anexo diz. Escrito na forma `NNNNNNN-DD.AAAA.J.TR.OOOO`, os dígitos verificadores dele são 68, não 15, então a função aceita `0000100-68.2008.4.06.0000` e rejeita o impresso.",
-          "- Decisão pendente (findings §2 #7): Go, Python, Ruby e Rust rejeitam números que a referência (JS) gera para o ano atual. As regras de segmento/tribunal precisam ser conciliadas."
+          "- O ano do ajuizamento (`AAAA`) não tem limite: um número do ano atual ou de um ano seguinte é válido quando o segmento, o tribunal e os dígitos verificadores são válidos."
         ]
       },
       "references": ["https://atos.cnj.jus.br/atos/detalhar/119", "https://atos.cnj.jus.br/atos/detalhar/4781"],
@@ -202,7 +204,10 @@
         { "args": ["0002080_25.2012.5.15.0049"], "returns": false, "note": "JavaScript's own test: when the mask uses a character outside whitespace, `.`, `-` and `/`" },
         { "name": "space-separated-fields", "args": ["0002080 25 2012 5 15 0049"], "returns": true, "note": "JavaScript's own test: should accept a generated number whatever mask separates its fields" },
         { "name": "mixed-separators", "args": ["0002080.25-2012 5/15.0049"], "returns": true, "note": "JavaScript's own test: should accept a generated number whatever mask separates its fields" },
-        { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" }
+        { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" },
+        { "name": "decision-year-2026-state", "args": ["1234567-42.2026.8.26.0100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
+        { "name": "decision-year-2026-labor", "args": ["7654321-88.2026.5.02.0011"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
+        { "name": "decision-year-2026-federal", "args": ["0001234-20.2026.4.03.6100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" }
       ]
     },
     "parse": {

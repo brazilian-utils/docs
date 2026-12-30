@@ -18,14 +18,14 @@
         "en": [
           "Formats a passport number: upper-cased, without symbols, capped at 8 characters (the same operation as `passport.parse`).",
           "",
-          "- Pending decision (findings §1b, §2 #8): the reference (JS) upper-cases lowercase and masked input. Erlang and Python accept only the strict uppercase form.",
+          "- It upper-cases lowercase and masked input.",
           "- It is an alias of `passport.parse`: it does not check the number, so a partial value (`AB12`) is formatted as it is.",
           "- A value that is not a string (for example a number) returns an empty string: a number is never a passport number, since the series is two letters."
         ],
         "pt-BR": [
           "Formata um número de passaporte: em maiúsculas, sem símbolos, com no máximo 8 caracteres (a mesma operação de `passport.parse`).",
           "",
-          "- Decisão pendente (findings §1b, §2 #8): a referência (JS) converte para maiúsculas a entrada em minúsculas e com máscara. Erlang e Python aceitam apenas a forma estrita em maiúsculas.",
+          "- Converte para maiúsculas a entrada em minúsculas e com máscara.",
           "- É um apelido de `passport.parse`: não confere o número, então um valor incompleto (`AB12`) é formatado como está.",
           "- Um valor que não é string (por exemplo, um número) retorna uma string vazia: um número nunca é um número de passaporte, pois a série são duas letras."
         ]
@@ -54,7 +54,8 @@
         { "args": ["acd1"], "returns": "ACD1", "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters" },
         { "args": ["acd12"], "returns": "ACD12", "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters" },
         { "args": ["acd127"], "returns": "ACD127", "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters" },
-        { "args": ["acd1273"], "returns": "ACD1273", "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters" }
+        { "args": ["acd1273"], "returns": "ACD1273", "note": "JavaScript's own test: should return the formatted passport when passport has lowercase letters" },
+        { "name": "decision-lowercase", "args": ["ab123456"], "returns": "AB123456", "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted" }
       ]
     },
     "generate": {
@@ -86,7 +87,7 @@
           "",
           "- There is no check digit, so a well-formed number is not necessarily a real passport.",
           "- A numeric value is never valid, since it cannot start with the two letters.",
-          "- Pending decision (findings §1b, §2 #8): the reference (JS) is case-insensitive and ignores symbols (`ab123456`, `AB-123.456` are valid). Erlang and Python accept only the strict uppercase form.",
+          "- It is case-insensitive and ignores symbols (`ab123456`, `AB-123.456` are valid).",
           "- The layout's only official source is the Polícia Federal FAQ (\"duas letras ... e por seis dígitos subsequentes\", example CS265436). Neither Decreto 5.978/2006 nor IN 173-DG/PF/2020 defines the number, and the FAQ forbids no letter, so none is rejected."
         ],
         "pt-BR": [
@@ -94,7 +95,7 @@
           "",
           "- Não há dígito verificador, então um número bem formado não é necessariamente um passaporte real.",
           "- Um valor numérico nunca é válido (ele não pode começar com as duas letras).",
-          "- Decisão pendente (findings §1b, §2 #8): a referência (JS) não diferencia maiúsculas de minúsculas e ignora símbolos (`ab123456` e `AB-123.456` são válidos). Erlang e Python aceitam apenas a forma estrita em maiúsculas.",
+          "- Não diferencia maiúsculas de minúsculas e ignora símbolos (`ab123456` e `AB-123.456` são válidos).",
           "- A única fonte oficial do formato é a FAQ da Polícia Federal (\"duas letras ... e por seis dígitos subsequentes\", exemplo CS265436). Nem o Decreto 5.978/2006 nem a IN 173-DG/PF/2020 definem o número, e a FAQ não proíbe nenhuma letra, então nenhuma é rejeitada."
         ]
       },
@@ -115,7 +116,8 @@
         { "args": ["CS265436"], "returns": true, "note": "the example of the Polícia Federal FAQ" },
         { "args": ["DC-221345extra"], "returns": false, "note": "JavaScript docs example: trailing letters make the sanitized value longer than 2 letters and 6 digits" },
         { "args": ["AB-123.456"], "returns": true, "note": "JavaScript docs example (symbols are ignored)" },
-        { "args": ["12345678"], "returns": false, "note": "JavaScript docs example" }
+        { "args": ["12345678"], "returns": false, "note": "JavaScript docs example" },
+        { "name": "decision-lowercase-masked", "args": ["ab-123456"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted" }
       ]
     },
     "parse": {

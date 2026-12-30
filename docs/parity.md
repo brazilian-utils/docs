@@ -8,13 +8,13 @@ Measured on **2026-12-24**, on the default branch of each library, at the commit
 
 | Library | ✅ Conforms | ❔ Not verified | ❌ Fails cases | ⚠️ Other signature | ⬜ Missing | ➖ Waived | Cases: pass / fail / not run | Commit | Commit date |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5033 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
-| Python | 9 | 0 | 31 | 7 | 135 | 0 | 499 / 494 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 52 | 9 | 75 | 2 | 44 | 0 | 2118 / 564 / 1363 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2589 / 1019 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1732 / 477 / 1786 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2194 / 684 / 1078 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
-| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 340 / 352 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
+| JavaScript | 173 | 7 | 0 | 0 | 0 | 2 | 5058 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
+| Python | 9 | 0 | 31 | 7 | 135 | 0 | 504 / 515 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
+| Go | 51 | 9 | 76 | 2 | 44 | 0 | 2137 / 570 / 1364 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 26 | 4 | 103 | 5 | 44 | 0 | 2598 / 1036 / 159 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 53 | 30 | 49 | 5 | 45 | 0 | 1741 / 492 / 1788 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 39 | 9 | 85 | 3 | 46 | 0 | 2212 / 691 / 1079 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 341 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 Each row adds up to the 182 functions of the contract.
 
@@ -29,27 +29,27 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`cpf.format`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ❌ 28 | ✅ | ❌ 28 | ❌ 13 | ❌ 4 | ❌ 28 |
+| [`cpf.format`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ❌ 30 | ✅ | ❌ 30 | ❌ 15 | ❌ 4 | ❌ 30 |
 | [`cpf.generate`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [`cpf.getInfo`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| [`cpf.isValid`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ❌ 5 | ❌ 3 | ❌ 5 | ❌ 5 | ❌ 3 | ❌ 5 |
+| [`cpf.isValid`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ❌ 6 | ❌ 3 | ❌ 6 | ❌ 6 | ❌ 3 | ❌ 6 |
 | [`cpf.parse`](https://brazilian-utils.com.br/utils/cpf/) | ✅ | ⬜ | ✅ | ❌ 2 | ✅ | ✅ | ⬜ |
 | [`cnh.format`](https://brazilian-utils.com.br/utils/cnh/) | ✅ | ⬜ | ✅ | ❌ 11 | ✅ | ❌ 1 | ⬜ |
 | [`cnh.generate`](https://brazilian-utils.com.br/utils/cnh/) | ✅ | ⬜ | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | [`cnh.isValid`](https://brazilian-utils.com.br/utils/cnh/) | ✅ | ❌ 5 | ❌ 3 | ❌ 3 | ❌ 3 | ❌ 3 | ❌ 5 |
 | [`cnh.parse`](https://brazilian-utils.com.br/utils/cnh/) | ✅ | ⬜ | ✅ | ❌ 2 | ✅ | ❌ 1 | ⬜ |
-| [`voterId.format`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ❌ 24 | ❌ 20 | ❌ 26 | ❌ 21 | ❌ 23 | ❌ 26 |
+| [`voterId.format`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ❌ 25 | ❌ 20 | ❌ 27 | ❌ 22 | ❌ 24 | ❌ 27 |
 | [`voterId.generate`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ✅ | ✅ | ✅ | ❔ | ❔ | ✅ |
 | [`voterId.getInfo`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| [`voterId.isValid`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ❌ 18 | ❌ 18 | ❌ 18 | ❌ 18 | ❌ 18 | ❌ 18 |
+| [`voterId.isValid`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ❌ 19 | ❌ 18 | ❌ 19 | ❌ 19 | ❌ 19 | ❌ 19 |
 | [`voterId.parse`](https://brazilian-utils.com.br/utils/voter-id/) | ✅ | ⬜ | ❌ 3 | ❌ 4 | ❌ 3 | ❌ 3 | ⬜ |
-| [`pis.format`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ❌ 54 | ❌ 30 | ❌ 55 | ❌ 31 | ❌ 31 | ❌ 54 |
+| [`pis.format`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ❌ 56 | ❌ 31 | ❌ 57 | ❌ 33 | ❌ 33 | ❌ 56 |
 | [`pis.generate`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [`pis.isValid`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ❌ 6 | ❌ 5 | ❌ 5 | ❌ 5 | ❌ 5 | ❌ 6 |
+| [`pis.isValid`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ❌ 7 | ❌ 6 | ❌ 6 | ❌ 6 | ❌ 6 | ❌ 7 |
 | [`pis.parse`](https://brazilian-utils.com.br/utils/pis/) | ✅ | ⬜ | ✅ | ❌ 1 | ✅ | ✅ | ⬜ |
 | [`passport.format`](https://brazilian-utils.com.br/utils/passport/) | ✅ | ❌ 17 | ✅ | ✅ | ✅ | ✅ | ❌ 17 |
 | [`passport.generate`](https://brazilian-utils.com.br/utils/passport/) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [`passport.isValid`](https://brazilian-utils.com.br/utils/passport/) | ✅ | ❌ 4 | ✅ | ✅ | ❌ 1 | ✅ | ❌ 4 |
+| [`passport.isValid`](https://brazilian-utils.com.br/utils/passport/) | ✅ | ❌ 5 | ✅ | ✅ | ❌ 1 | ✅ | ❌ 5 |
 | [`passport.parse`](https://brazilian-utils.com.br/utils/passport/) | ✅ | ⬜ | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | [`cns.format`](https://brazilian-utils.com.br/utils/cns/) | ✅ | ⬜ | ✅ | ❌ 5 | ✅ | ❌ 1 | ⬜ |
 | [`cns.isValid`](https://brazilian-utils.com.br/utils/cns/) | ✅ | ⬜ | ❌ 1 | ❌ 4 | ❌ 1 | ❌ 4 | ⬜ |
@@ -68,16 +68,16 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`cnpj.format`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ❌ 36 | ✅ | ❌ 36 | ❌ 18 | ❌ 7 | ❌ 36 |
+| [`cnpj.format`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ❌ 38 | ✅ | ❌ 38 | ❌ 20 | ❌ 7 | ❌ 38 |
 | [`cnpj.generate`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ❌ 5 | ✅ | ✅ | ⚠️ | ✅ | ❌ 5 |
 | [`cnpj.getInfo`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| [`cnpj.isValid`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ❌ 5 | ❌ 3 | ❌ 3 | ❌ 2 | ❌ 4 | ❌ 4 |
+| [`cnpj.isValid`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ❌ 6 | ❌ 3 | ❌ 4 | ❌ 2 | ❌ 4 | ❌ 5 |
 | [`cnpj.parse`](https://brazilian-utils.com.br/utils/cnpj/) | ✅ | ⬜ | ✅ | ❌ 3 | ✅ | ✅ | ⬜ |
 | [`ie.isValid`](https://brazilian-utils.com.br/utils/ie/) | ✅ | ⬜ | ❔ | ⚠️ | ❌ 83 | ❌ 83 | ⬜ |
 | [`legalNature.format`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ⬜ | ✅ | ❌ 7 | ✅ | ✅ | ⬜ |
 | [`legalNature.generate`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ⬜ | ✅ | ✅ | ✅ | ✅ | ⬜ |
 | [`legalNature.get`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ⬜ | ❌ 5 | ❌ 4 | ❔ | ❌ 5 | ⬜ |
-| [`legalNature.getDescription`](https://brazilian-utils.com.br/utils/legal-nature/) | ➖ | ✅ | ✅ | ✅ | ✅ | ✅ | ⬜ |
+| [`legalNature.getDescription`](https://brazilian-utils.com.br/utils/legal-nature/) | ➖ | ✅ | ❌ 1 | ✅ | ✅ | ✅ | ⬜ |
 | [`legalNature.isValid`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ❌ 22 | ❌ 13 | ❌ 12 | ❌ 13 | ❌ 14 | ⬜ |
 | [`legalNature.list`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ❌ 1 | ✅ | ❌ 1 | ❔ | ❌ 1 | ⬜ |
 | [`legalNature.listByCategory`](https://brazilian-utils.com.br/utils/legal-nature/) | ✅ | ⬜ | ❌ 1 | ❌ 2 | ❔ | ❌ 2 | ⬜ |
@@ -154,7 +154,7 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`currency.convertToWords`](https://brazilian-utils.com.br/utils/currency/) | ✅ | ❌ 31 | ❌ 7 | ❌ 2 | ❌ 6 | ❌ 5 | ⬜ |
+| [`currency.convertToWords`](https://brazilian-utils.com.br/utils/currency/) | ✅ | ❌ 32 | ❌ 7 | ❌ 3 | ❌ 6 | ❌ 5 | ⬜ |
 | [`currency.format`](https://brazilian-utils.com.br/utils/currency/) | ✅ | ❌ 37 | ❌ 4 | ❌ 15 | ✅ | ❌ 3 | ⬜ |
 | [`currency.parse`](https://brazilian-utils.com.br/utils/currency/) | ✅ | ⬜ | ❌ 4 | ❌ 3 | ❌ 1 | ❌ 5 | ⬜ |
 | [`boleto.format`](https://brazilian-utils.com.br/utils/boleto/) | ✅ | ⬜ | ❌ 5 | ❌ 7 | ❌ 1 | ❌ 6 | ⬜ |
@@ -181,12 +181,12 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`cep.format`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ❌ 13 | ❌ 8 | ❌ 13 | ❌ 10 | ❌ 2 | ❌ 13 |
+| [`cep.format`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ❌ 15 | ❌ 9 | ❌ 15 | ❌ 12 | ❌ 2 | ❌ 15 |
 | [`cep.generate`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [`cep.getAddressInfo`](https://brazilian-utils.com.br/utils/cep/) | ❔ | ⚠️ | ❔ | ❔ | ❔ | ❔ | ⬜ |
 | [`cep.getInfoByAddress`](https://brazilian-utils.com.br/utils/cep/) | ❔ | ⚠️ | ❔ | ⚠️ | ❔ | ❔ | ⬜ |
 | [`cep.getState`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| [`cep.isValid`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ❌ 10 | ❌ 9 | ❌ 10 | ❌ 9 | ❌ 1 | ❌ 10 |
+| [`cep.isValid`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ❌ 11 | ❌ 10 | ❌ 11 | ❌ 10 | ❌ 1 | ❌ 11 |
 | [`cep.parse`](https://brazilian-utils.com.br/utils/cep/) | ✅ | ⬜ | ✅ | ❌ 2 | ✅ | ✅ | ⬜ |
 | [`state.getByIbgeCode`](https://brazilian-utils.com.br/utils/state/) | ✅ | ⚠️ | ❌ 5 | ❌ 1 | ⚠️ | ❌ 5 | ⬜ |
 | [`state.getCapital`](https://brazilian-utils.com.br/utils/state/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -205,7 +205,7 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`phone.format`](https://brazilian-utils.com.br/utils/phone/) | ✅ | ❌ 15 | ❌ 3 | ❌ 100 | ❌ 2 | ❌ 2 | ❌ 15 |
+| [`phone.format`](https://brazilian-utils.com.br/utils/phone/) | ✅ | ❌ 16 | ❌ 3 | ❌ 100 | ❌ 2 | ❌ 2 | ❌ 16 |
 | [`phone.generate`](https://brazilian-utils.com.br/utils/phone/) | ✅ | ❌ 1 | ❌ 4 | ❌ 2 | ❌ 3 | ❌ 1 | ❌ 3 |
 | [`phone.isValid`](https://brazilian-utils.com.br/utils/phone/) | ✅ | ⚠️ | ❌ 1 | ❌ 21 | ❔ | ❌ 9 | ❌ 39 |
 | [`phone.isValidLandline`](https://brazilian-utils.com.br/utils/phone/) | ✅ | ⬜ | ✅ | ❌ 4 | ❌ 2 | ❌ 4 | ⬜ |
@@ -222,7 +222,7 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`licensePlate.convertToMercosul`](https://brazilian-utils.com.br/utils/license-plate/) | ✅ | ❌ 8 | ✅ | ✅ | ✅ | ✅ | ❌ 8 |
+| [`licensePlate.convertToMercosul`](https://brazilian-utils.com.br/utils/license-plate/) | ✅ | ❌ 9 | ✅ | ✅ | ✅ | ✅ | ❌ 9 |
 | [`licensePlate.format`](https://brazilian-utils.com.br/utils/license-plate/) | ✅ | ❌ 17 | ❌ 8 | ❌ 15 | ❌ 17 | ❌ 17 | ❌ 17 |
 | [`licensePlate.generate`](https://brazilian-utils.com.br/utils/license-plate/) | ✅ | ❌ 4 | ❌ 3 | ❌ 4 | ❌ 2 | ❌ 3 | ❌ 4 |
 | [`licensePlate.getFormat`](https://brazilian-utils.com.br/utils/license-plate/) | ✅ | ✅ | ❌ 3 | ✅ | ✅ | ✅ | ❌ 11 |
@@ -236,7 +236,7 @@ Each row adds up to the 182 functions of the contract.
 
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`legalProcess.format`](https://brazilian-utils.com.br/utils/legal-process/) | ✅ | ❌ 25 | ❌ 21 | ❌ 25 | ❌ 22 | ❌ 22 | ⬜ |
+| [`legalProcess.format`](https://brazilian-utils.com.br/utils/legal-process/) | ✅ | ❌ 27 | ❌ 22 | ❌ 27 | ❌ 24 | ❌ 24 | ⬜ |
 | [`legalProcess.generate`](https://brazilian-utils.com.br/utils/legal-process/) | ✅ | ❌ 6 | ✅ | ❌ 2 | ❔ | ❔ | ⬜ |
 | [`legalProcess.getInfo`](https://brazilian-utils.com.br/utils/legal-process/) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | [`legalProcess.isValid`](https://brazilian-utils.com.br/utils/legal-process/) | ✅ | ❌ 25 | ❌ 22 | ❌ 22 | ❌ 22 | ❌ 22 | ⬜ |
@@ -247,7 +247,7 @@ Each row adds up to the 182 functions of the contract.
 | Function | JavaScript | Python | Go | Ruby | Rust | .NET | Erlang |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | [`date.addBusinessDays`](https://brazilian-utils.com.br/utils/date/) | ❔ | ⬜ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⬜ |
-| [`date.convertToWords`](https://brazilian-utils.com.br/utils/date/) | ✅ | ❌ 32 | ❌ 2 | ❌ 4 | ✅ | ❌ 1 | ⬜ |
+| [`date.convertToWords`](https://brazilian-utils.com.br/utils/date/) | ✅ | ❌ 33 | ❌ 2 | ❌ 4 | ✅ | ❌ 1 | ⬜ |
 | [`date.differenceInBusinessDays`](https://brazilian-utils.com.br/utils/date/) | ❔ | ⬜ | ❔ | ❔ | ❔ | ❔ | ⬜ |
 | [`date.getHolidays`](https://brazilian-utils.com.br/utils/date/) | ✅ | ⬜ | ❌ 8 | ⚠️ | ❔ | ❌ 8 | ⬜ |
 | [`date.isBusinessDay`](https://brazilian-utils.com.br/utils/date/) | ❔ | ⬜ | ❔ | ❔ | ❔ | ❔ | ⬜ |

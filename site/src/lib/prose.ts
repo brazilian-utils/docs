@@ -18,7 +18,6 @@ export function splitPending(markdown: string) {
 const FINDINGS: Record<string, string> = {
   '1': '1-cases-in-the-contract-that-some-libraries-fail',
   '1b': '1b-found-by-the-506-cases-added-from-the-js-reference-tests',
-  '2': '2-decisions-needed-not-encoded-yet',
 };
 
 /** "(findings §2 #1): text" → "Text See [the open decision in docs/findings.md](…)." */
