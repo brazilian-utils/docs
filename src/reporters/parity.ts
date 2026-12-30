@@ -62,6 +62,8 @@ const TEXT = {
     },
     waivers: "Waived on purpose",
     noWaivers: "None.",
+    known: "Known differences",
+    knownIntro: "Cases a library fails and the reason, as its config declares them. They count as failures in the table.",
     full: (en: string, pt: string) => `Every function in every library: **[parity matrix](${en})** · **[matriz de paridade](${pt})**.`
   },
   "pt-BR": {
@@ -88,6 +90,8 @@ const TEXT = {
     },
     waivers: "Dispensadas de propósito",
     noWaivers: "Nenhuma.",
+    known: "Diferenças conhecidas",
+    knownIntro: "Casos em que uma biblioteca falha e o motivo, como a configuração dela declara (em inglês). Contam como falha na tabela.",
     full: (en: string, pt: string) => `Todas as funções em todas as bibliotecas: **[matriz de paridade](${pt})** · **[parity matrix](${en})**.`
   }
 } as const;
@@ -182,6 +186,8 @@ export function parityPage(input: ParityInput, locale: Locale): string {
   out.push(`## ${t.waivers}`, "");
   const waivers = libs.flatMap(({ lib, report }) => report.functions.filter((f) => f.status === "waived").map((f) => `- **${label(lib)}** \`${f.id}\`: ${cell(lib.waivers[f.id] ?? "")}`));
   out.push(...(waivers.length ? waivers : [t.noWaivers]), "");
+  const known = libs.flatMap(({ lib }) => Object.entries(lib.knownFailures ?? {}).map(([id, reason]) => `- **${label(lib)}** \`${id}\`: ${cell(reason)}`));
+  if (known.length) out.push(`## ${t.known}`, "", t.knownIntro, "", ...known, "");
   return out.join("\n");
 }
 
