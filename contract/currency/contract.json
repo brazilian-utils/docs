@@ -203,7 +203,8 @@
         { "name": "negative-rounds-to-zero-without-decimals", "args": [-0.4, { "precision": 0 }], "returns": "0", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign" },
         { "name": "negative-zero-string", "args": ["-0,00"], "returns": "0,00", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign (as text: JSON has no portable negative zero, so the number -0 cannot be a shared case)" },
         { "name": "negative-rounds-away-from-zero", "args": [-0.006], "returns": "-0,01", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" },
-        { "name": "negative-kept-by-precision", "args": [-0.001, { "precision": 3 }], "returns": "-0,001", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" }
+        { "name": "negative-kept-by-precision", "args": [-0.001, { "precision": 3 }], "returns": "-0,001", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" },
+        { "name": "trailing-dot", "args": ["R$ 1.234,56."], "returns": "1.234,56", "note": "javascript#662: a string is read as currency.parse reads it" }
       ]
     },
     "parse": {
@@ -215,7 +216,7 @@
         "en": [
           "Parses a BRL amount string (such as `R$ 1.234,56`) into a number.",
           "",
-          "- The last `,` or `.` followed by 1 to 2 digits (up to `options.precision`, when larger) is the decimal separator. Every other `,` or `.` is a thousands separator.",
+          "- The last `,` or `.` followed by 1 to 2 digits (up to `options.precision`, when larger) is the decimal separator. Every other `,` or `.` is a thousands separator. One after the last digit is punctuation and separates nothing: `R$ 1.234,56.` is 1234.56.",
           "- The function reads a value without any separator as cents (divided by 10 to the power of the precision, default 2).",
           "- Only a `-` before the first digit makes the result negative (`-R$ 1,00` is -1). An accounting negative such as `(R$ 1,00)` or a trailing sign as in `1,00-` parses to 1. An empty string is 0.",
           "- Every character that is not a digit or a separator is dropped, so `1e5` reads as the digits `15` and parses to 0.15.",
@@ -224,7 +225,7 @@
         "pt-BR": [
           "Converte uma string de valor em BRL (por exemplo, `R$ 1.234,56`) em número.",
           "",
-          "- O último `,` ou `.` seguido de 1 a 2 dígitos (até `options.precision`, quando maior) é o separador decimal. Todo outro `,` ou `.` é separador de milhar.",
+          "- O último `,` ou `.` seguido de 1 a 2 dígitos (até `options.precision`, quando maior) é o separador decimal. Todo outro `,` ou `.` é separador de milhar. Um que vem depois do último dígito é pontuação e não separa nada: `R$ 1.234,56.` é 1234.56.",
           "- A função lê um valor sem nenhum separador como centavos (dividido por 10 elevado à precisão, padrão 2).",
           "- Só um `-` antes do primeiro dígito torna o resultado negativo (`-R$ 1,00` é -1). Um negativo contábil como `(R$ 1,00)` ou um sinal no fim, como em `1,00-`, resulta em 1. Uma string vazia vale 0.",
           "- Todo caractere que não é dígito nem separador é descartado, então `1e5` é lido como os dígitos `15` e resulta em 0.15.",
@@ -276,7 +277,12 @@
         { "args": ["(R$ 1,00)"], "returns": 1, "note": "JavaScript docs: only a leading - makes the value negative; an accounting negative parses to 1" },
         { "args": ["1,00-"], "returns": 1, "note": "only a leading - makes the value negative; a trailing sign is dropped" },
         { "args": ["1e5"], "returns": 0.15, "note": "characters that are not digits or separators are dropped, so 1e5 reads as 15 cents" },
-        { "args": ["R$ 1,001", { "precision": 3 }], "returns": 1.001, "note": "JavaScript docs example" }
+        { "args": ["R$ 1,001", { "precision": 3 }], "returns": 1.001, "note": "JavaScript docs example" },
+        { "name": "trailing-dot", "args": ["R$ 1.234,56."], "returns": 1234.56, "note": "JavaScript's own test (#662): when the value ends in punctuation" },
+        { "name": "trailing-text-and-dot", "args": ["R$ 10,00 (dez reais)."], "returns": 10, "note": "JavaScript's own test (#662): when the value ends in punctuation" },
+        { "name": "trailing-dot-only-separator", "args": ["1234."], "returns": 1234, "note": "JavaScript's own test (#662): when the value ends in punctuation" },
+        { "name": "trailing-ellipsis", "args": ["R$ 10,00..."], "returns": 10, "note": "JavaScript's own test (#662): every separator after the last digit is ignored" },
+        { "name": "trailing-dot-negative", "args": ["-1.234,56."], "returns": -1234.56, "note": "javascript#662: the sign is kept" }
       ]
     }
   }
