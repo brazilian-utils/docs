@@ -4,18 +4,18 @@
 import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { Sidebar } from 'lucide-react';
-import { HeaderRow, type HeaderProps } from '@/components/site-header.client';
+import { HeaderRow, useHeaderProps } from '@/components/site-header.client';
 
 /** In the documentation: the grid's header row, full width (its content does not size the grid's
  * columns); the menu opens the sidebar drawer. */
-export function DocsHeader(props: HeaderProps) {
+export function DocsHeader() {
+  const props = useHeaderProps();
   const { slots } = useNotebookLayout();
   const Trigger = slots.sidebar?.trigger;
   return (
     <HeaderRow
       {...props}
       slots={slots}
-      main="nd-page"
       className="sticky top-(--fd-docs-row-1) [grid-area:header] [grid-column:1/-1]! [contain:inline-size] layout:[--fd-header-height:--spacing(14)]"
       menu={
         Trigger && (

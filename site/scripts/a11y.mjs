@@ -68,7 +68,8 @@ try {
       await page.waitForTimeout(600);
       // Open every disclosure of the page (try it, test cases, local copies), as a reader would.
       await page.evaluate(() => document.querySelectorAll('article details').forEach((d) => (d.open = true)));
-      for (const trigger of await page.$$('article button[aria-expanded="false"]')) await trigger.click().catch(() => {});
+      // Clicked by script: an open popover may cover the next button, and a pointer would wait for it.
+      for (const trigger of await page.$$('article button[aria-expanded="false"]')) await trigger.evaluate((el) => el.click());
       await page.waitForTimeout(600);
       await page.addScriptTag({ content: axeSource });
       const violations = await page.evaluate(async () => {

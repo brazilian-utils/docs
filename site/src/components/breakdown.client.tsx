@@ -3,10 +3,9 @@
 // it listens on the document for the pointer and the keyboard on any summary button, fetches the
 // page's lists (one JSON per page, made at build time) the first time one is asked for, and opens
 // anchored to the button that asked. One popover, not one per summary: the parity matrix alone
-// has a few hundred, and a popover each would be a few hundred Radix popovers to hydrate on a phone.
+// has a few hundred, and a popover each would be a few hundred popovers to hydrate on a phone.
 import Link from '@/components/link';
-import { Popover, PopoverContent } from 'fumadocs-ui/components/ui/popover';
-import { Anchor as PopoverAnchor, Arrow as PopoverArrow } from '@radix-ui/react-popover';
+import { Popover } from '@base-ui/react/popover';
 import { ArrowRight } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import type { BreakdownDetail } from '@/lib/breakdown-data';
@@ -31,8 +30,8 @@ export function BreakdownHost({ children }: { children: ReactNode }) {
   // Opened by a click (or a tap, or the keyboard): it stays open when the pointer leaves.
   const [pinned, setPinned] = useState(false);
   const pinnedRef = useRef(false);
-  // The trigger the popover anchors to: a plain box, set by the event that opens it, so Radix
-  // reads the element and nothing reads it while rendering.
+  // The trigger the popover is open on, for the document listeners; `active` is the same element as
+  // state, which the popover anchors to, so it moves when another trigger is chosen while it is open.
   const [anchorRef] = useState<{ current: HTMLElement | null }>(() => ({ current: null }));
   const [active, setActive] = useState<HTMLElement | null>(null);
   // Whether the popover is closing because of a click or a tab somewhere else: then focus stays
@@ -125,7 +124,14 @@ export function BreakdownHost({ children }: { children: ReactNode }) {
     if (pinned || entering) return;
     timer.current = setTimeout(() => setOpen(false), 200);
   };
-  const change = (next: boolean) => {
+  const change = (next: boolean, { reason, event, cancel }: Popover.Root.ChangeEventDetails) => {
+    if (!next && (reason === 'outside-press' || reason === 'focus-out')) {
+      // The trigger is not "outside" (it is not the popover's own trigger, so it cannot tell): a
+      // click on it toggles the popover, as the button says, instead of dismissing it first.
+      const target = (event as FocusEvent).relatedTarget ?? event.target;
+      if (target instanceof Node && anchorRef.current?.contains(target)) return cancel();
+      interactedOutside.current = true;
+    }
     setOpen(next);
     if (!next) setPinned(false);
   };
@@ -133,36 +139,28 @@ export function BreakdownHost({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      <Popover open={open} onOpenChange={change}>
-        <PopoverAnchor virtualRef={anchorRef} />
+      <Popover.Root open={open} onOpenChange={change}>
         {detail && (
-          <PopoverContent
-            align="start"
+          <Popover.Portal>
+          {/* 16px from the trigger: room for the arrow, so it never sits on the words it points at. Near
+              the edge of the window the popover slides along instead of changing sides. */}
+          <Popover.Positioner anchor={active} align="start" sideOffset={16} arrowPadding={12} collisionPadding={0} collisionAvoidance={{ side: 'flip', align: 'shift' }} className="z-50">
+          <Popover.Popup
             aria-labelledby={titleId}
             onMouseEnter={() => stay(true)}
             onMouseLeave={() => stay(false)}
             // Opened by the pointer, it takes no focus (and gives none back on closing): focus moved
             // by script carries the keyboard's focus ring with it, so a hover would draw outlines.
-            // Opened by a click or the keyboard, Radix moves focus in, so Tab reaches the link, and
-            // on closing focus returns to the trigger, which had it.
-            onOpenAutoFocus={(event) => {
-              if (!pinnedRef.current) event.preventDefault();
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              if (pinnedRef.current && !interactedOutside.current) anchorRef.current?.focus();
+            // Opened by a click or the keyboard, focus moves in, so Tab reaches the link, and on
+            // closing focus returns to the trigger, which had it.
+            initialFocus={() => pinnedRef.current}
+            finalFocus={() => {
+              const back = pinnedRef.current && !interactedOutside.current ? anchorRef.current : false;
               pinnedRef.current = false;
               interactedOutside.current = false;
+              return back;
             }}
-            // The trigger is not "outside" (it is not Radix's own trigger, so Radix cannot tell): a
-            // click on it toggles the popover, as the button says, instead of dismissing it first.
-            onInteractOutside={(event) => {
-              const target = event.target as Node | null;
-              if (target && anchorRef.current?.contains(target)) event.preventDefault();
-              else interactedOutside.current = true;
-            }}
-            arrowPadding={12}
-            className="w-72 overflow-visible bg-fd-popover p-3 text-sm backdrop-blur-none outline-none"
+            className="w-72 max-w-[98vw] origin-(--transform-origin) rounded-xl border bg-fd-popover p-3 text-sm text-fd-popover-foreground shadow-lg outline-none data-closed:animate-fd-popover-out data-open:animate-fd-popover-in"
           >
             <p id={titleId} className="mb-2 font-medium">
               {detail.title}
@@ -187,18 +185,16 @@ export function BreakdownHost({ children }: { children: ReactNode }) {
               </Link>
             )}
             {/* Points at the words it describes: a corner of the popover's own paper, turned 45°, so
-                its two edges continue the popover's border and its base covers it. Radix lays the
-                arrow out in its own box (flipped whole when the popover opens below its trigger), so
-                the corner is drawn pointing down, base up, and the box turns it. */}
-            <PopoverArrow asChild>
-              <span
-                aria-hidden
-                className="block size-3 -translate-y-[calc(50%+1px)] rotate-45 border-r border-b border-fd-border bg-fd-popover [clip-path:polygon(100%_0,100%_100%,0_100%)]"
-              />
-            </PopoverArrow>
-          </PopoverContent>
+                its two edges continue the popover's border and its base covers it. It is drawn
+                pointing up, over the top edge, and turned when the popover opens above its trigger. */}
+            <Popover.Arrow className="data-[side=bottom]:-top-1.5 data-[side=top]:-bottom-1.5 data-[side=top]:rotate-180">
+              <span aria-hidden className="block size-3 rotate-45 border-t border-l border-fd-border bg-fd-popover [clip-path:polygon(0_0,100%_0,0_100%)]" />
+            </Popover.Arrow>
+          </Popover.Popup>
+          </Popover.Positioner>
+          </Popover.Portal>
         )}
-      </Popover>
+      </Popover.Root>
     </>
   );
 }

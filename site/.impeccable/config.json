@@ -3,6 +3,20 @@
     "ignoreRules": [
       "cream-palette",
       "layout-transition"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist sans",
+        "createdAt": "2026-12-30T13:00:29.967Z",
+        "reason": "Geist is the site's typeface (DESIGN.md)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-30T13:00:30.291Z",
+        "reason": "Geist is the site's typeface (DESIGN.md)"
+      }
     ]
   }
 }

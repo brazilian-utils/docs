@@ -16,7 +16,7 @@ const PORT = 4398;
 const BASE = new URL(process.env.SITE_URL || 'https://brazilian-utils.com.br').pathname.replace(/\/$/, '');
 const PAGES = [
   '/', '/pt-br/', '/getting-started/', '/utils/cpf/', '/utils/license-plate/', '/pt-br/utils/cnpj/',
-  '/libs/javascript/', '/libs/go/', '/reference/parity/', '/contributing/specs/', '/contributing/usage-files/', '/about/faq/', '/about/team/', '/does-not-exist/',
+  '/libs/javascript/', '/libs/go/', '/reference/parity/', '/contributing/specs/', '/contributing/usage-files/', '/about/faq/', '/about/team/', '/404.html',
 ];
 // The guides page, then every guide (out/guides/<lib>/<slug>/; the rest are files).
 const dirs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);

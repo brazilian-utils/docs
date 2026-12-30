@@ -105,11 +105,12 @@ density 5. Impeccable mode: Read (the home page leans Persuade).
    animations are retuned through its `--animate-fd-*` tokens in `global.css`. With
    `prefers-reduced-motion`, things still fade but nothing slides or scales.
 
-`npm run design` runs Impeccable's detector (61 rules) on every page type, desktop and phone, and
+`npm run design` runs Impeccable's detector on every page type, desktop and phone, and
 CI fails on any finding. Exceptions, each on purpose:
 
 - `cream-palette`: the warm paper is Flexoki's, the palette the maintainers chose for the site.
   Impeccable's own rule is that a pinned palette wins over a saturated-pattern warning.
+- `overused-font`, for Geist only: it is the site's typeface. Another font would still be reported.
 - `layout-transition`: the only height transitions are Fumadocs' own (the sidebar's folders
   opening and closing), not the site's. The detector reads the stylesheet only when it is inlined
   in the page, which it is since the site inlines it to spare the first paint a request.

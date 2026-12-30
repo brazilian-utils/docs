@@ -38,7 +38,6 @@ export function baseOptions(locale: Locale): BaseLayoutProps {
         ),
       },
     ],
-    i18n: true,
   };
 }
 
