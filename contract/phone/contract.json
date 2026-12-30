@@ -427,7 +427,8 @@
         { "args": ["(11) 6265-4321"], "returns": true, "note": "JavaScript's own test: should accept landlines whose first digit is 6 (Anatel Res. 749/2022, art. 11)" },
         { "args": ["1172654321"], "returns": false, "note": "JavaScript's own test: should accept landlines whose first digit is 6 (Anatel Res. 749/2022, art. 11)" },
         { "args": ["tel 1130000000"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" },
-        { "args": ["(11) 3000-0000x"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" }
+        { "args": ["(11) 3000-0000x"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" },
+        { "name": "area-code-23-does-not-exist", "args": ["2330000000"], "returns": false }
       ]
     },
     "isValidMobile": {

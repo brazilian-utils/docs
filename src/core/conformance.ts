@@ -15,8 +15,9 @@
  */
 import type { LanguageAdapter, AdapterContext } from "../languages/types.js";
 import type { ContractFunction, ContractTest, LibConfig, NativeSymbol, RunnerCall, RunnerResult, TestOutcome } from "./model.js";
-import { nativeArgs } from "./signature.js";
+import { nativeCall } from "./signature.js";
 import { flat } from "./naming.js";
+import { calendarDates } from "./values.js";
 
 export function valuesEqual(expected: unknown, actual: unknown): boolean {
   if (expected === null || expected === undefined) return actual === null || actual === undefined;
@@ -76,6 +77,12 @@ export async function runConformance(
   const runner = adapter.runner!;
   const calls: RunnerCall[] = [];
   const planned: Planned[] = [];
+  const refused: RunnerResult[] = [];
+  const plan = (id: string, fn: ContractFunction, symbol: NativeSymbol, args: unknown[], to: RunnerCall[]) => {
+    const call = nativeCall(fn, symbol, adapter, args);
+    if (call.unsupported) refused.push({ id, ok: false, error: `unsupported: ${call.unsupported}`, unsupported: true });
+    else to.push({ id, symbol: call.symbol, args: call.args });
+  };
 
   for (const { fn, symbol, maxArgs } of bound) {
     for (const test of fn.tests) {
@@ -84,27 +91,28 @@ export async function runConformance(
       const callIds: string[] = [];
       for (let r = 0; r < test.repeat; r++) {
         const id = `${test.id}@${r}`;
-        calls.push({ id, symbol, args: nativeArgs(fn, symbol, adapter, test.args) });
+        plan(id, fn, symbol, test.args, calls);
         callIds.push(id);
       }
       planned.push({ test, fn, callIds });
     }
   }
 
-  const first = new Map((calls.length ? await runner.run(ctx, calls) : []).map((r) => [r.id, r]));
+  const first = new Map([...refused, ...(calls.length ? await runner.run(ctx, calls) : [])].map((r) => [r.id, r.ok ? { ...r, value: calendarDates(r.value) } : r]));
 
   // Follow-up calls for `satisfies`.
   const followCalls: RunnerCall[] = [];
+  const fns = new Map(bound.map((b) => [b.fn.id, b.fn]));
   for (const p of planned) {
     if (p.test.expect.kind !== "satisfies") continue;
     const target = boundById.get(p.test.expect.fn);
     if (!target) continue;
     for (const id of p.callIds) {
       const r = first.get(id);
-      if (r?.ok) followCalls.push({ id: `${id}>`, symbol: target, args: [r.value] });
+      if (r?.ok) plan(`${id}>`, fns.get(p.test.expect.fn)!, target, [r.value], followCalls);
     }
   }
-  const second = new Map((followCalls.length ? await runner.run(ctx, followCalls) : []).map((r) => [r.id, r]));
+  const second = new Map([...refused, ...(followCalls.length ? await runner.run(ctx, followCalls) : [])].map((r) => [r.id, r]));
 
   const out = new Map<string, TestOutcome[]>();
   for (const p of planned) {

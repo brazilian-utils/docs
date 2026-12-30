@@ -6,6 +6,7 @@ import { pascal, snake } from "../../core/naming.js";
 import { LANGUAGES_DIR } from "../../core/paths.js";
 import { parseJsonOutput, runOrThrow } from "../../core/shell.js";
 import { runJsonProcess } from "../shared/process-runner.js";
+import { fieldNames } from "../shared/structs.js";
 import { listOf, makeTypeMapper } from "../shared/typemap.js";
 import type { AdapterContext, Extraction, LanguageAdapter } from "../types.js";
 
@@ -68,6 +69,7 @@ export const ruby: LanguageAdapter = {
   id: "ruby",
   aliases: ["rb"],
   displayName: "Ruby",
+  namedArgs: true,
   candidates,
   async extract(ctx): Promise<Extraction> {
     const out = runOrThrow("ruby", [path.join(LANGUAGES_DIR, "ruby", "extract.rb"), ...args(ctx)], {
@@ -88,7 +90,7 @@ export const ruby: LanguageAdapter = {
         "ruby",
         [path.join(LANGUAGES_DIR, "ruby", "runner.rb"), ...args(ctx)],
         calls.map((c) => ({ id: c.id, symbol: c.symbol.name, args: c.args })),
-        { cwd: ctx.root, env }
+        { cwd: ctx.root, env: { ...env, DOCS_FIELDS: JSON.stringify(fieldNames(ctx.lib)) } }
       );
     }
   }

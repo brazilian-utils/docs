@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { badTags, calendarDates, dateParts } from "../src/core/values.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,6 +10,7 @@ import { valuesEqual } from "../src/core/conformance.js";
 import { ContractError, loadContract } from "../src/core/contract.js";
 import { checkParam, checkReturn, format, parseCType, T } from "../src/core/ctype.js";
 import { SymbolIndex, proposeBindings, resolve, score, suggestFunctions, suggestSymbols } from "../src/core/match.js";
+import { nativeCall } from "../src/core/signature.js";
 import type { ApiSurface, LibConfig, NativeSymbol, RunnerCall, TypeNode } from "../src/core/model.js";
 import { lookupKey, snake, words } from "../src/core/naming.js";
 import { getAdapter } from "../src/languages/registry.js";
@@ -234,6 +236,8 @@ describe("matching", () => {
   it("bindings win, and a broken binding is an error", () => {
     const index = new SymbolIndex([sym("cpf.is_valid", ["cpf:str"], "bool"), sym("cpf.check", ["cpf:str"], "bool")]);
     assert.equal(resolve(isValid, lib({ bindings: { "cpf.isValid": "cpf.check" } }), py, index).overloads[0].name, "cpf.check");
+    // A list is for a name that changes: the first one the lib has is used.
+    assert.equal(resolve(isValid, lib({ bindings: { "cpf.isValid": ["cpf.not_yet", "cpf.check"] } }), py, index).overloads[0].name, "cpf.check");
     const broken = resolve(isValid, lib({ bindings: { "cpf.isValid": "cpf.gone" } }), py, index);
     assert.equal(broken.overloads.length, 0);
     assert.equal(broken.issues[0].code, "binding-broken");
@@ -442,6 +446,43 @@ describe("options object spread into separate parameters", () => {
     assert.deepEqual(calls, [["ABC1234"], ["ABC1D23", "LLLNNNN"], ["ABC1D23"]]);
   });
 
+  it("a parameter of any type named after a field is that field, not the object", () => {
+    const fn = contract.functions.get("plate.isValid")!;
+    const call = (param: string) => nativeCall(fn, sym("plate.is_valid", ["plate:str", `${param}?:any`], "bool"), fakeAdapter(impls), ["A", { format: "x" }]).args;
+    assert.deepEqual(call("format"), ["A", "x"]);
+    assert.deepEqual(call("options"), ["A", { format: "x" }]);
+  });
+
+  it("null options are no options; what cannot be written is skipped, not called", () => {
+    const fn = contract.functions.get("plate.isValid")!;
+    const symbol = surface.symbols[0];
+    const adapter = { ...fakeAdapter(impls), namedArgs: false };
+    assert.deepEqual(nativeCall(fn, symbol, adapter, ["A", null]), { symbol, args: ["A"] });
+    assert.match(nativeCall(fn, symbol, adapter, ["A", "x"]).unsupported!, /cannot take their place/);
+    assert.match(nativeCall(fn, symbol, adapter, ["A", { format: null }]).unsupported!, /leaving it out/);
+    assert.deepEqual(nativeCall(fn, symbol, { ...adapter, namedArgs: true }, ["A", { format: null }]).args, ["A", null]);
+    // A value the contract lists beside the options object goes to the first field.
+    const versioned = { ...fn, params: [fn.params[0], { ...fn.params[1], type: "1 | 2 | Options" }] };
+    assert.deepEqual(nativeCall(versioned, symbol, adapter, ["A", 2]).args, ["A", 2]);
+    assert.ok(nativeCall(versioned, symbol, adapter, ["A", 3]).unsupported);
+  });
+
+  it("a <Function>WithOptions pair is one function: each half gets the cases it can take", async () => {
+    const got: string[] = [];
+    const pair = {
+      "plate.is_valid": (v: unknown) => (got.push(`plain ${v}`), true),
+      "plate.is_valid_with_options": (v: unknown, f: unknown) => (got.push(`options ${v} ${f}`), false)
+    };
+    const symbols = [sym("plate.is_valid", ["plate:str"], "bool"), sym("plate.is_valid_with_options", ["plate:str", "format?:str"], "bool")];
+    const adapter = { ...fakeAdapter(pair), optionsSuffix: "WithOptions" };
+    const report = await analyzeLib({ contract, adapter, ctx: { lib: lib(), root: "/", workDir: "/tmp" }, surface: { ...surface, symbols }, runTests: true });
+    const fn = report.functions.find((f) => f.id === "plate.isValid")!;
+    assert.equal(fn.status, "ok");
+    assert.equal(fn.symbol, "plate.is_valid_with_options");
+    assert.deepEqual(got, ["plain ABC1234", "options ABC1D23 LLLNNNN", "plain ABC1D23"]);
+    assert.deepEqual(report.unmapped, []);
+  });
+
   it("leaves a lib that takes the object itself alone", async () => {
     const objectLib: ApiSurface = { ...surface, symbols: [sym("plate.is_valid", ["plate:str", "options?:dict"], "bool")] };
     calls.length = 0;
@@ -456,6 +497,20 @@ describe("options object spread into separate parameters", () => {
       "x/contract.json": { domain: "x", functions: { f: { params: [{ name: "o", type: "O", fields: [{ name: "a", type: "string" }] }, { name: "v", type: "string" }], returns: "string" } } }
     });
     assert.throws(() => loadContract(dir), /only the last parameter can list fields/);
+  });
+});
+
+describe("dates in the contract", () => {
+  it("reads only real calendar days, and reports any other $ key", () => {
+    assert.deepEqual(dateParts({ $date: "2024-02-29" }), [2024, 2, 29]);
+    for (const bad of ["2023-02-29", "2024-13-01", "2024-1-2", "2024-01-02T00:00:00Z"]) assert.equal(dateParts({ $date: bad }), undefined, bad);
+    assert.equal(dateParts({ $date: "2024-01-02", x: 1 }), undefined);
+    assert.deepEqual(badTags([{ targetDate: { $date: "2024-01-02" } }, 1]), []);
+    assert.equal(badTags([{ targetDate: { $date: "2023-02-29" } }]).length, 1);
+    assert.equal(badTags([{ $omitted: true }]).length, 1);
+  });
+  it("cuts a returned timestamp to its day, whatever the zone, and leaves other strings alone", () => {
+    assert.deepEqual(calendarDates([{ d: "2024-01-02T00:00:00.000Z" }, "2024-01-02T00:00:00-03:00", "2024-01-02", "T10:00:00"]), [{ d: "2024-01-02" }, "2024-01-02", "2024-01-02", "T10:00:00"]);
   });
 });
 

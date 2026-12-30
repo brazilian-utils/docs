@@ -133,7 +133,10 @@
         },
         { "args": [{ "url": "pix.example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "merchantName": "Fulano", "merchantCity": "Brasília" }], "returns": null, "note": "JavaScript's own test: when url is longer than 77 characters" },
         { "args": [{ "key": "71c7d9be-4b85-4e43-9f1c-1f3b8b4e9a2d", "merchantName": "Fulano", "merchantCity": "" }], "returns": null, "note": "JavaScript's own test: when the merchant city is missing or empty after folding" },
-        { "args": [{ "key": "71c7d9be-4b85-4e43-9f1c-1f3b8b4e9a2d", "merchantName": "Fulano", "merchantCity": "Brasília", "amount": 99999999999.99 }], "returns": null, "note": "JavaScript's own test: when the amount does not fit in 13 characters" }
+        { "args": [{ "key": "71c7d9be-4b85-4e43-9f1c-1f3b8b4e9a2d", "merchantName": "Fulano", "merchantCity": "Brasília", "amount": 99999999999.99 }], "returns": null, "note": "JavaScript's own test: when the amount does not fit in 13 characters" },
+        { "name": "whole-amount", "args": [{ "key": "123e4567-e12b-12d1-a456-426655440000", "merchantName": "Fulano", "merchantCity": "Brasilia", "amount": 10 }], "returns": "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000520400005303986540510.005802BR5906Fulano6008Brasilia62070503***6304314F", "note": "an amount without cents is written with two decimals" },
+        { "name": "one-real", "args": [{ "key": "123e4567-e12b-12d1-a456-426655440000", "merchantName": "Fulano", "merchantCity": "Brasilia", "amount": 1 }], "returns": "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-42665544000052040000530398654041.005802BR5906Fulano6008Brasilia62070503***63046FD5", "note": "an amount without cents is written with two decimals" },
+        { "name": "large-whole-amount", "args": [{ "key": "123e4567-e12b-12d1-a456-426655440000", "merchantName": "Fulano", "merchantCity": "Brasilia", "amount": 1000 }], "returns": "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-42665544000052040000530398654071000.005802BR5906Fulano6008Brasilia62070503***630438C3", "note": "an amount without cents is written with two decimals" }
       ]
     },
     "getInfo": {
@@ -347,7 +350,21 @@
         { "args": ["00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***5903abc63045B77"], "returns": null, "note": "a repeated object ID gives null, with a CRC that matches" },
         { "args": ["00020126360014br.gov.bcb.pix0114+55119876543215204000053039865802BR5906Fulano6008BRASILIA62130509A6304872F"], "returns": null, "note": "a CRC that only looks like the last object gives null" },
         { "args": ["00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tãl6008BRASILIA62070503***6304CC2B"], "returns": { "merchantName": "Fulano de Tãl", "merchantCity": "BRASILIA", "pointOfInitiation": "static", "key": "123e4567-e12b-12d1-a456-426655440000" }, "note": "the name is read as written, accents included" },
-        { "args": [null], "returns": null, "note": "JavaScript's own test: when it is null" }
+        { "args": [null], "returns": null, "note": "JavaScript's own test: when it is null" },
+        {
+          "name": "amount-without-decimals",
+          "args": [
+            "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865402105802BR5906Fulano6008Brasilia62070503***6304E70B"
+          ],
+          "returns": {
+            "merchantName": "Fulano",
+            "merchantCity": "Brasilia",
+            "pointOfInitiation": "static",
+            "key": "123e4567-e12b-12d1-a456-426655440000",
+            "amount": 10
+          },
+          "note": "the amount object can be written without decimals (\"10\")"
+        }
       ]
     },
     "isValid": {

@@ -4,6 +4,22 @@
   "language": "go",
   "repo": "https://github.com/brazilian-utils/go",
   "entry": ".",
+  "options": {
+    "fields": {
+      "BusinessDayOptions.IncludeOptionalHolidays": "includeOptional",
+      "BusinessDayOptions.UF": "stateCode",
+      "CapitalizeOptions.Designations": "upperCaseWords",
+      "CapitalizeOptions.Prepositions": "lowerCaseWords",
+      "IsHolidayOptions.Date": "targetDate",
+      "IsHolidayOptions.UF": "stateCode",
+      "IsValidOptions.Kinds": "accept",
+      "IsValidOptions.MobileVersion": "version",
+      "IsValidOptions.Types": "accept",
+      "IsValidParams.State": "stateCode",
+      "ListByCategoryOptions.IncludeRetired": "includeLegacy",
+      "ListOptions.IncludeRetired": "includeLegacy"
+    }
+  },
   "ignore": ["helpers.*", "*remove*symbols*"],
   "site": {
     "label": "Go",

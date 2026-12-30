@@ -112,12 +112,12 @@
       "returns": "string?",
       "tests": [
         { "name": "generated-is-valid", "args": [], "satisfies": "legalProcess.isValid", "repeat": 5, "note": "every generated value must pass the lib's own validator" },
-        { "args": [{ "year": 10000 }], "returns": null, "note": "JavaScript's own test: should return null for years above 9999" },
-        { "args": [{ "year": 99999 }], "returns": null, "note": "JavaScript's own test: should return null for years above 9999" },
-        { "args": [{ "court": 0 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": 10 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": 1.5 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
-        { "args": [{ "court": -1 }], "returns": null, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "year": 10000 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for years above 9999" },
+        { "args": [{ "year": 99999 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for years above 9999" },
+        { "args": [{ "court": 0 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": 10 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": 1.5 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
+        { "args": [{ "court": -1 }], "returns": null, "repeat": 20, "note": "JavaScript's own test: should return null for invalid courts" },
         { "name": "year-in-range", "args": [{ "year": 2099 }], "matches": "^\\d{20}$", "note": "JavaScript docs: year sets the AAAA field, from the current year to 9999" },
         { "name": "court-5", "args": [{ "year": 2099, "court": 5 }], "matches": "^\\d{13}5\\d{6}$", "repeat": 5, "note": "JavaScript docs example: court sets the órgão J" }
       ]
@@ -207,7 +207,10 @@
         { "args": [null], "returns": false, "note": "JavaScript's own test: when it is null" },
         { "name": "decision-year-2026-state", "args": ["1234567-42.2026.8.26.0100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
         { "name": "decision-year-2026-labor", "args": ["7654321-88.2026.5.02.0011"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
-        { "name": "decision-year-2026-federal", "args": ["0001234-20.2026.4.03.6100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" }
+        { "name": "decision-year-2026-federal", "args": ["0001234-20.2026.4.03.6100"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: the filing year has no upper limit" },
+        { "args": ["79173484620262020000"], "returns": false },
+        { "args": ["26102246220263030000"], "returns": false },
+        { "args": ["00001005820081010000"], "returns": false }
       ]
     },
     "parse": {

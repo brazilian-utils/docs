@@ -117,7 +117,8 @@
         { "args": ["DC-221345extra"], "returns": false, "note": "JavaScript docs example: trailing letters make the sanitized value longer than 2 letters and 6 digits" },
         { "args": ["AB-123.456"], "returns": true, "note": "JavaScript docs example (symbols are ignored)" },
         { "args": ["12345678"], "returns": false, "note": "JavaScript docs example" },
-        { "name": "decision-lowercase-masked", "args": ["ab-123456"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted" }
+        { "name": "decision-lowercase-masked", "args": ["ab-123456"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: lowercase is accepted" },
+        { "args": ["AB1234560"], "returns": false }
       ]
     },
     "parse": {

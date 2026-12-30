@@ -43,6 +43,8 @@ Add one line to `REGISTRY`, in its domain group, and add the util to the `./inde
 
     "cpf.isValid": positional(isValidCpf),
 
+A `{"$date": "2024-01-02"}` argument reaches the function as a `Date` at local midnight.
+
 `positional(fn)` spreads the case's JSON `args` as positional parameters. Use it when the util's
 parameters line up with the contract's `params`, including an options object passed as an argument.
 Write an adapter by hand when they don't, or when `positional` would pick a deprecated overload.
@@ -51,5 +53,5 @@ For example:
     "ie.isValid": ([params]) => isValidIe(params as unknown as IsValidIeParams),
 
 The result can be a promise, and the harness awaits it. The harness converts the result to its JSON
-form before it compares (`Date` becomes an ISO string, `Map` an object, `Set` an array, and
+form before it compares (`Date` becomes its local calendar day, `Map` an object, `Set` an array, and
 `undefined` becomes `null`). A thrown error or a rejected promise satisfies `throws: true`.

@@ -29,6 +29,7 @@ import {
   stripFrontMatter,
   symbolMap
 } from "../../site/src/lib/usage-format.mjs";
+import { dateParts } from "./values.js";
 import type { Contract, ContractFunction, FunctionReport, LibConfig, LibReport } from "./model.js";
 
 export interface UsageSection {
@@ -209,35 +210,40 @@ function quote(s: string, q: "'" | '"'): string {
   return `${q}${esc}${q}`;
 }
 
-/** A literal in a C-like syntax: strings, numbers, booleans, null, arrays, maps. */
-function literal(v: unknown, o: { q: "'" | '"'; t: string; f: string; nil: string; key: (k: string) => string; map: [string, string]; arr: [string, string] }): string {
+/** Year, month and day of a date argument, as a source expression. */
+type DateSyntax = (y: number, m: number, d: number) => string;
+
+/** A literal in a C-like syntax: strings, numbers, booleans, null, dates, arrays, maps. */
+function literal(v: unknown, o: { q: "'" | '"'; date: DateSyntax; t: string; f: string; nil: string; key: (k: string) => string; map: [string, string]; arr: [string, string] }): string {
   if (v === null || v === undefined) return o.nil;
   if (typeof v === "string") return quote(v, o.q);
   if (typeof v === "boolean") return v ? o.t : o.f;
   if (typeof v === "number") return String(v);
+  const date = dateParts(v);
+  if (date) return o.date(...date);
   if (Array.isArray(v)) return `${o.arr[0]}${v.map((x) => literal(x, o)).join(", ")}${o.arr[1]}`;
   const entries = Object.entries(v as Record<string, unknown>).map(([k, x]) => `${o.key(k)}${literal(x, o)}`);
   return `${o.map[0]}${entries.join(", ")}${o.map[1]}`;
 }
 
 type Syntax = Parameters<typeof literal>[1];
-const JS: Syntax = { q: "'", t: "true", f: "false", nil: "null", key: (k) => `${k}: `, map: ["{ ", " }"], arr: ["[", "]"] };
-const PY: Syntax = { q: "'", t: "True", f: "False", nil: "None", key: (k) => `'${k}': `, map: ["{", "}"], arr: ["[", "]"] };
-const RB: Syntax = { ...JS, nil: "nil" };
+const JS: Syntax = { q: "'", date: (y, m, d) => `new Date(${y}, ${m - 1}, ${d})`, t: "true", f: "false", nil: "null", key: (k) => `${k}: `, map: ["{ ", " }"], arr: ["[", "]"] };
+const PY: Syntax = { q: "'", date: (y, m, d) => `date(${y}, ${m}, ${d})`, t: "True", f: "False", nil: "None", key: (k) => `'${k}': `, map: ["{", "}"], arr: ["[", "]"] };
+const RB: Syntax = { ...JS, nil: "nil", date: (y, m, d) => `Date.new(${y}, ${m}, ${d})` };
 const DQ: Syntax = { ...JS, q: '"' };
-const GO: Syntax = { ...DQ, nil: "nil" };
-const RS: Syntax = { ...DQ, nil: "None" };
+const GO: Syntax = { ...DQ, nil: "nil", date: (y, m, d) => `time.Date(${y}, ${m}, ${d}, 0, 0, 0, 0, time.UTC)` };
+const RS: Syntax = { ...DQ, nil: "None", date: (y, m, d) => `NaiveDate::from_ymd_opt(${y}, ${m}, ${d}).unwrap()` };
+const CS: Syntax = { ...DQ, date: (y, m, d) => `new DateTime(${y}, ${m}, ${d})` };
 /** Erlang terms: binaries for strings, maps with snake_case atom keys, `undefined` for null. */
-const erl = (v: unknown): string =>
-  typeof v === "string"
-    ? `<<${quote(v, '"')}${/^[\x00-\x7f]*$/.test(v) ? "" : "/utf8"}>>`
-    : Array.isArray(v)
-      ? `[${v.map(erl).join(", ")}]`
-      : v && typeof v === "object"
-        ? `#{${Object.entries(v).map(([k, x]) => `${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)} => ${erl(x)}`).join(", ")}}`
-        : v === null || v === undefined
-          ? "undefined"
-          : String(v);
+function erl(v: unknown): string {
+  if (v === null || v === undefined) return "undefined";
+  if (typeof v === "string") return `<<${quote(v, '"')}${/^[\x00-\x7f]*$/.test(v) ? "" : "/utf8"}>>`;
+  const date = dateParts(v);
+  if (date) return `{${date.join(", ")}}`;
+  if (Array.isArray(v)) return `[${v.map(erl).join(", ")}]`;
+  if (typeof v !== "object") return String(v);
+  return `#{${Object.entries(v).map(([k, x]) => `${k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)} => ${erl(x)}`).join(", ")}}`;
+}
 const argList = (args: unknown[], syntax: Syntax) => args.map((a) => literal(a, syntax)).join(", ");
 
 /** Lines `call  <comment> result`, aligned. */
@@ -292,7 +298,7 @@ const RENDERERS: Record<string, Renderer> = {
       const fallible = /\berror\)?\s*$/.test(t.returns ?? "");
       const rows: Array<[string, string | undefined]> = [];
       for (const e of t.examples) {
-        const call = `${pkg}.${name}(${argList(e.args, DQ)})`;
+        const call = `${pkg}.${name}(${argList(e.args, GO)})`;
         if (isRandom(e)) rows.push([call, RANDOM]);
         else if (e.value === null) {
           if (fallible) rows.push([call, "error"]);
@@ -315,7 +321,7 @@ const RENDERERS: Record<string, Renderer> = {
       };
       const rows: Array<[string, string | undefined]> = [];
       for (const e of t.examples) {
-        const call = `${mod}::${name}(${argList(e.args, DQ)});`;
+        const call = `${mod}::${name}(${argList(e.args, RS)});`;
         const r = isRandom(e) ? RANDOM : wrap(e.value);
         if (r !== undefined) rows.push([call, truncate(r)]);
       }
@@ -327,7 +333,7 @@ const RENDERERS: Record<string, Renderer> = {
     fence: "csharp",
     render: (t) => {
       const option = /\boption$/.test(t.returns ?? "");
-      const arg = (a: unknown, i: number) => (typeof a === "number" && t.paramTypes[i] === "decimal" ? `${a}m` : literal(a, DQ));
+      const arg = (a: unknown, i: number) => (typeof a === "number" && t.paramTypes[i] === "decimal" ? `${a}m` : literal(a, CS));
       const rows: Array<[string, string | undefined]> = [];
       for (const e of t.examples) {
         const call = `${t.symbol}(${e.args.map(arg).join(", ")});`;
@@ -357,10 +363,15 @@ const RENDERERS: Record<string, Renderer> = {
   }
 };
 
+/** Languages where an options object is a named struct or record: its JSON form is not a literal there. */
+const STRUCT_OPTIONS = ["go", "rust", "dotnet"];
+const hasObject = (v: unknown): boolean => typeof v === "object" && v !== null && !dateParts(v) && (!Array.isArray(v) || v.some(hasObject));
+
 /** Up to `max` examples from the cases the lib passes: distinct results first, short inputs first. */
-function pickExamples(fn: ContractFunction, f: FunctionReport, max = 3): Example[] {
+function pickExamples(fn: ContractFunction, f: FunctionReport, language: string, max = 3): Example[] {
   const passed = new Set(f.tests.filter((t) => t.status === "pass").map((t) => t.id));
-  const tests = fn.tests.filter((t) => passed.has(t.id) && (t.expect.kind === "returns" || t.expect.kind === "satisfies"));
+  const writable = (t: { args: unknown[] }) => !STRUCT_OPTIONS.includes(language) || !t.args.some(hasObject);
+  const tests = fn.tests.filter((t) => passed.has(t.id) && writable(t) && (t.expect.kind === "returns" || t.expect.kind === "satisfies"));
   const random = tests.find((t) => t.expect.kind === "satisfies");
   // Contract order (canonical cases come first), but blank inputs and edge cases last.
   const blank = (t: { args: unknown[] }) => t.args.some((a) => typeof a === "string" && a.trim() === "");
@@ -412,7 +423,7 @@ export function scaffoldUsage(input: ScaffoldInput, read: (file: string) => stri
   for (const f of fns) {
     const fn = input.contract.functions.get(f.id);
     if (!fn || !f.symbol || documented.has(f.id) || !(f.status === "ok" || f.status === "failing")) continue;
-    const examples = pickExamples(fn, f);
+    const examples = pickExamples(fn, f, input.lib.language);
     if (!examples.length) continue;
     const native = input.natives.get(f.symbol);
     const code = renderer.render({

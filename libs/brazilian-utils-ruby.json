@@ -4,7 +4,20 @@
   "language": "ruby",
   "repo": "https://github.com/brazilian-utils/ruby",
   "entry": "lib",
-  "options": { "namespace": "BrazilianUtils" },
+  "options": {
+    "namespace": "BrazilianUtils",
+    "fields": {
+      "DateUtils.date": "targetDate",
+      "DateUtils.optional": "includeOptional",
+      "DateUtils.state": "stateCode",
+      "LegalNatureUtils.include_retired": "includeLegacy",
+      "PhoneUtils.mobile_version": "version",
+      "PixKeyUtils.types": "accept",
+      "RegistroProfissionalUtils.state": "stateCode",
+      "TextUtils.designations": "upperCaseWords",
+      "TextUtils.prepositions": "lowerCaseWords"
+    }
+  },
   "ignore": ["*.sieve", "*.display", "*.validate", "Months.*", "*remove*symbols*"],
   "site": {
     "label": "Ruby",

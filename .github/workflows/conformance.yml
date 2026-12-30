@@ -106,7 +106,12 @@ jobs:
         run: |
           status=0
           npx tsx src/cli.ts diff --fail-on-new || status=$?
-          cat output/diff.md >> "$GITHUB_STEP_SUMMARY"
+          # A step summary holds 1 MiB: what changed comes first, then as much of the table as fits.
+          {
+            sed -n '/^## Compared with the divergence baseline/,$p' output/diff.md
+            echo
+            head -c 700000 output/diff.md | iconv -f utf-8 -t utf-8 -c || true
+          } >> "$GITHUB_STEP_SUMMARY"
           exit $status
       - name: Contract changes in this PR
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

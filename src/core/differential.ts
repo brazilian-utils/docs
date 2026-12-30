@@ -11,11 +11,12 @@
  * Results are clustered per input; any input where libs disagree is reported, and
  * `--propose` turns the majority answer into contract test proposals for human review.
  */
+import { calendarDates } from "./values.js";
 import type { AdapterContext, LanguageAdapter } from "../languages/types.js";
 import { valuesEqual } from "./conformance.js";
 import { bindLib } from "./analyze.js";
 import type { ApiSurface, Contract, ContractFunction, NativeSymbol, RunnerCall } from "./model.js";
-import { nativeArgs } from "./signature.js";
+import { nativeCall, type NativeCall } from "./signature.js";
 import { flat } from "./naming.js";
 import { parseCType, type CType } from "./ctype.js";
 import { shortName } from "../../site/src/lib/usage-format.mjs";
@@ -78,15 +79,16 @@ function bind(contract: Contract, lib: DiffLib, fn: ContractFunction): NativeSym
 type Outcome = { ok: boolean; value?: unknown; error?: string };  // absent results arrive as { ok: true, value: null }
 
 /** Run many (symbol, args) calls against one lib in a single runner invocation. */
-async function runBatch(lib: DiffLib, items: Array<{ symbol: NativeSymbol; args: unknown[] }>): Promise<Outcome[]> {
+async function runBatch(lib: DiffLib, items: NativeCall[]): Promise<Outcome[]> {
   if (items.length === 0) return [];
   const calls: RunnerCall[] = items.map((it, i) => ({ id: `d${i}`, symbol: it.symbol, args: it.args }));
-  const byId = new Map((await lib.adapter.runner!.run(lib.ctx, calls)).map((r) => [r.id, r]));
-  return calls.map((c) => {
+  const byId = new Map((await lib.adapter.runner!.run(lib.ctx, calls.filter((_, i) => !items[i].unsupported))).map((r) => [r.id, r]));
+  return calls.map((c, i) => {
+    if (items[i].unsupported) return { ok: false, error: `unsupported:${items[i].unsupported}` };
     const r = byId.get(c.id);
     if (!r) return { ok: false, error: "unsupported:no result" };
     if (!r.ok && r.absent) return { ok: true, value: null };
-    return r.ok ? { ok: true, value: r.value } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
+    return r.ok ? { ok: true, value: calendarDates(r.value) } : { ok: false, error: r.unsupported ? `unsupported:${r.error}` : r.error };
   });
 }
 
@@ -167,13 +169,15 @@ export async function differential(
   const plan: Array<{ fn: ContractFunction; args: unknown[] }> = [];
   for (const fn of fns) {
     const required = fn.params.filter((p) => !p.optional);
+    // A generator that needs no input answers at random, so its answers (and a lib that refuses only
+    // some draws) split differently on every run. `check` judges it against the contract instead.
+    if (required.length === 0 && /generate/i.test(fn.operation)) continue;
     // Only deterministic tests: generators (`satisfies`/`matches`) differ by design.
     const inputs: unknown[][] = fn.tests.filter((t) => t.expect.kind === "returns" || t.expect.kind === "throws").map((t) => t.args);
     if (required.length === 1 && acceptsString(parseCType(required[0].type))) {
       for (const v of corpus.get(fn.domain) ?? []) inputs.push([v]);
-    } else if (required.length === 0 && !/generate/i.test(fn.operation) && fn.domain !== "date") {
-      // A no-argument call is only comparable when its answer is fixed: generators are random,
-      // and a `date` function called without a date answers about today (date.isHoliday()),
+    } else if (required.length === 0 && fn.domain !== "date") {
+      // A no-argument call is only comparable when its answer is fixed: a `date` function called without a date answers about today (date.isHoliday()),
       // so libs run at different moments (or time zones) would diverge for no reason.
       inputs.push([]);
     }
@@ -186,7 +190,7 @@ export async function differential(
     const symbols = new Map(fns.map((fn) => [fn.id, bind(contract, lib, fn)]));
     const items = plan.map((p) => ({ p, symbol: symbols.get(p.fn.id) }));
     const runnableItems = items.filter((x): x is { p: (typeof plan)[number]; symbol: NativeSymbol } => !!x.symbol);
-    const results = await runBatch(lib, runnableItems.map((x) => ({ symbol: x.symbol, args: nativeArgs(x.p.fn, x.symbol, lib.adapter, x.p.args) })));
+    const results = await runBatch(lib, runnableItems.map((x) => nativeCall(x.p.fn, x.symbol, lib.adapter, x.p.args)));
     const byPlan = new Map(runnableItems.map((x, i) => [x.p, results[i]]));
     answers.set(lib.name, plan.map((p) => byPlan.get(p)));
   }

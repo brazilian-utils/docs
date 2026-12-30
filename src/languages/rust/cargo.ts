@@ -6,14 +6,15 @@ interface CargoPackage {
   edition?: string;
   manifest_path: string;
   targets: Array<{ name: string; kind: string[] }>;
-  dependencies?: Array<{ name: string; rename?: string | null; kind?: string | null }>;
+  dependencies?: Array<{ name: string; req?: string; rename?: string | null; kind?: string | null }>;
 }
 
 /**
  * Package and library-target names from `cargo metadata` (Cargo's own view of Cargo.toml),
+ * the version of chrono it asks for (the runner writes its dates),
  * plus the crate names an integration test can `use`: normal and dev dependencies.
  */
-export function crateInfo(root: string): { pkg: string; lib: string; edition: string; testDeps: string[] } {
+export function crateInfo(root: string): { pkg: string; lib: string; edition: string; testDeps: string[]; chrono?: string } {
   const out = runOrThrow("cargo", ["metadata", "--format-version", "1", "--no-deps", "--offline", "--manifest-path", path.join(root, "Cargo.toml")]);
   const meta = parseJsonOutput<{ packages: CargoPackage[] }>(out, "cargo metadata");
   const manifest = path.resolve(root, "Cargo.toml");
@@ -25,5 +26,5 @@ export function crateInfo(root: string): { pkg: string; lib: string; edition: st
     .filter((d) => !d.kind || d.kind === "dev")
     .map((d) => (d.rename ?? d.name).replaceAll("-", "_"))
     .sort();
-  return { pkg: pkg.name, lib: lib.name.replaceAll("-", "_"), edition: pkg.edition ?? "2015", testDeps };
+  return { pkg: pkg.name, lib: lib.name.replaceAll("-", "_"), edition: pkg.edition ?? "2015", testDeps, chrono: pkg.dependencies?.find((d) => d.name === "chrono" && !d.kind)?.req };
 }

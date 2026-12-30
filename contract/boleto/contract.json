@@ -158,6 +158,7 @@
       "returns": "string",
       "tests": [
         { "name": "generated-is-valid", "args": [], "satisfies": "boleto.isValid", "repeat": 5, "note": "every generated value must pass the lib's own validator" },
+        { "name": "currency-digit-is-always-9", "args": [], "matches": "^\\d{3}9\\d{43}$", "repeat": 20, "note": "the fourth digit is the currency code, 9 (real): another one is not a boleto, whatever the lib's own validator says" },
         { "args": [{ "type": "arrecadacao" }], "matches": "^8\\d{47}$", "note": "JavaScript docs example: a 48-digit boleto de arrecadação" },
         { "args": [{ "type": "bancario" }], "matches": "^\\d{47}$", "note": "JavaScript's own test: should keep generating bancário bank slips by default" }
       ]

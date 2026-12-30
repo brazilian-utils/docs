@@ -4,6 +4,23 @@
   "language": "rust",
   "repo": "https://github.com/brazilian-utils/rust",
   "entry": "src/lib.rs",
+  "options": {
+    "fields": {
+      "BusinessDayOptions.uf": "stateCode",
+      "CapitalizeOptions.prepositions": "lowerCaseWords",
+      "CertidaoInfo.book_type": "type",
+      "CertidaoInfo.book_type_code": "typeCode",
+      "GetLegalNaturesByCategoryOptions.include_retired": "includeLegacy",
+      "GetLegalNaturesParams.include_retired": "includeLegacy",
+      "Holiday.holiday_type": "type",
+      "IsHolidayParams.date": "targetDate",
+      "IsHolidayParams.uf": "stateCode",
+      "IsValidPhoneOptions.mobile_version": "version",
+      "IsValidPixKeyOptions.types": "accept",
+      "IsValidRegistroProfissionalParams.state": "stateCode",
+      "PixKeyInfo.key_type": "type"
+    }
+  },
   "ignore": [
     "*.validate",
     "*.hashdigit",

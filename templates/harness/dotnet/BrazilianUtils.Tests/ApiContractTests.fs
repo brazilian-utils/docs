@@ -173,7 +173,7 @@ let rec toJson (o: obj) : JsonNode =
     | :? decimal
     | :? float
     | :? float32 -> JsonNode.Parse(Convert.ToString(o, CultureInfo.InvariantCulture))
-    | :? DateTime as d -> JsonValue.Create(d.ToString("o"))
+    | :? DateTime as d -> JsonValue.Create(d.ToString("yyyy-MM-dd"))
     | :? DateOnly as d -> JsonValue.Create(d.ToString("yyyy-MM-dd"))
     | :? IDictionary as d ->
         let obj = JsonObject()

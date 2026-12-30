@@ -155,7 +155,7 @@
       ],
       "params": [
         { "name": "value", "type": "string" },
-        { "name": "options", "type": "IsValidCertidaoOptions", "optional": true, "fields": [{ "name": "accept", "type": "CertidaoType[]", "optional": true }] }
+        { "name": "options", "type": "IsValidCertidaoOptions", "optional": true, "fields": [{ "name": "accept", "type": "(\"birth\" | \"marriage\" | \"religious-marriage\" | \"death\" | \"stillbirth\" | \"banns\" | \"other\" | \"emancipation\" | \"interdiction\")[]", "optional": true }] }
       ],
       "returns": "boolean",
       "tests": [

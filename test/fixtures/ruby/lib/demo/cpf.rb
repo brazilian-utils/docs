@@ -12,6 +12,16 @@ module Demo
       cpf
     end
 
+    # @return [Hash]
+    def self.due(from, state_code: nil, days: 0)
+      { date: from + days, stateCode: state_code }
+    end
+
+    # @return [String, nil]
+    def self.state(options = {})
+      options[:uf]
+    end
+
     # @deprecated use valid?
     def self.validate(cpf) = valid?(cpf)
 

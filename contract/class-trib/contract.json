@@ -60,26 +60,8 @@
         { "args": ["1"], "returns": { "code": "000001", "cst": "000", "name": "Situações tributadas integralmente pelo IBS e CBS.", "description": "Situações tributadas integralmente pelo IBS e CBS." }, "note": "JavaScript's own test: should pad a value with leading zeros, as a number or as a string" },
         { "args": [" 000001 "], "returns": { "code": "000001", "cst": "000", "name": "Situações tributadas integralmente pelo IBS e CBS.", "description": "Situações tributadas integralmente pelo IBS e CBS." }, "note": "JavaScript's own test: should pad a value with leading zeros, as a number or as a string" },
         { "args": [10002], "returns": { "code": "010002", "cst": "010", "name": "Operações do serviço financeiro", "description": "Operações do serviço financeiro" }, "note": "JavaScript's own test: should pad a value with leading zeros, as a number or as a string" },
-        {
-          "args": ["620007"],
-          "returns": {
-            "code": "620007",
-            "cst": "620",
-            "name": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico",
-            "description": "Perecimento, deteriorização, roubo, furto ou extravio no regime monofásico sem estorno de crédito, observado o art. 47 da Lei Complementar nº 214, de 2025."
-          },
-          "note": "JavaScript's own test: should carry a code Informe Técnico 2025.002 v.1.60 created (620007)"
-        },
-        {
-          "args": ["830001"],
-          "returns": {
-            "code": "830001",
-            "cst": "830",
-            "name": "Documento com exclusão da BC da CBS e do IBS de energia elétrica fornecida pela distribuidora à UC",
-            "description": "Documento com exclusão da base de cálculo da CBS e do IBS refrente à energia elétrica fornecida pela distribuidora à unidade consumidora, conforme Art 28, parágrafos 3° e 4°."
-          },
-          "note": "JavaScript's own test: should keep the workbook text on one line, without the line breaks of its cells"
-        },
+        { "args": ["221002"], "returns": { "code": "221002", "cst": "221", "name": "Incorporação imobiliária submetida ao regime especial de tributação", "description": "Incorporação imobiliária submetida ao regime especial de tributação, observado o art. 485 da Lei Complementar nº 214, de 2025." }, "note": "a code whose text did not change in the table of 2026-12-23, which corrected the one of 620007" },
+        { "args": ["800001"], "returns": { "code": "800001", "cst": "800", "name": "Fusão, cisão ou incorporação", "description": "Fusão, cisão ou incorporação, observado o art. 55 da Lei Complementar nº 214, de 2025." }, "note": "a code whose text did not change in the table of 2026-12-23, which corrected the one of 830001" },
         { "args": ["220001"], "returns": null, "note": "JavaScript's own test: should return null for the classifications of CST 220 Informe Técnico 2025.002 v.1.60 excluded" },
         { "args": ["220002"], "returns": null, "note": "JavaScript's own test: should return null for the classifications of CST 220 Informe Técnico 2025.002 v.1.60 excluded" },
         { "args": ["220003"], "returns": null, "note": "JavaScript's own test: should return null for the classifications of CST 220 Informe Técnico 2025.002 v.1.60 excluded" },

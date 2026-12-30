@@ -43,6 +43,38 @@ def to_json(v):
     return repr(v)
 
 
+def from_json(v):
+    """An argument of the contract: `{"$date": "2024-01-02"}` (src/core/values.ts) is a datetime."""
+    if isinstance(v, list):
+        return [from_json(x) for x in v]
+    if isinstance(v, dict):
+        if set(v) == {"$date"}:
+            return datetime.datetime.fromisoformat(v["$date"])
+        return {k: from_json(x) for k, x in v.items()}
+    return v
+
+
+def fit(sig, args):
+    """Positional and keyword arguments of a call. A keyword-only parameter takes its argument by
+    name, and so does every parameter after an omitted one (`{"$omitted": true}`)."""
+    kinds = inspect.Parameter
+    params = [p for p in sig.parameters.values() if p.kind not in (kinds.VAR_POSITIONAL, kinds.VAR_KEYWORD)]
+    omitted = [a == {"$omitted": True} for a in args]
+    if not any(omitted) and not any(p.kind is kinds.KEYWORD_ONLY for p in params[: len(args)]):
+        return [from_json(a) for a in args], {}
+    if len(args) > len(params):
+        raise TypeError("too many positional arguments")
+    positional, named = [], {}
+    for p, arg, left_out in zip(params, args, omitted):
+        if left_out:
+            continue
+        if p.kind is kinds.KEYWORD_ONLY or len(positional) < params.index(p):
+            named[p.name] = from_json(arg)
+        else:
+            positional.append(from_json(arg))
+    return positional, named
+
+
 def resolve(pkg, symbol):
     parts = symbol.split(".")
     importlib.import_module(pkg)  # surface the real error (e.g. a missing dependency)
@@ -80,14 +112,16 @@ def main():
             sig = inspect.signature(fn)
         except (TypeError, ValueError):  # builtins without a signature: just call
             sig = None
+        args, kwargs = [from_json(a) for a in call["args"]], {}
         if sig is not None:
             try:
-                sig.bind(*call["args"])
+                args, kwargs = fit(sig, call["args"])
+                sig.bind(*args, **kwargs)
             except TypeError as e:
                 results.append({"id": call["id"], "ok": False, "error": f"cannot call {call['symbol']} with {len(call['args'])} argument(s): {e}", "unsupported": True})
                 continue
         try:
-            results.append({"id": call["id"], "ok": True, "value": to_json(fn(*call["args"]))})
+            results.append({"id": call["id"], "ok": True, "value": to_json(fn(*args, **kwargs))})
         except Exception as e:  # noqa: BLE001
             results.append({"id": call["id"], "ok": False, "error": f"{type(e).__name__}: {e}"})
     sys.stdout.write(MARK + json.dumps(results))

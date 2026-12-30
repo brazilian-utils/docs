@@ -76,6 +76,40 @@ func typeNode(t types.Type, self *types.Package) tnode {
 	}
 }
 
+type field struct {
+	Name     string `json:"name"`
+	TypeNode tnode  `json:"typeNode"`
+}
+
+// collectStructs adds the exported fields of every struct of the package reachable from t.
+func collectStructs(t types.Type, self *types.Package, out map[string]any) {
+	switch t := types.Unalias(t).(type) {
+	case *types.Pointer:
+		collectStructs(t.Elem(), self, out)
+	case *types.Slice:
+		collectStructs(t.Elem(), self, out)
+	case *types.Array:
+		collectStructs(t.Elem(), self, out)
+	case *types.Map:
+		collectStructs(t.Elem(), self, out)
+	case *types.Named:
+		s, ok := t.Underlying().(*types.Struct)
+		name := t.Obj().Name()
+		if !ok || t.Obj().Pkg() != self || out[name] != nil {
+			return
+		}
+		fields := []field{}
+		out[name] = map[string]any{"fields": fields}
+		for i := 0; i < s.NumFields(); i++ {
+			if f := s.Field(i); f.Exported() {
+				fields = append(fields, field{Name: f.Name(), TypeNode: typeNode(f.Type(), self)})
+				collectStructs(f.Type(), self, out)
+			}
+		}
+		out[name] = map[string]any{"fields": fields}
+	}
+}
+
 type location struct {
 	File string `json:"file"`
 	Line int    `json:"line"`
@@ -137,6 +171,7 @@ func main() {
 			}
 			sig := fn.Type().(*types.Signature)
 			var params []param
+			structs := map[string]any{}
 			for i := 0; i < sig.Params().Len(); i++ {
 				v := sig.Params().At(i)
 				vt := v.Type()
@@ -144,6 +179,7 @@ func main() {
 				if rest {
 					vt = vt.(*types.Slice).Elem() // ...T: each argument is a T
 				}
+				collectStructs(vt, pkg.Types, structs)
 				pname := v.Name()
 				if pname == "" || pname == "_" {
 					pname = fmt.Sprintf("arg%d", i)
@@ -158,6 +194,7 @@ func main() {
 			for i := 0; i < sig.Results().Len(); i++ {
 				results = append(results, types.TypeString(sig.Results().At(i).Type(), qualifier))
 				resultNodes = append(resultNodes, typeNode(sig.Results().At(i).Type(), pkg.Types))
+				collectStructs(sig.Results().At(i).Type(), pkg.Types, structs)
 			}
 			returns := strings.Join(results, ", ")
 			var returnsNode tnode
@@ -180,6 +217,7 @@ func main() {
 					"importPath": pkg.PkgPath,
 					"package":    pkg.Name,
 					"func":       name,
+					"structs":    structs,
 				},
 			})
 		}
