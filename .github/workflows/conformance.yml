@@ -332,7 +332,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the push may need to rebase on a merge that came in meanwhile
+          fetch-depth: 0 # compares with what came into main meanwhile
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -342,20 +342,33 @@ jobs:
         with:
           name: conformance-report
           path: output/
-      # Fails, and writes nothing, when a library has no report: the last matrix stays.
-      - name: Write the parity matrix
+      # The matrix command fails, and writes nothing, when a library has no report: the last matrix
+      # stays. When main moved meanwhile, the files are written again on top of it, never merged: two
+      # runs close together change the same lines. If what moved starts a run of its own (the paths of
+      # `push` above), that run writes the matrix, and these older results do not go over it.
+      - name: Write the parity matrix, and commit it when it changed
         env:
           SITE_URL: ${{ vars.SITE_URL }}
-        run: npx tsx src/cli.ts parity
-      - name: Commit it when it changed
         run: |
           files=(README.md docs/findings.md docs/parity.md docs/parity.pt-br.md)
-          git add "${files[@]}"
-          if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+          sources=(contract libs baselines schema site src tools 'package*.json' .github/workflows/conformance.yml)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "docs: parity matrix of the last conformance run"
-          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
+          for attempt in 1 2 3; do
+            npx tsx src/cli.ts parity
+            git add "${files[@]}"
+            if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
+            git commit -q -m "docs: parity matrix of the last conformance run"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "push $attempt refused: main moved"
+            git fetch -q origin main
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${sources[@]}"; then
+              echo "a newer merge has its own run, which writes the matrix"
+              exit 0
+            fi
+            git reset -q --hard FETCH_HEAD
+          done
+          exit 1
 
   # One deploy at a time, and the newest wins: a run that finishes late does not put an older
   # site over a newer one.
