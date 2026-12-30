@@ -164,7 +164,7 @@ export interface NativeSymbol {
   doc?: string;
   /** If this symbol is a re-export/alias, the symbol it points to. */
   aliasOf?: string;
-  /** The function that takes the options this one leaves out (see `LanguageAdapter.optionsSuffix`). */
+  /** The function that takes the options this one leaves out (see `LanguageAdapter.optionsSuffixes`). */
   withOptions?: NativeSymbol;
   /** An empty string is how the lib says null here (`options.emptyIsNull` of the lib config). */
   emptyIsNull?: boolean;

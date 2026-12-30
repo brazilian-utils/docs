@@ -53,6 +53,12 @@ describe("literal builders (from structured types)", () => {
     assert.equal(rustLiteral(n("Option", n("u8")), 2), "Some((2u8))");
     assert.equal(rustLiteral({ kind: "ref", op: "&", of: { kind: "list", of: n("String") } }, ["a"]), '&[String::from("a")]');
     assert.equal(rustLiteral(n("impl", n("Into", n("String"))), "a"), 'String::from("a")');
+    const money = n("impl", n("Into", n("Money")));
+    assert.equal(rustLiteral(money, 1234.5), "(1234.5f64)");
+    assert.equal(rustLiteral(money, 1e21), "(1e+21f64)");
+    assert.equal(rustLiteral(money, "2"), 'String::from("2")');
+    assert.throws(() => rustLiteral(money, ["2"]));
+    assert.throws(() => rustLiteral(n("impl", n("Iterator")), 1));
     assert.throws(() => rustLiteral(n("u8"), -1));
     assert.equal(rustLiteral(str, "a\bb\u0001"), '"a\\u{8}b\\u{1}"');
     assert.equal(rustLiteral(n("char"), "'"), "'\\''");

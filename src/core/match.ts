@@ -66,9 +66,9 @@ export function resolve(
   const paired = (found: NativeSymbol[]): NativeSymbol[] => {
     const overloads = emptyIsNull(lib).includes(fn.id) ? found.map((s) => ({ ...s, emptyIsNull: true })) : found;
     const last = fn.params[fn.params.length - 1];
-    if (!adapter.optionsSuffix || !(last?.optional || last?.fields?.length)) return overloads;
+    if (!adapter.optionsSuffixes || !(last?.optional || last?.fields?.length)) return overloads;
     return overloads.map((s) => {
-      const withOptions = index.get(s.name + adapter.optionsSuffix).find((o) => !o.deprecated && o.params.length > s.params.length);
+      const withOptions = adapter.optionsSuffixes!.flatMap((suffix) => index.get(s.name + suffix)).find((o) => !o.deprecated && o.params.length > s.params.length);
       return withOptions ? { ...s, withOptions: { ...withOptions, emptyIsNull: s.emptyIsNull } } : s;
     });
   };

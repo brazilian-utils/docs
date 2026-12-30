@@ -83,6 +83,8 @@ export function bindLib(contract: Contract, adapter: LanguageAdapter, lib: LibCo
       mappedTargets.add(index.target(o));
       if (o.withOptions) mappedTargets.add(index.target(o.withOptions));
     }
+    // The other names of a binding list are the same function too, not API outside the contract.
+    for (const name of [lib.bindings[fn.id] ?? []].flat()) for (const o of index.get(name)) mappedTargets.add(index.target(o));
     const best = bestOverload(fn, res.overloads, adapter);
     report.symbol = best.symbol.name;
     report.matchedBy = "matchedBy" in res ? res.matchedBy : undefined;

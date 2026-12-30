@@ -525,13 +525,21 @@ describe("options object spread into separate parameters", () => {
       "plate.is_valid_with_options": (v: unknown, f: unknown) => (got.push(`options ${v} ${f}`), false)
     };
     const symbols = [sym("plate.is_valid", ["plate:str"], "bool"), sym("plate.is_valid_with_options", ["plate:str", "format?:str"], "bool")];
-    const adapter = { ...fakeAdapter(pair), optionsSuffix: "WithOptions" };
+    const adapter = { ...fakeAdapter(pair), optionsSuffixes: ["ByState", "WithOptions"] };
     const report = await analyzeLib({ contract, adapter, ctx: { lib: lib(), root: "/", workDir: "/tmp" }, surface: { ...surface, symbols }, runTests: true });
     const fn = report.functions.find((f) => f.id === "plate.isValid")!;
     assert.equal(fn.status, "ok");
     assert.equal(fn.symbol, "plate.is_valid_with_options");
     assert.deepEqual(got, ["plain ABC1234", "options ABC1D23 LLLNNNN", "plain ABC1D23"]);
     assert.deepEqual(report.unmapped, []);
+  });
+
+  it("every name in a binding list belongs to the function, not outside the contract", async () => {
+    const symbols = [sym("plate.is_valid_str", ["plate:str"], "bool"), sym("plate.is_valid_number", ["plate:int"], "bool"), sym("plate.other", [], "str")];
+    const bound = lib({ bindings: { "plate.isValid": ["plate.is_valid_str", "plate.is_valid_number"] } });
+    const report = await analyzeLib({ contract, adapter: fakeAdapter({}), ctx: { lib: bound, root: "/", workDir: "/tmp" }, surface: { ...surface, symbols }, runTests: false });
+    assert.equal(report.functions.find((f) => f.id === "plate.isValid")!.symbol, "plate.is_valid_str");
+    assert.deepEqual(report.unmapped.map((u) => u.symbol), ["plate.other"]);
   });
 
   it("leaves a lib that takes the object itself alone", async () => {
