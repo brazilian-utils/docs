@@ -258,6 +258,7 @@
   "currency.format": [
     "dotnet | go | javascript | python | ruby",
     "dotnet | go | javascript,ruby | python",
+    "dotnet | go,javascript | python | ruby",
     "dotnet | go,javascript | python,ruby",
     "dotnet | go,javascript,ruby | python",
     "dotnet,go | javascript | python,ruby",
@@ -271,6 +272,7 @@
   ],
   "currency.parse": [
     "dotnet | go | javascript,ruby,rust",
+    "dotnet | go,javascript,ruby | rust",
     "dotnet | go,javascript,ruby,rust",
     "dotnet | go,ruby | javascript,rust",
     "dotnet,go,javascript,ruby | rust",
@@ -427,7 +429,8 @@
     "dotnet,javascript | go,ruby,rust"
   ],
   "municipality.getByCode": [
-    "dotnet,go,javascript | ruby"
+    "dotnet,go,javascript | ruby",
+    "dotnet,go,ruby,rust | javascript"
   ],
   "municipality.list": [
     "dotnet,go,ruby,rust | javascript"
@@ -634,6 +637,7 @@
     "dotnet,rust | go | javascript,ruby"
   ],
   "text.capitalize": [
+    "dotnet | go | javascript,rust | ruby",
     "dotnet | go,javascript | ruby | rust",
     "dotnet | go,javascript | ruby,rust",
     "dotnet | go,javascript,ruby,rust",
