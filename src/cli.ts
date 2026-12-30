@@ -926,44 +926,56 @@ program
     let failed = false;
     const divergences: Record<string, Divergence[]> = {};
 
+    // Every model and every call is in the markdown. Here, one line per domain, or each model with -d.
+    const detail = Boolean(opts.domain);
     console.log(c.bold("Models") + c.dim("  every state explored, or proved by induction"));
-    for (const { domain } of domains) {
-      for (const m of checkModels(bin, modelFile(CONTRACT_DIR, domain), domain)) {
+    for (const results of await Promise.all(domains.map(({ domain }) => checkModels(bin, modelFile(CONTRACT_DIR, domain), domain)))) {
+      const states = results.reduce((n, m) => n + (m.states ?? 0), 0);
+      if (!detail) {
+        const ok = results.every((m) => m.passed);
+        console.log(`  ${ok ? c.green("✓") : c.red("✗")} ${results[0].domain.padEnd(22)} ${results.length} models ${c.dim(`(${states.toLocaleString("en-US")} states)`)}`);
+      }
+      for (const m of results) {
         const size = m.outcome === "proved" ? `${m.obligations} obligations, no bound` : `${m.states?.toLocaleString("en-US")} states`;
         const outcome = m.outcome === "ok" ? "holds" : m.outcome === "proved" ? "proved" : m.passed ? `breaks ${m.outcome}, as expected` : `${m.outcome}, expected ${m.expected}`;
-        console.log(`  ${m.passed ? c.green("✓") : c.red("✗")} ${`${domain}.${m.model}`.padEnd(38)} ${outcome} ${c.dim(`(${size})`)}`);
+        if (detail || !m.passed) console.log(`  ${m.passed ? c.green("✓") : c.red("✗")} ${`${m.domain}.${m.model}`.padEnd(38)} ${outcome} ${c.dim(`(${size})`)}`);
         if (!m.passed && m.counterexample) console.log(c.dim(`      ${m.counterexample}`));
-        md.push(`| ${domain} | \`${m.model}\` | ${m.passed ? "✅" : "❌"} ${outcome} | ${size} |`);
+        md.push(`| ${m.domain} | \`${m.model}\` | ${m.passed ? "✅" : "❌"} ${outcome} | ${size} |`);
         if (!m.passed) failed = true;
       }
     }
 
     const callsOf = new Map(domains.map((d) => [d.domain, d.calls((id) => contract.functions.get(id)!)]));
-    const follow = (domain: string, recorded: Recorded[], who: string, limit?: number): Divergence[] =>
-      [...new Set(recorded.map((r) => r.call.model))].flatMap((model) =>
-        followTraces(bin, modelFile(CONTRACT_DIR, domain), model, recorded.filter((r) => r.call.model === model), path.join(OUTPUT_DIR, "formal", `${who}.${domain}.${model}.jsonl`), limit)
-      );
+    const follow = async (domain: string, recorded: Recorded[], who: string, limit?: number): Promise<Divergence[]> =>
+      (
+        await Promise.all(
+          [...new Set(recorded.map((r) => r.call.model))].map((model) =>
+            followTraces(bin, modelFile(CONTRACT_DIR, domain), model, recorded.filter((r) => r.call.model === model), path.join(OUTPUT_DIR, "formal", `${who}.${domain}.${model}.jsonl`), limit)
+          )
+        )
+      ).flat();
 
     console.log(`\n${c.bold("Planted mistakes")}${c.dim("  wrong implementations the models must refuse")}`);
     md.push("", "| Planted mistake | Caught by |", "|---|---|");
-    for (const d of domains) {
-      for (const [i, p] of d.planted.entries()) {
-        const [first] = follow(d.domain, recordPlanted(p, callsOf.get(d.domain)!), `planted-${i + 1}`, 1);
-        const detail = first ? `${JSON.stringify(first.args)} → ${first.answer}, ${first.why}` : "not caught";
-        console.log(`  ${first ? c.green("✓") : c.red("✗")} ${`${p.fn} ${p.name}`.padEnd(64)} ${c.dim(detail)}`);
-        md.push(`| \`${p.fn}\` ${p.name} | ${first ? `✅ \`${detail}\`` : "❌ not caught"} |`);
-        if (!first) failed = true;
-      }
-    }
+    const planted = domains.flatMap((d) => d.planted.map((p, i) => ({ d, p, i })));
+    const caught = await Promise.all(planted.map(({ d, p, i }) => follow(d.domain, recordPlanted(p, callsOf.get(d.domain)!), `planted-${i + 1}`, 1)));
+    planted.forEach(({ p }, i) => {
+      const [first] = caught[i];
+      const how = first ? `${JSON.stringify(first.args)} → ${first.answer}, ${first.why}` : "not caught";
+      if (detail || !first) console.log(`  ${first ? c.green("✓") : c.red("✗")} ${`${p.fn} ${p.name}`.padEnd(64)} ${c.dim(how)}`);
+      md.push(`| \`${p.fn}\` ${p.name} | ${first ? `✅ \`${how}\`` : "❌ not caught"} |`);
+      if (!first) failed = true;
+    });
+    if (!detail) console.log(`  ${caught.filter((x) => x.length).length} of ${planted.length} caught`);
 
     if (!opts.models) {
       console.log(`\n${c.bold("Libraries")}${c.dim("  the calls that were made, compared with the models: a test, not a proof")}`);
-      md.push("", "Calls each library answered as the model does, of the calls made. This is a test of those calls, not a proof of the library.", "", `| Library | ${domains.flatMap((d) => [...new Set(callsOf.get(d.domain)!.map((x) => x.fn))]).map((f) => `\`${f}\``).join(" | ")} |`);
-      md.push(`|---|${domains.flatMap((d) => [...new Set(callsOf.get(d.domain)!.map((x) => x.fn))]).map(() => "---").join("|")}|`);
+      const fns = domains.flatMap((d) => [...new Set(callsOf.get(d.domain)!.map((x) => x.fn))]);
+      const libs = selectLibs(loadLibConfigs(LIBS_DIR), opts.lib);
+      const cells = new Map(fns.map((fn) => [fn, new Map<string, string>()]));
       const notes: string[] = [];
-      for (const lib of selectLibs(loadLibConfigs(LIBS_DIR), opts.lib)) {
+      for (const lib of libs) {
         const name = shortName(lib.name);
-        const cells: string[] = [];
         try {
           const { adapter, ctx } = workspaceFor(lib);
           if (!adapter.runner) throw new Error(`no ${adapter.displayName} runner`);
@@ -971,39 +983,44 @@ program
           if (missingTools.length) throw new Error(`${missingTools.join(", ")} not installed`);
           const target: DiffLib = { name: lib.name, adapter, ctx, surface: await extractSurface(adapter, ctx) };
           const traces = await recordCalls(contract, target, domains.flatMap((d) => callsOf.get(d.domain)!));
-          console.log(`  ${c.bold(name)}`);
-          for (const d of domains) {
-            const own = traces.recorded.filter((r) => r.call.fn.startsWith(`${d.domain}.`));
-            const { fresh, known, gone } = compareKnown(loadKnown(CONTRACT_DIR, d.domain), name, follow(d.domain, own, name), own);
-            (divergences[name] ??= []).push(...fresh, ...known);
-            for (const fn of new Set(callsOf.get(d.domain)!.map((x) => x.fn))) {
+          const compared = await Promise.all(
+            domains.map(async (d) => {
+              const own = traces.recorded.filter((r) => r.call.fn.startsWith(`${d.domain}.`));
+              return { domain: d.domain, ...compareKnown(loadKnown(CONTRACT_DIR, d.domain), name, await follow(d.domain, own, name), own) };
+            })
+          );
+          const all = compared.flatMap((x) => [...x.fresh, ...x.known]);
+          divergences[name] = all;
+          const followed = [...traces.tally.values()].reduce((n, t) => n + t.followed, 0);
+          console.log(`  ${c.bold(name)}  ${followed - all.length}/${followed} calls as the models say, in ${traces.tally.size} functions; ${traces.missing.length} not implemented, or with another signature`);
+          for (const { domain, fresh, known, gone } of compared) {
+            for (const fn of fns.filter((f) => f.startsWith(`${domain}.`))) {
               const t = traces.tally.get(fn);
-              const bad = fresh.filter((x) => x.fn === fn);
-              const old = known.filter((x) => x.fn === fn);
               if (!t) {
-                console.log(`    ${c.dim(`○ ${fn.padEnd(16)} not implemented, or with another signature`)}`);
-                cells.push("—");
+                if (detail) console.log(`    ${c.dim(`○ ${fn.padEnd(28)} not implemented, or with another signature`)}`);
                 continue;
               }
-              const followed = t.followed - bad.length - old.length;
+              const bad = fresh.filter((x) => x.fn === fn);
+              const old = known.filter((x) => x.fn === fn);
+              const right = t.followed - bad.length - old.length;
               // No call went through: nothing was compared, and that is not a pass.
               const mark = bad.length ? c.red("✗") : t.followed === 0 || old.length ? c.yellow("!") : c.green("✓");
               const extra = [old.length ? `${old.length} known divergence(s)` : "", t.unsupported ? `${t.unsupported} not run: ${t.reason}` : ""].filter(Boolean).join("; ");
-              console.log(`    ${mark} ${fn.padEnd(16)} ${followed}/${t.followed} calls${extra ? c.dim(`  ${extra}`) : ""}`);
-              cells.push(`${bad.length ? "❌ " : ""}${followed}/${t.followed}${old.length ? ` (${old.length} known)` : ""}${t.unsupported ? `, ${t.unsupported} not run` : ""}`);
+              if (detail || bad.length || extra) console.log(`    ${mark} ${fn.padEnd(28)} ${right}/${t.followed} calls${extra ? c.dim(`  ${extra}`) : ""}`);
+              cells.get(fn)!.set(name, `${bad.length ? "❌ " : ""}${right}/${t.followed}${old.length ? ` (${old.length} known)` : ""}${t.unsupported ? `, ${t.unsupported} not run` : ""}`);
               for (const x of bad.slice(0, 5)) console.log(c.red(`        ${JSON.stringify(x.args)} → ${x.answer}: ${x.why}`));
               if (bad.length > 5) console.log(c.red(`        and ${bad.length - 5} more`));
-              for (const x of bad) notes.push(`- ❌ **${name}** \`${fn}\` \`${JSON.stringify(x.args)}\` → \`${x.answer}\`: ${x.why}`);
+              for (const x of bad.slice(0, 20)) notes.push(`- ❌ **${name}** \`${fn}\` \`${JSON.stringify(x.args)}\` → \`${x.answer}\`: ${x.why}`);
+              if (bad.length > 20) notes.push(`- ❌ **${name}** \`${fn}\` and ${bad.length - 20} more, in output/formal.json`);
             }
-            for (const reason of new Set(known.map((k) => k.reason))) notes.push(`- **${name}** known (${known.filter((k) => k.reason === reason).length} calls): ${reason}`);
+            for (const reason of new Set(known.map((k) => k.reason))) notes.push(`- **${name}** \`${domain}\` known (${known.filter((k) => k.reason === reason).length} calls): ${reason}`);
             for (const k of gone) {
-              const done = `no longer has a known divergence of ${k.fn}: take ${name} out of its entry in contract/${slugOf(d.domain)}/known-divergences.json`;
+              const done = `no longer has a known divergence of ${k.fn}: take ${name} out of its entry in contract/${slugOf(domain)}/known-divergences.json`;
               console.log(c.green(`      ${done}`));
               notes.push(`- ✅ **${name}** ${done} (${k.reason})`);
             }
             if (fresh.length) failed = true;
           }
-          md.push(`| ${name} | ${cells.join(" | ")} |`);
         } catch (e) {
           // A library that cannot be called was not compared: with every toolchain there (CI), that is a failure.
           const error = (e as Error).message.split("\n")[0];
@@ -1012,6 +1029,10 @@ program
           failed = true;
         }
       }
+      const names = libs.map((l) => shortName(l.name));
+      md.push("", "Calls each library answered as the model does, of the calls made. This is a test of those calls, not a proof of the library.", "");
+      md.push(`| Function | ${names.join(" | ")} |`, `|---|${names.map(() => "---").join("|")}|`);
+      for (const [fn, byLib] of cells) md.push(`| \`${fn}\` | ${names.map((n) => byLib.get(n) ?? "—").join(" | ")} |`);
       md.push("", ...notes);
     }
     writeFile(path.join(OUTPUT_DIR, "formal.md"), md.join("\n"));

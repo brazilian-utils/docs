@@ -73,6 +73,9 @@ describe("literal builders (from structured types)", () => {
   });
 });
 
+/** More calls than one function of the generated program holds, and more bad ones than a compiler lists by default. */
+const many = (name: string): Array<[string, unknown[]]> => Array.from({ length: 450 }, (_, i) => [name, [i % 4 === 0 ? i : String(i)]]);
+
 describe("dates and structs in literals", () => {
   it("a date argument is the date type of the language", () => {
     assert.match(goLiteral({ kind: "name", name: "time.Time", pkg: "time" }, day("2024-01-02"), "p0", "x"), /^time\.Date\(2024, 1, 2, /);
@@ -116,6 +119,7 @@ describe("runners (same protocol, every language)", () => {
       await run("go", ".", [["cpf.IsValid", ["12345678901"]], ["cpf.Format", ["1"]], ["cpf.Lookup", [1]], ["cpf.Join", ["-", "a", "b"]], ["cpf.IsValid", [1]]]),
       [true, "<error>", null, "-", "<unsupported>"]
     );
+    assert.deepEqual(await run("go", ".", many("cpf.IsValid")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : false)));
     assert.deepEqual(
       await run("go", ".", [["cpf.Due", [day("2024-01-30"), { stateCode: "SP", days: 2, skip: ["a", "b"] }]], ["cpf.Due", [day("2024-01-30")]], ["cpf.Due", [day("2024-01-30"), { nope: 1 }]]], { fields: { "DueOptions.UF": "stateCode", "DueInfo.UF": "stateCode" } }),
       [{ Date: "2024-02-01", stateCode: "SP", Skips: 2, Note: null }, { Date: "2024-01-30", stateCode: "", Skips: 0, Note: null }, "<unsupported>"]
@@ -142,6 +146,7 @@ describe("runners (same protocol, every language)", () => {
       await run("rust", "src/lib.rs", [["cpf.is_valid", ["12345678901"]], ["cpf.format_cpf", ["1"]], ["is_valid_cpf", ["1"]], ["cpf.nested.deep", [2]], ["cpf.is_valid", [1]]]),
       [true, "1", false, 2, "<unsupported>"]
     );
+    assert.deepEqual(await run("rust", "src/lib.rs", many("cpf.format_cpf")), many("").map(([, [v]]) => (typeof v === "number" ? "<unsupported>" : v)));
     assert.deepEqual(
       await run("rust", "src/lib.rs", [["cpf.due", ["1", { stateCode: "SP" }]], ["cpf.due", ["1"]], ["cpf.due", [""]], ["cpf.due", ["1", { nope: 1 }]]], { fields: { "DueOptions.uf": "stateCode", "DueInfo.uf": "stateCode" } }),
       [{ stateCode: "SP", days: 0 }, { stateCode: null, days: 0 }, null, "<unsupported>"]
