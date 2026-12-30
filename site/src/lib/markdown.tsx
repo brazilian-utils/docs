@@ -18,7 +18,7 @@ const processor = unified().use(remarkParse).use(remarkGfm).use(remarkRehype).us
 export const stripFrontMatter = (text: string) => text.replace(/^---\n[\s\S]*?\n---\n?/, '');
 
 export async function Markdown({ source, components }: { source: string; components?: Record<string, unknown> }) {
-  const tree = await processor.run(processor.parse(stripFrontMatter(source)));
+  const tree = await processor.run(processor.parse(stripFrontMatter(source)) as Parameters<typeof processor.run>[0]);
   return toJsxRuntime(tree as never, {
     Fragment,
     jsx: jsx as never,
