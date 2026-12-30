@@ -53,7 +53,8 @@
         { "args": [-3550308], "returns": null, "note": "JavaScript's own test: should return null for a negative number, instead of dropping its sign" },
         { "args": [355030.8], "returns": null, "note": "JavaScript's own test: should return null for a fractional number, instead of dropping its decimal point" },
         { "args": [3550308.5], "returns": null, "note": "JavaScript's own test: should return null for a fractional number, instead of dropping its decimal point" },
-        { "args": ["3550308 SP"], "returns": { "code": "3550308", "name": "São Paulo", "stateCode": "SP" }, "note": "from the maintainer briefing, #596: every non-digit is removed from a string, as in 2.4.0" }
+        { "args": ["3550308 SP"], "returns": { "code": "3550308", "name": "São Paulo", "stateCode": "SP" }, "note": "from the maintainer briefing, #596: every non-digit is removed from a string, as in 2.4.0" },
+        { "name": "renamed", "args": ["2104552"], "returns": { "code": "2104552", "name": "Ribeirãozinho do Maranhão", "stateCode": "MA" }, "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" }
       ]
     },
     "list": {
@@ -261,7 +262,7 @@
           "Returns the 7-digit IBGE code of a municipality, given its name and the code of its state.",
           "",
           "- Takes one object with `municipalityName` and `stateCode`, both required. The same name can belong to municipalities of different states (`Bom Jesus` exists in PI, RS and other states), so the state is required.",
-          "- The name ignores accents, the cedilla and letter case (`ß` reads as `SS`). Runs of whitespace collapse into one space and the surrounding whitespace is trimmed, but a name written without a space the IBGE name has does not match (`saopaulo`). The hyphen of a name is kept.",
+          "- The name ignores accents, the cedilla and letter case (`ß` reads as `SS`). Runs of whitespace collapse into one space and the surrounding whitespace is trimmed, but a name written without a space the IBGE name has does not match (`saopaulo`). The hyphen of a name is kept. The apostrophe of `d'Oeste` can also be `’`, `‘`, `´` or a grave accent.",
           "- `stateCode` ignores letter case and surrounding whitespace, as every function that takes a state does.",
           "- Returns the code as a string. Returns `null` when the state code is not a state, when no municipality of that state has that name, when the name is not a string or is empty, and when the parameters are missing or malformed.",
           "- The JavaScript function is synchronous and offline: it reads the bundled table of 5,571 municipalities, the same as `municipality.getByCode`. The Python function of the same name (`get_code_by_municipality_name(municipality_name, uf)`) asks the IBGE API over the network.",
@@ -271,7 +272,7 @@
           "Retorna o código IBGE de 7 dígitos de um município, dados o nome e o código do estado.",
           "",
           "- Recebe um objeto com `municipalityName` e `stateCode`, os dois obrigatórios. O mesmo nome pode pertencer a municípios de estados diferentes (`Bom Jesus` existe em PI, RS e outros estados), então o estado é obrigatório.",
-          "- O nome ignora acentos, cedilha e diferença entre maiúsculas e minúsculas (`ß` é lido como `SS`). Sequências de espaços em branco viram um espaço e os espaços das pontas são removidos, mas um nome escrito sem um espaço que o nome do IBGE tem não casa (`saopaulo`). O hífen do nome é mantido.",
+          "- O nome ignora acentos, cedilha e diferença entre maiúsculas e minúsculas (`ß` é lido como `SS`). Sequências de espaços em branco viram um espaço e os espaços das pontas são removidos, mas um nome escrito sem um espaço que o nome do IBGE tem não casa (`saopaulo`). O hífen do nome é mantido. O apóstrofo de `d'Oeste` também pode ser `’`, `‘`, `´` ou um acento grave.",
           "- `stateCode` ignora maiúsculas e minúsculas e os espaços das pontas, como toda função que recebe um estado.",
           "- Retorna o código como string. Retorna `null` quando o código do estado não é um estado, quando nenhum município desse estado tem esse nome, quando o nome não é string ou está vazio, e quando os parâmetros estão ausentes ou malformados.",
           "- A função JavaScript é síncrona e offline: lê a tabela embutida de 5.571 municípios, a mesma de `municipality.getByCode`. A função Python de mesmo nome (`get_code_by_municipality_name(municipality_name, uf)`) consulta a API do IBGE pela rede.",
@@ -311,7 +312,13 @@
         { "args": [{ "municipalityName": "   ", "stateCode": "SP" }], "returns": null, "note": "JavaScript's own test: should return null for an empty name" },
         { "args": [{ "municipalityName": null, "stateCode": "SP" }], "returns": null, "note": "JavaScript's own test: should return null for arguments that are not strings" },
         { "args": [{ "municipalityName": "São Paulo", "stateCode": null }], "returns": null, "note": "JavaScript's own test: should return null for arguments that are not strings" },
-        { "args": [{ "municipalityName": "São Paulo", "stateCode": 35 }], "returns": null, "note": "JavaScript's own test: should return null for arguments that are not strings" }
+        { "args": [{ "municipalityName": "São Paulo", "stateCode": 35 }], "returns": null, "note": "JavaScript's own test: should return null for arguments that are not strings" },
+        { "name": "apostrophe-right-quote", "args": [{ "municipalityName": "Santa Bárbara d’Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
+        { "name": "apostrophe-left-quote", "args": [{ "municipalityName": "Santa Bárbara d‘Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
+        { "name": "apostrophe-acute-accent", "args": [{ "municipalityName": "Santa Bárbara d´Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
+        { "name": "apostrophe-grave-accent", "args": [{ "municipalityName": "Santa Bárbara d`Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
+        { "name": "renamed-new-name", "args": [{ "municipalityName": "Ribeirãozinho do Maranhão", "stateCode": "MA" }], "returns": "2104552", "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" },
+        { "name": "renamed-old-name", "args": [{ "municipalityName": "Governador Edison Lobão", "stateCode": "MA" }], "returns": null, "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" }
       ]
     }
   }
