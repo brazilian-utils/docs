@@ -49,10 +49,10 @@ export interface LanguageAdapter {
   namedArgs?: boolean;
 
   /**
-   * Suffix of the function that takes the options of another one, in a language that writes them as
-   * two functions: `"WithOptions"` pairs `Cpf.Format value` with `Cpf.FormatWithOptions value pad`.
+   * Suffixes of the function that takes the options of another one, in a language that writes them
+   * as two functions: `"WithOptions"` pairs `Cpf.Format value` with `Cpf.FormatWithOptions value pad`.
    */
-  optionsSuffix?: string;
+  optionsSuffixes?: string[];
 
   /**
    * Native symbol names (as produced by `extract`) that would implement `fn` when the lib

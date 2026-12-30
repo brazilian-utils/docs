@@ -37,6 +37,12 @@ function rustStr(s: string): string {
 
 const INTS = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize"];
 
+/** A number as a Rust float (`2.0`, `1e+21`). */
+function floatText(value: number): string {
+  const text = Object.is(value, -0) ? "-0" : String(value);
+  return /[.e]/.test(text) ? text : `${text}.0`;
+}
+
 /** Last path segment of a type name (`std::string::String` -> `String`). */
 export const last = (name: string) => name.split("::").pop()!;
 
@@ -89,6 +95,13 @@ export function rustLiteral(t: TypeNode, value: unknown, shapes: Shapes = { crat
     if (typeof value !== "string") throw new Unsupported(`expected string, got ${JSON.stringify(value)}`);
     return `String::from(${rustStr(value)})`;
   }
+  // `impl Into<T>`: the type the JSON value has. One that T has no `From` for does not compile, and is reported.
+  if (name === "impl" && (t.args ?? []).some((b) => b.kind === "name" && last(b.name) === "Into")) {
+    if (typeof value === "string") return `String::from(${rustStr(value)})`;
+    if (typeof value === "number") return `(${floatText(value)}f64)`;
+    if (typeof value === "boolean") return String(value);
+    throw new Unsupported(`cannot build an impl Into from ${JSON.stringify(value)}`);
+  }
   if (name === "char") {
     if (typeof value !== "string" || [...value].length !== 1) throw new Unsupported("expected 1-char string");
     return `'${rustStr(value).slice(1, -1).replace(/^'$/, "\\'")}'`;
@@ -104,7 +117,7 @@ export function rustLiteral(t: TypeNode, value: unknown, shapes: Shapes = { crat
   }
   if (name === "f32" || name === "f64") {
     if (typeof value !== "number") throw new Unsupported("expected number");
-    return `(${Number.isInteger(value) ? `${value}.0` : value}${name})`;
+    return `(${floatText(value)}${name})`;
   }
   throw new Unsupported(`cannot build a ${t.name} argument`);
 }

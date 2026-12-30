@@ -37,7 +37,7 @@ const report = {
     f("waived", "waived")
   ]
 } as unknown as LibReport;
-const lib = { name: "brazilian-utils-go", language: "go", repo: "https://github.com/brazilian-utils/go", waivers: { "cpf.waived": "covered by a | b" }, site: { label: "Go" } } as unknown as LibConfig;
+const lib = { name: "brazilian-utils-go", language: "go", repo: "https://github.com/brazilian-utils/go", waivers: { "cpf.waived": "covered by a | b" }, knownFailures: { "cpf.known#1": "kept on purpose" }, site: { label: "Go" } } as unknown as LibConfig;
 const input: ParityInput = {
   contract,
   libs: [{ lib, report }],
@@ -64,6 +64,7 @@ describe("parity matrix", () => {
       assert.equal(page.split("\n").filter((l) => l.startsWith("| [`cpf.")).length, OPS.length);
       assert.match(page, /`cpf\.fails`\]\([^)]*\) \| ❌ 2 \|/);
       assert.match(page, /`cpf\.waived`: covered by a \\\| b/);
+      assert.match(page, /\*\*Go\*\* `cpf\.known#1`: kept on purpose/);
       assert.equal(measuredOn(page), "2026-12-24");
     }
   });

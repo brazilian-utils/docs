@@ -140,8 +140,9 @@ export async function LibPage({ locale, id }: { locale: Locale; id: string }) {
         ) : (
           <>
             <p className="text-lg">
-              {t('lib.summary', { lib: lib.label, done: s.ok + s.failing, total: s.total, core: s.coreCoverage })}{' '}
-              {t('lib.summaryCases', { passed: s.testsPassed, failed: s.testsFailed })} {s.signature > 0 && t('lib.summarySignatures', { count: s.signature })}{' '}
+              {t('lib.summary', { lib: lib.label, done: s.ok + (s.unverified ?? 0) + s.failing, total: s.total, core: s.coreCoverage })}{' '}
+              {t('lib.summaryCases', { passed: s.testsPassed, failed: s.testsFailed })} {s.unverified > 0 && t('lib.summaryUnverified', { count: s.unverified })}{' '}
+              {s.signature > 0 && t('lib.summarySignatures', { count: s.signature })}{' '}
               {mine.unmapped.length > 0 && t('lib.summaryOutside', { count: mine.unmapped.length })}
             </p>
 
@@ -181,7 +182,7 @@ export async function LibPage({ locale, id }: { locale: Locale; id: string }) {
                           <span className="block h-2 max-w-20 rounded-sm bg-fd-primary/70" style={{ width: `${(os.coreCoverage / 100) * 5}rem` }} aria-hidden />
                         </span>
                       </td>
-                      <td className="tabular-nums">{os.ok + os.failing}/{os.total}</td>
+                      <td className="tabular-nums">{os.ok + (os.unverified ?? 0) + os.failing}/{os.total}</td>
                       <td className="tabular-nums">{os.testsPassed}</td>
                     </tr>
                   );

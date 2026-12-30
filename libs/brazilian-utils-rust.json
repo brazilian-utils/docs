@@ -23,6 +23,10 @@
       "PixKeyInfo.key_type": "type"
     }
   },
+  "bindings": {
+    "areaCode.getInfo": ["area_code.get_info_from_str", "area_code.get_info"],
+    "state.getByIbgeCode": ["state.get_by_ibge_code_str", "state.get_by_ibge_code"]
+  },
   "ignore": [
     "*.validate",
     "*.hashdigit",

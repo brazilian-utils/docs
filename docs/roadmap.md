@@ -52,8 +52,8 @@ missing core functions and failing cases first, then the signature errors. Brief
 item self-contained, so people can work in parallel. Run
 `docs baseline --tests` after each merge to lock in the gains.
 
-**Done when** every library has 100% core coverage (or explicit waivers) and 0 failing cases,
-and the badge is green everywhere.
+**Done when** every library conforms in every core function whose cases can run (or has an explicit
+waiver), has 0 failing cases, and the badge is green everywhere.
 
 ## Phase 3: steady state (ongoing)
 
@@ -82,7 +82,7 @@ clear cases, existing reference implementations.
 
 ## Metrics to watch (dashboard)
 
-- core coverage per library → 100%
+- core coverage per library → 100% of the functions whose cases can run (the two that call a CEP service cannot)
 - failing cases → 0. Skipped cases (the runner cannot express the call) → fewer over time
 - divergent inputs in `diff` for core functions → 0. Known splits in `baselines/_divergences.json` → fewer over time
 - functions without cases (`lint`) → 0

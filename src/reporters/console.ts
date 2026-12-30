@@ -1,4 +1,6 @@
+import { whyUnverified } from "./markdown.js";
 import type { BaselineDiff } from "../core/baseline.js";
+import { stateOf } from "../core/analyze.js";
 import type { LibReport } from "../core/model.js";
 
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -11,7 +13,7 @@ export function consoleSummary(report: LibReport, diff: BaselineDiff | undefined
   const pct = s.coverage >= 90 ? c.green : s.coverage >= 50 ? c.yellow : c.red;
   lines.push(
     `${c.bold(report.library)} ${c.dim(`(${report.language})`)}  coverage ${pct(`${s.coverage}%`)}  core ${s.coreCoverage}%  ` +
-      `${c.green(`${s.ok} ok`)}  ${s.signature ? c.yellow(`${s.signature} signature`) : "0 signature"}  ` +
+      `${c.green(`${s.ok} ok`)}  ${s.unverified ? c.yellow(`${s.unverified} not verified`) : "0 not verified"}  ${s.signature ? c.yellow(`${s.signature} signature`) : "0 signature"}  ` +
       `${s.failing ? c.red(`${s.failing} failing`) : "0 failing"}  ${s.missing} missing (${s.missingCore} core)` +
       (report.testsRan ? `  tests ${c.green(String(s.testsPassed))}/${s.testsFailed ? c.red(String(s.testsFailed)) : "0"}/${c.dim(String(s.testsSkipped))}` : c.dim(`  tests not run${report.runnerNote ? `: ${report.runnerNote}` : ""}`))
   );
@@ -22,10 +24,12 @@ export function consoleSummary(report: LibReport, diff: BaselineDiff | undefined
   }
   if (verbose) {
     for (const f of report.functions) {
-      if (f.status === "ok" && !f.issues.some((i) => i.severity === "warning")) continue;
+      const unverified = report.testsRan && stateOf(f) === "unverified";
+      if (f.status === "ok" && !unverified && !f.issues.some((i) => i.severity === "warning")) continue;
       if (f.status === "missing" && f.level === "extended") continue;
       const tag = { ok: c.yellow("warn"), signature: c.yellow("sig "), failing: c.red("fail"), missing: c.red("miss"), waived: c.dim("waiv") }[f.status];
-      lines.push(`  ${tag} ${f.id}${f.symbol ? c.dim(` → ${f.symbol}`) : ""}`);
+      lines.push(`  ${unverified ? c.yellow("none") : tag} ${f.id}${f.symbol ? c.dim(` → ${f.symbol}`) : ""}`);
+      if (unverified) lines.push(c.dim(`         ${whyUnverified(f)}`));
       for (const i of f.issues.filter((x) => x.severity !== "info")) lines.push(c.dim(`         ${i.message}`));
       for (const t of f.tests.filter((x) => x.status === "fail")) lines.push(c.dim(`         ${t.id}: ${t.message}`));
       if (f.suggestions.length) lines.push(c.dim(`         similar: ${f.suggestions.map((x) => x.symbol).join(", ")}`));

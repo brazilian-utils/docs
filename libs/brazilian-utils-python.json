@@ -13,7 +13,10 @@
   },
   "ignore": ["*.sieve", "*.display", "*.validate", "*remove*symbols*"],
   "knownFailures": {
-    "cnpj.isValid#[\"00000000000000\"]": "regression in brazilian-utils/python#754 (b5714a9): the all-zero CNPJ passes the check digits and is accepted again. Remove this entry when the library rejects it."
+    "cnpj.isValid#[\"00000000000000\"]": "regression in brazilian-utils/python#754 (b5714a9): the all-zero CNPJ passes the check digits and is accepted again. Remove this entry when the library rejects it.",
+    "phone.isValid#[\"11987654321\",{\"accept\":\"service\"}]": "on purpose: in version 2 the second parameter is already a text, `is_valid_phone(x, \"mobile\")`, documented and in use. Ignoring it, as JavaScript does, would accept phones the caller did not ask for.",
+    "phone.isValid#[\"08001234567\",{\"accept\":\"service\"}]": "on purpose: in version 2 the second parameter is already a text, `is_valid_phone(x, \"mobile\")`, documented and in use. Ignoring it, as JavaScript does, would accept phones the caller did not ask for.",
+    "phone.isValid#[\"1130000000\",{\"accept\":\"mobile\"}]": "on purpose: in version 2 the second parameter is already a text, `is_valid_phone(x, \"mobile\")`, documented and in use. Ignoring it, as JavaScript does, would accept phones the caller did not ask for."
   },
   "site": {
     "label": "Python",

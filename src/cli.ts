@@ -172,7 +172,7 @@ function shouldFail(failOn: FailOn, report: LibReport, diff: BaselineDiff): bool
   if (report.configIssues.some((i) => i.severity === "error")) return true;
   if (failOn === "never") return false;
   if (failOn === "regression") return diff.regressions.length > 0;
-  return report.summary.signature > 0 || report.summary.failing > 0 || report.summary.missingCore > 0;
+  return report.summary.signature > 0 || report.functions.some((f) => f.status === "failing") || report.summary.missingCore > 0;
 }
 
 const program = new Command();

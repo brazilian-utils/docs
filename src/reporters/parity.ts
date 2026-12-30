@@ -6,8 +6,9 @@
  * The nightly job commits these files from the reports of a job that ran the libraries' code, so
  * nothing a library controls is printed as it came: only known states, counts and a checked commit id.
  */
+import { stateOf } from "../core/analyze.js";
 import type { Contract, LibConfig, LibReport } from "../core/model.js";
-import { PARITY_STATES, parityState, type ParityState } from "../../site/src/lib/parity-state.mjs";
+import { PARITY_STATES, type ParityState } from "../../site/src/lib/parity-state.mjs";
 import { repoSlug, shortName, slugOf } from "../../site/src/lib/usage-format.mjs";
 
 export type Locale = "en" | "pt-BR";
@@ -61,6 +62,8 @@ const TEXT = {
     },
     waivers: "Waived on purpose",
     noWaivers: "None.",
+    known: "Known differences",
+    knownIntro: "Cases a library fails and the reason, as its config declares them. They count as failures in the table.",
     full: (en: string, pt: string) => `Every function in every library: **[parity matrix](${en})** · **[matriz de paridade](${pt})**.`
   },
   "pt-BR": {
@@ -87,6 +90,8 @@ const TEXT = {
     },
     waivers: "Dispensadas de propósito",
     noWaivers: "Nenhuma.",
+    known: "Diferenças conhecidas",
+    knownIntro: "Casos em que uma biblioteca falha e o motivo, como a configuração dela declara (em inglês). Contam como falha na tabela.",
     full: (en: string, pt: string) => `Todas as funções em todas as bibliotecas: **[matriz de paridade](${pt})** · **[parity matrix](${en})**.`
   }
 } as const;
@@ -98,9 +103,8 @@ const label = (lib: LibConfig) => lib.site?.label ?? shortName(lib.name);
 function states(report: LibReport) {
   return new Map(
     report.functions.map((f) => {
-      const passed = f.tests.filter((t) => t.status === "pass").length;
       const failed = f.tests.filter((t) => t.status === "fail" || t.status === "known-failure").length;
-      const state = parityState({ status: f.status, passed, failed });
+      const state = stateOf(f);
       if (!PARITY_STATES.includes(state)) throw new Error(`${report.library}: ${f.id} has an unknown status`);
       return [f.id, { state, failed }] as const;
     })
@@ -182,6 +186,8 @@ export function parityPage(input: ParityInput, locale: Locale): string {
   out.push(`## ${t.waivers}`, "");
   const waivers = libs.flatMap(({ lib, report }) => report.functions.filter((f) => f.status === "waived").map((f) => `- **${label(lib)}** \`${f.id}\`: ${cell(lib.waivers[f.id] ?? "")}`));
   out.push(...(waivers.length ? waivers : [t.noWaivers]), "");
+  const known = libs.flatMap(({ lib }) => Object.entries(lib.knownFailures ?? {}).map(([id, reason]) => `- **${label(lib)}** \`${id}\`: ${cell(reason)}`));
+  if (known.length) out.push(`## ${t.known}`, "", t.knownIntro, "", ...known, "");
   return out.join("\n");
 }
 

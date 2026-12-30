@@ -46,6 +46,7 @@ export const rust: LanguageAdapter = {
   aliases: ["rs"],
   displayName: "Rust",
   optionalParams: false,
+  optionsSuffixes: ["_with_options", "_with_params", "_with_version", "_for_state", "_by_state"],
   candidates: (fn) => [
     `${snake(fn.domain)}.${snake(fn.operation)}`, // cpf::is_valid
     `${snake(fn.domain)}.${snake(fn.flatName)}`, // cpf::format_cpf

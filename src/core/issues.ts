@@ -42,6 +42,7 @@ export function scopeFrom(log: ContractChangelog): Scope {
 }
 
 const implemented = (f?: FunctionReport) => f?.status === "ok" || f?.status === "failing";
+const verified = (f?: FunctionReport) => (f?.tests ?? []).some((t) => t.status === "pass");
 const failingCases = (f?: FunctionReport) => (f?.tests ?? []).filter((t) => t.status === "fail");
 
 /**
@@ -74,8 +75,8 @@ export function closeReason(key: string, contract: Contract, report: LibReport):
   if (!contract.functions.has(fnId)) return `\`${fnId}\` is no longer in the contract.`;
   const f = report.functions.find((x) => x.id === fnId);
   if (f?.status === "waived") return `waived in the lib config: ${f.waiver}`;
-  if (kind === "implement" && implemented(f)) return `implemented as \`${f!.symbol}\`${f!.status === "failing" ? " (some cases still fail)" : ", and every shared case passes"}.`;
-  // A run whose tests did not run (no runner on PATH) reports no failing case; that says nothing.
-  if (kind === "fix" && report.testsRan && implemented(f) && failingCases(f).length === 0) return "every shared case passes now.";
+  if (kind === "implement" && implemented(f)) return `implemented as \`${f!.symbol}\`${f!.status === "failing" ? " (some cases still fail)" : verified(f) ? ", and every shared case that ran passes" : ", but no shared case ran"}.`;
+  // No failing case says nothing when no case ran (no runner on PATH, a build that broke).
+  if (kind === "fix" && implemented(f) && verified(f) && failingCases(f).length === 0) return "every shared case passes now.";
   return undefined;
 }

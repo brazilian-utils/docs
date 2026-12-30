@@ -11,7 +11,9 @@ import { answerKey, differential, diffDivergences, divergenceBaseline, partition
 import type { LibConfig, LibReport, RunnerCall } from "../src/core/model.js";
 import { getAdapter } from "../src/languages/registry.js";
 import { summarize } from "../src/core/analyze.js";
-import { badgeSvg } from "../src/reporters/badge.js";
+import { badge, badgeSvg } from "../src/reporters/badge.js";
+import { consoleSummary } from "../src/reporters/console.js";
+import { libMarkdown, overviewMarkdown } from "../src/reporters/markdown.js";
 import { siteDataFiles } from "../src/reporters/sitedata.js";
 import { closeReason, keyOf, marker, scopeFrom, wantedIssues } from "../src/core/issues.js";
 import { materializeUsage, ownUsage, parseReference, parseUsageDir, scaffoldUsage, summarizeUsage, usageStatus } from "../src/core/usage.js";
@@ -443,11 +445,18 @@ describe("per-function issues", () => {
 
   it("closes issues once done, with the reason; keeps the rest", () => {
     const done = report({ "cpf.isValid": "ok", "cpf.generate": "ok", "cpf.format": "failing" }, ['cpf.format#["1"]']);
-    assert.match(closeReason("implement:cpf.generate", contract, done)!, /implemented as `sym_generate`, and every shared case passes/);
+    assert.match(closeReason("implement:cpf.generate", contract, done)!, /implemented as `sym_generate`, and every shared case that ran passes/);
     assert.match(closeReason("implement:cpf.format", contract, done)!, /some cases still fail/);
     assert.equal(closeReason("fix:cpf.format", contract, done), undefined);
     assert.match(closeReason("fix:cpf.isValid", contract, done)!, /passes now/);
     assert.match(closeReason("implement:cpf.gone", contract, done)!, /no longer in the contract/);
+  });
+
+  it("keeps a fix open, and does not call an implementation passing, when no case ran", () => {
+    const r = report({ "cpf.isValid": "ok" });
+    for (const f of r.functions) for (const t of f.tests) t.status = "skip";
+    assert.equal(closeReason("fix:cpf.isValid", contract, r), undefined);
+    assert.match(closeReason("implement:cpf.isValid", contract, r)!, /but no shared case ran/);
   });
 
   it("finds its issues again by the marker in the body", () => {
@@ -462,5 +471,51 @@ describe("per-function issues", () => {
     const scope = scopeFrom(changelog(contract, contractFrom(changed)));
     assert.deepEqual([...scope.added], ["cpf.isMasked"]);
     assert.deepEqual([...scope.cases].sort(), ['cpf.isMasked#["1"]', 'cpf.isValid#["9"]']);
+  });
+});
+
+describe("a run where no case ran", () => {
+  const contract = contractFrom(CPF);
+  const report = (status: "pass" | "skip", only?: string): LibReport => {
+    const functions = [...contract.functions.values()].map((f) => ({
+      id: f.id,
+      level: f.level,
+      status: "ok" as const,
+      symbol: f.operation,
+      issues: [],
+      suggestions: [],
+      tests: f.tests.map((t) => ({ id: t.id, status: !only || only === f.id ? status : ("pass" as const), message: "the build failed\nat line 3" }))
+    }));
+    return { library: "x", language: "go", functions, unmapped: [], configIssues: [], testsRan: true, summary: summarize(functions) };
+  };
+
+  it("is 0%, not 100%, and says so in the console, the reports and the badge", () => {
+    const none = report("skip");
+    const n = contract.functions.size;
+    assert.deepEqual([none.summary.ok, none.summary.unverified, none.summary.coverage, none.summary.coreCoverage], [0, n, 0, 0]);
+    assert.match(consoleSummary(none, undefined, false), new RegExp(`coverage 0% .* 0 ok  ${n} not verified`));
+    assert.match(libMarkdown(none, contract), new RegExp(`Not verified: no shared case ran \\(${n}\\)[\\s\\S]*not run: the build failed\n`));
+    assert.match(overviewMarkdown([none]), new RegExp(`\\| x \\| 0% \\| 0% \\| 0 \\| ${n} \\|`));
+    assert.match(badge(none).message, new RegExp(`core 0% · ${n} not verified`));
+    assert.notEqual(badge(none).color, "brightgreen");
+  });
+
+  it("one function whose cases did not run is taken out of the count and named", () => {
+    const one = report("skip", "cpf.isValid");
+    assert.equal(one.summary.unverified, 1);
+    assert.ok(one.summary.coverage < 100);
+    assert.match(consoleSummary(one, undefined, true), /none cpf\.isValid[\s\S]*not run: the build failed/);
+    assert.notEqual(badge(one).color, "brightgreen");
+    assert.equal(report("pass").summary.coverage, 100);
+    assert.equal(badge(report("pass")).color, "brightgreen");
+  });
+
+  it("a function with no case to run at all is counted apart, and leaves the badge green", () => {
+    const r = report("pass");
+    r.functions[0].tests = [];
+    r.summary = summarize(r.functions);
+    assert.equal(r.summary.unverified, 1);
+    assert.match(badge(r).message, /1 not verified/);
+    assert.equal(badge(r).color, "brightgreen");
   });
 });

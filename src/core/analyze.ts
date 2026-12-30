@@ -13,6 +13,7 @@ import type {
   LibSummary,
   NativeSymbol
 } from "./model.js";
+import { parityState, type ParityState } from "../../site/src/lib/parity-state.mjs";
 import { bestOverload, requiredParamsCompatible } from "./signature.js";
 import { which } from "./shell.js";
 
@@ -82,6 +83,8 @@ export function bindLib(contract: Contract, adapter: LanguageAdapter, lib: LibCo
       mappedTargets.add(index.target(o));
       if (o.withOptions) mappedTargets.add(index.target(o.withOptions));
     }
+    // The other names of a binding list are the same function too, not API outside the contract.
+    for (const name of [lib.bindings[fn.id] ?? []].flat()) for (const o of index.get(name)) mappedTargets.add(index.target(o));
     const best = bestOverload(fn, res.overloads, adapter);
     report.symbol = best.symbol.name;
     report.matchedBy = "matchedBy" in res ? res.matchedBy : undefined;
@@ -187,24 +190,33 @@ export async function analyzeLib(opts: AnalyzeOptions): Promise<LibReport> {
   };
 }
 
+/** The state of a function in the parity matrix: `unverified` when its signature fits but no case ran. */
+export function stateOf(f: FunctionReport): ParityState {
+  const n = (...of: string[]) => f.tests.filter((t) => of.includes(t.status)).length;
+  return parityState({ status: f.status, passed: n("pass"), failed: n("fail", "known-failure") });
+}
+
+/** The same states as the parity matrix, so a run where no case ran never adds up to 100%. */
 export function summarize(functions: FunctionReport[]): LibSummary {
   const count = (pred: (f: FunctionReport) => boolean) => functions.filter(pred).length;
   const tests = functions.flatMap((f) => f.tests);
   const relevant = functions.filter((f) => f.status !== "waived");
   const core = relevant.filter((f) => f.level === "core");
   const pct = (n: number, d: number) => (d === 0 ? 100 : Math.round((n / d) * 1000) / 10);
+  const conforms = (f: FunctionReport) => stateOf(f) === "ok";
   return {
     total: functions.length,
-    ok: count((f) => f.status === "ok"),
+    ok: count(conforms),
+    unverified: count((f) => stateOf(f) === "unverified"),
     signature: count((f) => f.status === "signature"),
-    failing: count((f) => f.status === "failing"),
+    failing: count((f) => stateOf(f) === "failing"),
     missing: count((f) => f.status === "missing"),
     missingCore: count((f) => f.status === "missing" && f.level === "core"),
     waived: count((f) => f.status === "waived"),
     testsPassed: tests.filter((t) => t.status === "pass").length,
     testsFailed: tests.filter((t) => t.status === "fail").length,
     testsSkipped: tests.filter((t) => t.status === "skip").length,
-    coverage: pct(relevant.filter((f) => f.status === "ok").length, relevant.length),
-    coreCoverage: pct(core.filter((f) => f.status === "ok").length, core.length)
+    coverage: pct(relevant.filter(conforms).length, relevant.length),
+    coreCoverage: pct(core.filter(conforms).length, core.length)
   };
 }
