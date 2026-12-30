@@ -90,6 +90,14 @@ describe("dates and structs in literals", () => {
     const { given, unknown } = matchFields("O", struct, { stateCode: "SP", includeSaturday: true, nope: 1 }, { "O.UF": "stateCode" });
     assert.deepEqual([[...given], unknown], [[["UF", "SP"], ["IncludeSaturday", true]], ["nope"]]);
   });
+  it("an option the lib holds in another form is written by its listed values", () => {
+    const struct = { fields: [{ name: "Feminine", typeNode: n("bool") }] };
+    const names = { "O.Feminine": { gender: { masculine: false, feminine: true } } };
+    const read = (gender: string) => matchFields("O", struct, { gender }, names);
+    assert.deepEqual([...read("feminine").given], [["Feminine", true]]);
+    assert.deepEqual([...read("masculine").given], [["Feminine", false]]);
+    assert.deepEqual(read("other").unknown, ["gender"]);
+  });
 });
 
 describe("runners (same protocol, every language)", () => {

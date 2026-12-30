@@ -144,7 +144,7 @@ libraries agreed.
 |---|---|
 | `language` | adapter id or alias |
 | `entry` | specific to the adapter: package dir, entry file, src dir… |
-| `options` | adapter options (`namespace`, `app`, `casesDir`, `testFile`…). `fields`: contract names of the options and struct fields that the library calls something else, `{ "BusinessDayOptions.UF": "stateCode" }` (Go, Rust, .NET: by struct; Ruby: by module, options only, `{ "DateUtils.date": "targetDate" }`). The runner uses them to pass options and to read results |
+| `options` | adapter options (`namespace`, `app`, `casesDir`, `testFile`…). `fields`: contract names of the options and struct fields that the library calls something else, `{ "BusinessDayOptions.UF": "stateCode" }` (Go, Rust, .NET: by struct; Ruby: by module, options only, `{ "DateUtils.date": "targetDate" }`). A field that holds the option in another form lists its values: `{ "ConvertToWordsOptions.Feminine": { "gender": { "masculine": false, "feminine": true } } }`. The runner uses them to pass options and to read results. `emptyIsNull`: the contract functions where the library returns `""` for `null` (Go strings have no null). List a function only when the contract never has `""` as an answer of it: `lint` checks this |
 | `bindings` | contract id → native symbol(s), when the naming conventions do not find it |
 | `ignore` | public symbols that are outside the contract on purpose (globs) |
 | `waivers` | contract functions that this library will not implement, with the reason |

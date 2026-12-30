@@ -1,5 +1,5 @@
 import type { LanguageAdapter } from "../languages/types.js";
-import { checkParam, checkReturn, isUnknown, parseCType } from "./ctype.js";
+import { checkParam, checkReturn, isUnknown, parseCType, T } from "./ctype.js";
 import type { ContractFunction, Issue, NativeSymbol } from "./model.js";
 import { OMITTED } from "./values.js";
 
@@ -35,9 +35,14 @@ export function spreadOptions(fn: ContractFunction, symbol: NativeSymbol, adapte
   const index = fn.params.length - 1;
   const options = fn.params[index];
   if (!options?.fields?.length) return undefined;
-  const trailing = symbol.params.filter((p) => !p.rest).slice(index);
-  if (trailing.length === 0 || trailing.length > options.fields.length) return undefined;
   const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  // `stateCode ...string`: the Go way to write a parameter that can be left out.
+  const single = (p: NativeSymbol["params"][number]) => {
+    const field = options.fields!.find((f) => norm(f.name) === norm(p.name));
+    return !p.keyword && field !== undefined && checkParam(parseCType(field.type), adapter.mapType(p.typeNode, "param", symbol)).level !== "error";
+  };
+  const trailing = symbol.params.filter((p) => !p.rest || single(p)).slice(index);
+  if (trailing.length === 0 || trailing.length > options.fields.length) return undefined;
   // A parameter of any type (`cst: obj`) could be the object: its name says it is one of the fields.
   const native = adapter.mapType(trailing[0].typeNode, "param", symbol);
   const isField = norm(trailing[0].name) !== norm(options.name) && options.fields.some((f) => norm(f.name) === norm(trailing[0].name));
@@ -157,7 +162,8 @@ function checkFlat(fn: ContractFunction, symbol: NativeSymbol, adapter: Language
     }
   });
 
-  const ret = checkReturn(parseCType(fn.returns), adapter.mapType(symbol.returnsNode, "return", symbol));
+  const returned = adapter.mapType(symbol.returnsNode, "return", symbol);
+  const ret = checkReturn(parseCType(fn.returns), symbol.emptyIsNull ? T.nullable(returned) : returned);
   if (ret.level === "unverified") unverified++;
   else if (ret.level !== "ok") issues.push({ severity: ret.level, code: "return-type", message: `return: ${ret.reason}` });
 

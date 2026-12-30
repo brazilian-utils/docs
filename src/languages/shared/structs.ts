@@ -25,24 +25,33 @@ export const structsOf = (symbol: NativeSymbol): Structs => (symbol.meta?.struct
  * Contract names of fields the lib calls something else, from the lib config:
  * `"options": { "fields": { "BusinessDayOptions.UF": "stateCode" } }`. Ruby has no structs: there
  * the module takes the place of the type (`"DateUtils.date": "targetDate"`).
+ *
+ * A field that holds the option in another form lists its values:
+ * `{ "ConvertToWordsOptions.Feminine": { "gender": { "masculine": false, "feminine": true } } }`.
  */
-export const fieldNames = (lib: LibConfig): Record<string, string> => (lib.options.fields as Record<string, string> | undefined) ?? {};
+export type FieldNames = Record<string, string | Record<string, Record<string, unknown>>>;
+export const fieldNames = (lib: LibConfig): FieldNames => (lib.options.fields as FieldNames | undefined) ?? {};
 
 /** The contract's name for a field of a struct (its own name, unless the lib config renames it). */
-export const contractField = (type: string, field: string, names: Record<string, string>) => names[`${type}.${field}`] ?? field;
+export const contractField = (type: string, field: string, names: FieldNames): string => {
+  const name = names[`${type}.${field}`] ?? field;
+  return typeof name === "string" ? name : Object.keys(name)[0];
+};
 
 /**
- * The struct field each key of an options object goes to. A key without a field is returned in
- * `unknown`: the lib has no such option.
+ * The struct field each key of an options object goes to. A key without a field, or with a value
+ * the field has no form for, is returned in `unknown`: the lib has no such option.
  */
-export function matchFields(type: string, struct: Struct, value: Record<string, unknown>, names: Record<string, string>) {
+export function matchFields(type: string, struct: Struct, value: Record<string, unknown>, names: FieldNames) {
   const byName = new Map(struct.fields.map((f) => [flat(contractField(type, f.name, names)), f]));
   const given = new Map<string, unknown>();
   const unknown: string[] = [];
   for (const [key, v] of Object.entries(value)) {
     const field = byName.get(flat(key));
-    if (field) given.set(field.name, v);
-    else unknown.push(key);
+    const renamed = field && names[`${type}.${field.name}`];
+    const values = typeof renamed === "object" ? Object.values(renamed)[0] : undefined;
+    if (!field || (values && !Object.hasOwn(values, String(v)))) unknown.push(key);
+    else given.set(field.name, values ? values[String(v)] : v);
   }
   return { given, unknown };
 }
@@ -53,7 +62,7 @@ export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v =
  * A returned value with its struct fields named as in the contract: `type` is the type the value
  * was returned as, `key` the entry of `structs` a named type refers to.
  */
-export function renameFields(type: TypeNode | undefined, value: unknown, structs: Structs, names: Record<string, string>, key: (t: TypeNode & { kind: "name" }) => string | undefined): unknown {
+export function renameFields(type: TypeNode | undefined, value: unknown, structs: Structs, names: FieldNames, key: (t: TypeNode & { kind: "name" }) => string | undefined): unknown {
   const walk = (t: TypeNode | undefined, v: unknown): unknown => {
     if (!t || v === null || typeof v !== "object") return v;
     if (t.kind === "ref") return walk(t.of, v);

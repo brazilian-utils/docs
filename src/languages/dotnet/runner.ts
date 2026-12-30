@@ -11,7 +11,7 @@ import { LANGUAGES_DIR } from "../../core/paths.js";
 import { parseJsonOutput, run } from "../../core/shell.js";
 import type { AdapterContext } from "../types.js";
 import { dateParts } from "../../core/values.js";
-import { fieldNames, isRecord, matchFields, renameFields, structsOf, type Structs } from "../shared/structs.js";
+import { fieldNames, isRecord, matchFields, renameFields, structsOf, type FieldNames, type Structs } from "../shared/structs.js";
 
 /** A value or call the F# literal builders cannot express (the call is reported as unsupported). */
 export class Unsupported extends Error {}
@@ -19,7 +19,7 @@ export class Unsupported extends Error {}
 /** What a literal builder knows about the lib: its records, and the contract names of their fields. */
 interface Shapes {
   structs: Structs;
-  names: Record<string, string>;
+  names: FieldNames;
 }
 
 /** Types without null: F# rejects the literal, so the call cannot be written. */
@@ -92,7 +92,7 @@ export function fsharpLiteral(t: TypeNode | undefined, value: unknown, shapes: S
 const isOption = (t: TypeNode | undefined) => t?.kind === "name" && (t.name === "option" || t.name === "voption");
 
 /** F# call of `call.symbol` with its JSON args (curried or tupled as the function declares); an `option` left out is None. */
-function callExpr(call: Pick<RunnerCall, "symbol" | "args">, names: Record<string, string>): string {
+function callExpr(call: Pick<RunnerCall, "symbol" | "args">, names: FieldNames): string {
   const params = call.symbol.params;
   const shapes = { structs: structsOf(call.symbol), names };
   const args = [...call.args];

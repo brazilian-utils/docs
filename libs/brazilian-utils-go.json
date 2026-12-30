@@ -5,11 +5,18 @@
   "repo": "https://github.com/brazilian-utils/go",
   "entry": ".",
   "options": {
+    "emptyIsNull": [
+      "legalNature.getDescription",
+      "legalProcess.generate",
+      "licensePlate.getFormat",
+      "pixPayload.generate"
+    ],
     "fields": {
       "BusinessDayOptions.IncludeOptionalHolidays": "includeOptional",
       "BusinessDayOptions.UF": "stateCode",
       "CapitalizeOptions.Designations": "upperCaseWords",
       "CapitalizeOptions.Prepositions": "lowerCaseWords",
+      "ConvertToWordsOptions.Feminine": { "gender": { "masculine": false, "feminine": true } },
       "IsHolidayOptions.Date": "targetDate",
       "IsHolidayOptions.UF": "stateCode",
       "IsValidOptions.Kinds": "accept",

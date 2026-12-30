@@ -1,5 +1,6 @@
 import type { LanguageAdapter } from "../languages/types.js";
 import type { ContractFunction, Issue, LibConfig, NativeSymbol } from "./model.js";
+import { emptyIsNull } from "./libs.js";
 import { globMatch, lookupKey, similarity, tokens, words } from "./naming.js";
 
 export class SymbolIndex {
@@ -62,12 +63,13 @@ export function resolve(
 ): Resolution | { overloads: []; issues: Issue[] } {
   const issues: Issue[] = [];
   // Attach the `<Function>WithOptions` pair of each symbol, when the contract has options.
-  const paired = (overloads: NativeSymbol[]): NativeSymbol[] => {
+  const paired = (found: NativeSymbol[]): NativeSymbol[] => {
+    const overloads = emptyIsNull(lib).includes(fn.id) ? found.map((s) => ({ ...s, emptyIsNull: true })) : found;
     const last = fn.params[fn.params.length - 1];
     if (!adapter.optionsSuffix || !(last?.optional || last?.fields?.length)) return overloads;
     return overloads.map((s) => {
       const withOptions = index.get(s.name + adapter.optionsSuffix).find((o) => !o.deprecated && o.params.length > s.params.length);
-      return withOptions ? { ...s, withOptions } : s;
+      return withOptions ? { ...s, withOptions: { ...withOptions, emptyIsNull: s.emptyIsNull } } : s;
     });
   };
   const binding = lib.bindings[fn.id];
@@ -98,7 +100,7 @@ export function resolve(
   }
   if (deprecatedHit) {
     issues.push({ severity: "warning", code: "deprecated-only", message: `only a deprecated symbol implements this (${deprecatedHit[0].name})` });
-    return { overloads: deprecatedHit, matchedBy: "convention", issues };
+    return { overloads: paired(deprecatedHit), matchedBy: "convention", issues };
   }
   return { overloads: [], issues };
 }
