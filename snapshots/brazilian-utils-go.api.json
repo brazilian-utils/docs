@@ -1,7 +1,7 @@
 {
   "library": "brazilian-utils-go",
   "language": "go",
-  "revision": "8a7bbce6f4cf30a874757f1b060c2c82c1df631f",
+  "revision": "0b6d06a8ce872578e1aa1586486076d436d0b28a",
   "symbols": [
     {
       "name": "areacode.GetInfo",
@@ -692,14 +692,20 @@
       "name": "cnpj.Format",
       "params": [
         {
-          "name": "cnpj",
-          "type": "string"
+          "name": "value",
+          "type": "interface{}"
+        },
+        {
+          "name": "opts",
+          "type": "FormatOptions",
+          "optional": true,
+          "rest": true
         }
       ],
       "returns": "string",
       "location": {
         "file": "cnpj/formatter.go",
-        "line": 18
+        "line": 45
       }
     },
     {
@@ -743,13 +749,19 @@
       "params": [
         {
           "name": "value",
-          "type": "string"
+          "type": "interface{}"
+        },
+        {
+          "name": "opts",
+          "type": "ParseOptions",
+          "optional": true,
+          "rest": true
         }
       ],
       "returns": "string",
       "location": {
         "file": "cnpj/formatter.go",
-        "line": 55
+        "line": 94
       }
     },
     {
@@ -763,7 +775,7 @@
       "returns": "string",
       "location": {
         "file": "cnpj/formatter.go",
-        "line": 48
+        "line": 78
       }
     },
     {

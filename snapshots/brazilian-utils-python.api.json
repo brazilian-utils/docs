@@ -1,7 +1,7 @@
 {
   "library": "brazilian-utils-python",
   "language": "python",
-  "revision": "dc14ab8bbf1961ffabb072abcce3f46ecc5eb09c",
+  "revision": "b5714a9cb40e01ef490579ff9bff26b8ed36aba8",
   "symbols": [
     {
       "name": "cep.format_cep",
@@ -125,7 +125,7 @@
       "returns": "str | None",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 58
+        "line": 61
       }
     },
     {
@@ -139,7 +139,7 @@
       "returns": "str | None",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 99
+        "line": 98
       }
     },
     {
@@ -159,7 +159,7 @@
       "returns": "str",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 218
+        "line": 190
       }
     },
     {
@@ -173,7 +173,7 @@
       "returns": "bool",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 193
+        "line": 165
       }
     },
     {
@@ -187,7 +187,7 @@
       "returns": "str",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 37
+        "line": 40
       }
     },
     {
@@ -201,7 +201,7 @@
       "returns": "str",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 9
+        "line": 12
       }
     },
     {
@@ -215,7 +215,7 @@
       "returns": "bool",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 154
+        "line": 130
       }
     },
     {
@@ -503,7 +503,7 @@
       "aliasOf": "cnpj.format_cnpj",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 99
+        "line": 98
       }
     },
     {
@@ -654,7 +654,7 @@
       "aliasOf": "cnpj.generate",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 218
+        "line": 190
       }
     },
     {
@@ -1004,7 +1004,7 @@
       "aliasOf": "cnpj.is_valid",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 193
+        "line": 165
       }
     },
     {
@@ -1586,7 +1586,7 @@
       "aliasOf": "cnpj.remove_symbols",
       "location": {
         "file": "brutils/cnpj.py",
-        "line": 37
+        "line": 40
       }
     },
     {
