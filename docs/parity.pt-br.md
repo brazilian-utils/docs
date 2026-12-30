@@ -2,13 +2,13 @@
 
 [English](parity.md) · Gerado por `docs parity` a partir do último `check --tests`. Não edite: o workflow Conformance reescreve este arquivo.
 
-Medido em **2026-12-24**, no branch padrão de cada biblioteca, no commit da tabela. Uma nova execução reescreve esta página quando um resultado ou o commit de uma biblioteca muda, e pelo menos a cada 30 dias.
+Medido em **2026-12-30**, no branch padrão de cada biblioteca, no commit da tabela. Uma nova execução reescreve esta página quando um resultado ou o commit de uma biblioteca muda, e pelo menos a cada 30 dias.
 
 ## Resumo
 
 | Biblioteca | ✅ Conforme | ❔ Sem verificação | ❌ Falha casos | ⚠️ Outra assinatura | ⬜ Falta | ➖ Dispensada | Casos: passam / falham / não rodaram | Commit | Data do commit |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5196 / 0 / 0 | [`1968daa`](https://github.com/brazilian-utils/javascript/commit/1968daa5b3b96af1e40e4fc4ee4eaba10ad67a11) | 2026-12-24 |
+| JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5196 / 0 / 0 | [`71d01f1`](https://github.com/brazilian-utils/javascript/commit/71d01f1e2d7305f75bbe475fe650452203436d1b) | 2026-12-24 |
 | Python | 9 | 0 | 31 | 7 | 135 | 0 | 509 / 517 / 342 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
 | Go | 46 | 2 | 90 | 0 | 44 | 0 | 2847 / 905 / 457 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
 | Ruby | 24 | 1 | 110 | 3 | 44 | 0 | 2705 / 1072 / 150 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
