@@ -530,7 +530,9 @@
     "erlang | go,javascript,ruby | rust",
     "erlang | go,javascript,ruby,rust",
     "erlang | go,ruby | javascript",
-    "erlang | go,ruby | javascript,rust"
+    "erlang | go,ruby | javascript,rust",
+    "erlang | javascript | ruby",
+    "erlang | javascript,ruby"
   ],
   "phone.isValidLandline": [
     "dotnet,javascript,rust | go,ruby",
@@ -543,7 +545,8 @@
     "dotnet,javascript,rust | go,ruby",
     "dotnet,ruby,rust | go,javascript",
     "go,javascript,ruby | rust",
-    "go,ruby | javascript,rust"
+    "go,ruby | javascript,rust",
+    "javascript | ruby"
   ],
   "phone.isValidService": [
     "dotnet,go,javascript,ruby | rust",

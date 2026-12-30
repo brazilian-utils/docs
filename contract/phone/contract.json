@@ -377,7 +377,22 @@
         { "args": ["0800 123 4567 ramal 1", { "accept": ["service"] }], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" },
         { "args": ["11.98765/4321"], "returns": true, "note": "the phone mask characters are whitespace, parentheses, +, . - and /" },
         { "args": ["11900000000"], "returns": true, "note": "JavaScript docs example" },
-        { "args": ["11900000000", { "accept": [] }], "returns": false, "note": "JavaScript docs example" }
+        { "args": ["11900000000", { "accept": [] }], "returns": false, "note": "JavaScript docs example" },
+        { "args": ["11987654321", { "accept": "service" }], "returns": true, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["08001234567", { "accept": "service" }], "returns": false, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["11987654321", { "accept": null }], "returns": true, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["08001234567", { "accept": null }], "returns": false, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["11987654321", { "accept": {} }], "returns": true, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["08001234567", { "accept": {} }], "returns": false, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["11987654321", { "accept": 7 }], "returns": true, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["08001234567", { "accept": 7 }], "returns": false, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["1130000000", { "accept": "mobile" }], "returns": true, "note": "an accept that is not a list is ignored: mobile and landline count" },
+        { "args": ["11987654321", { "accept": ["nope"] }], "returns": false, "note": "an unknown type in accept matches no phone" },
+        { "args": ["11700123456", { "version": 3 }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": 0 }], "returns": true, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": "2" }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": "1" }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": null }], "returns": true, "note": "the 700 series counts without a version and with version 1 only" }
       ]
     },
     "isValidLandline": {
@@ -497,7 +512,13 @@
         { "args": ["11612345678"], "returns": false, "note": "changed in 2.5.0 (#593): the default version 1 rejects a first subscriber digit of 6 (Resolução Anatel nº 749/2022, art. 12, I, \"a\"). 2.4.0 returned true" },
         { "args": ["11700123456"], "returns": true, "note": "JavaScript's own test: version 1 (default) keeps the 700 series" },
         { "args": ["11 98765-4321x"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" },
-        { "args": ["+55 11 98765-4321 a"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" }
+        { "args": ["+55 11 98765-4321 a"], "returns": false, "note": "JavaScript's own test: when the value holds a character that is not part of a phone mask" },
+        { "args": ["11700123456", { "version": 3 }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": 0 }], "returns": true, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": "2" }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": "1" }], "returns": false, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11700123456", { "version": null }], "returns": true, "note": "the 700 series counts without a version and with version 1 only" },
+        { "args": ["11987654321", { "version": 3 }], "returns": true, "note": "an unknown version leaves out the 700 series only" }
       ]
     },
     "isValidService": {

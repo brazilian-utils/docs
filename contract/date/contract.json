@@ -105,7 +105,8 @@
         { "args": [{ "$date": "2026-02-16" }, 1, { "stateCode": "RJ", "includeOptional": false }], "returns": "2026-02-18", "note": "Carnaval Tuesday is a state holiday in RJ" },
         { "args": [{ "$date": "2026-02-16" }, 1, { "stateCode": "SP", "includeOptional": false }], "returns": "2026-02-17", "note": "in SP Carnaval Tuesday is optional" },
         { "args": [{ "$date": "2026-07-07" }, 1, { "stateCode": "SE" }], "returns": "2026-07-09", "note": "8 July is a holiday in SE" },
-        { "args": [{ "$date": "2026-07-07" }, 1, { "stateCode": "BA" }], "returns": "2026-07-08", "note": "8 July is not a holiday in BA" }
+        { "args": [{ "$date": "2026-07-07" }, 1, { "stateCode": "BA" }], "returns": "2026-07-08", "note": "8 July is not a holiday in BA" },
+        { "args": [{ "$date": "2024-02-09" }, 1, { "includeOptional": null }], "returns": "2024-02-14", "note": "a null includeOptional is the default, true" }
       ]
     },
     "convertToWords": {
@@ -213,7 +214,12 @@
         { "args": [{ "$date": "2024-06-08" }, { "weekday": true }], "returns": "sábado, oito de junho de dois mil e vinte e quatro", "note": "every weekday name" },
         { "args": [{ "$date": "2024-06-09" }, { "weekday": true }], "returns": "domingo, nove de junho de dois mil e vinte e quatro", "note": "every weekday name" },
         { "args": [null], "returns": "", "note": "neither a date nor a string" },
-        { "args": [20240101], "returns": "", "note": "neither a date nor a string" }
+        { "args": [20240101], "returns": "", "note": "neither a date nor a string" },
+        { "args": ["02/03/2024", { "weekday": "true" }], "returns": "dois de março de dois mil e vinte e quatro", "note": "only true adds the weekday" },
+        { "args": ["02/03/2024", { "weekday": "yes" }], "returns": "dois de março de dois mil e vinte e quatro", "note": "only true adds the weekday" },
+        { "args": ["02/03/2024", { "weekday": 1 }], "returns": "dois de março de dois mil e vinte e quatro", "note": "only true adds the weekday" },
+        { "args": ["02/03/2024", { "weekday": null }], "returns": "dois de março de dois mil e vinte e quatro", "note": "only true adds the weekday" },
+        { "args": ["02/03/2024", { "weekday": {} }], "returns": "dois de março de dois mil e vinte e quatro", "note": "only true adds the weekday" }
       ]
     },
     "differenceInBusinessDays": {
@@ -286,7 +292,8 @@
         { "args": [{ "$date": "2026-02-20" }, { "$date": "2026-02-13" }, { "stateCode": "RJ", "includeOptional": false }], "returns": 4, "note": "Carnaval Tuesday is a state holiday in RJ" },
         { "args": [{ "$date": "2026-02-20" }, { "$date": "2026-02-13" }, { "stateCode": "SP", "includeOptional": false }], "returns": 5, "note": "in SP Carnaval Tuesday is optional" },
         { "args": [{ "$date": "2026-07-10" }, { "$date": "2026-07-06" }, { "stateCode": "SE" }], "returns": 3, "note": "8 July is a holiday in SE" },
-        { "args": [{ "$date": "2026-07-10" }, { "$date": "2026-07-06" }, { "stateCode": "BA" }], "returns": 4, "note": "8 July is not a holiday in BA" }
+        { "args": [{ "$date": "2026-07-10" }, { "$date": "2026-07-06" }, { "stateCode": "BA" }], "returns": 4, "note": "8 July is not a holiday in BA" },
+        { "args": [{ "$date": "2024-02-16" }, { "$date": "2024-02-09" }, { "includeOptional": null }], "returns": 3, "note": "a null includeOptional is the default, true" }
       ]
     },
     "getHolidays": {
@@ -1389,7 +1396,9 @@
         { "args": [{ "$date": "2026-12-08" }, { "stateCode": "AM" }], "returns": false, "note": "8 December is optional in AM" },
         { "args": [{ "$date": "2026-12-08" }, { "stateCode": "AM", "includeOptional": false }], "returns": true, "note": "8 December is optional in AM" },
         { "args": [{ "$date": "2026-07-08" }, { "stateCode": "SE" }], "returns": false, "note": "a holiday of SE" },
-        { "args": [{ "$date": "2026-07-08" }, { "stateCode": "BA" }], "returns": true, "note": "not a holiday in BA" }
+        { "args": [{ "$date": "2026-07-08" }, { "stateCode": "BA" }], "returns": true, "note": "not a holiday in BA" },
+        { "args": [{ "$date": "2024-02-13" }, { "includeOptional": null }], "returns": false, "note": "a null includeOptional is the default, true" },
+        { "args": [{ "$date": "2024-01-06" }, { "includeSaturday": null }], "returns": false, "note": "a null includeSaturday is the default, false" }
       ]
     },
     "isHoliday": {
@@ -1687,7 +1696,8 @@
         { "args": [{ "$date": "2026-02-18" }, 1, { "stateCode": "RJ", "includeOptional": false }], "returns": "2026-02-16", "note": "Carnaval Tuesday is a state holiday in RJ" },
         { "args": [{ "$date": "2026-02-18" }, 1, { "stateCode": "SP", "includeOptional": false }], "returns": "2026-02-17", "note": "in SP Carnaval Tuesday is optional" },
         { "args": [{ "$date": "2026-07-09" }, 1, { "stateCode": "SE" }], "returns": "2026-07-07", "note": "8 July is a holiday in SE" },
-        { "args": [{ "$date": "2026-07-09" }, 1, { "stateCode": "BA" }], "returns": "2026-07-08", "note": "8 July is not a holiday in BA" }
+        { "args": [{ "$date": "2026-07-09" }, 1, { "stateCode": "BA" }], "returns": "2026-07-08", "note": "8 July is not a holiday in BA" },
+        { "args": [{ "$date": "2024-02-14" }, 1, { "includeOptional": null }], "returns": "2024-02-09", "note": "a null includeOptional is the default, true" }
       ]
     }
   }
