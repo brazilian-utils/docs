@@ -408,7 +408,7 @@
       ],
       "flatName": "getHolidays",
       "params": [
-        { "name": "options", "type": "GetHolidaysParams", "fields": [{ "name": "year", "type": "integer" }, { "name": "stateCode", "type": "string", "optional": true }] }
+        { "name": "options", "type": "integer | GetHolidaysParams", "fields": [{ "name": "year", "type": "integer" }, { "name": "stateCode", "type": "string", "optional": true }] }
       ],
       "returns": "Holiday[]",
       "tests": [

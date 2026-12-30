@@ -42,7 +42,10 @@ export function spreadOptions(fn: ContractFunction, symbol: NativeSymbol, adapte
   const native = adapter.mapType(trailing[0].typeNode, "param", symbol);
   const isField = norm(trailing[0].name) !== norm(options.name) && options.fields.some((f) => norm(f.name) === norm(trailing[0].name));
   const open = isUnknown(native) || (native.k === "union" ? native.of : [native]).some((t) => t.k === "any");
-  if (!(open && isField) && checkParam(parseCType(options.type), native).level !== "error") return undefined;
+  // `1 | 2 | Options`: a lib that takes the `1 | 2` alone does not take the object.
+  const type = parseCType(options.type);
+  const object = (type.k === "union" ? type.of : [type]).find((t) => t.k === "object") ?? type;
+  if (!(open && isField) && checkParam(object, native).level !== "error") return undefined;
   const left = options.fields.map((f) => f.name);
   const named = trailing.map((p) => {
     const n = norm(p.name);
@@ -65,7 +68,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 /** Whether a value that is not an object is one the contract lists for the parameter (`1 | 2 | Options`). */
 const listed = (type: string, value: unknown) => {
   const t = parseCType(type);
-  return (t.k === "union" ? t.of : [t]).some((a) => (a.k === "literal" ? a.value === value : a.k === typeof value || (a.k === "integer" && Number.isInteger(value))));
+  return (t.k === "union" ? t.of : [t]).some((a) => (a.k === "literal" ? a.value === value : (a.k !== "object" && a.k === typeof value) || (a.k === "integer" && Number.isInteger(value))));
 };
 
 /**
@@ -78,7 +81,9 @@ export function nativeCall(fn: ContractFunction, symbol: NativeSymbol, adapter: 
   const index = fn.params.length - 1;
   const param = fn.params[index];
   const options = args.length > index ? args[index] : undefined;
-  const given = param?.fields?.length && isObject(options) ? options : undefined;
+  // The short form of `1 | 2 | Options` stands for the first field: `generate(2)` is version 2.
+  const short = spread && !isObject(options) && listed(param.type, options) ? param.fields![0].name : undefined;
+  const given = short !== undefined && spread!.fields.includes(short) ? { [short]: options } : param?.fields?.length && isObject(options) ? options : undefined;
   // Where an option left out is written as null (`None`, `nil`), an explicit null is the same call.
   if (given && (adapter.optionalParams === false || (spread && !adapter.namedArgs))) {
     const field = param.fields!.find((f) => f.optional && given[f.name] === null);
@@ -91,7 +96,7 @@ export function nativeCall(fn: ContractFunction, symbol: NativeSymbol, adapter: 
       while (values.length && values[values.length - 1] === undefined) values.pop();
       native = [...args.slice(0, index), ...values.map((v) => (v === undefined ? (adapter.namedArgs ? OMITTED : null) : v))];
     } else if (options === null || options === undefined) native = args.slice(0, index);
-    else if (!listed(param.type, options)) {
+    else {
       return { symbol, args, unsupported: `the options are separate parameters: ${JSON.stringify(options)} cannot take their place` };
     }
   }

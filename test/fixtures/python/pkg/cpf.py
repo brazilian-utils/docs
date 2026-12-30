@@ -1,5 +1,10 @@
 from datetime import date, timedelta
-from typing import Optional
+from typing import Literal, Optional
+
+from ._internal import Region
+
+Kind = Literal["person", "company"]
+Kinds = list[Kind]
 
 
 def is_valid(cpf: str) -> bool:
@@ -8,6 +13,10 @@ def is_valid(cpf: str) -> bool:
 
 def format_cpf(cpf: str, *, pad: bool = False) -> Optional[str]:
     return cpf
+
+
+def is_valid_kind(cpf: str, kinds: Optional[Kinds] = None, region: Region = 1) -> bool:
+    return kinds is None or "person" in kinds
 
 
 def due(start: date, days: int = 0, *, state_code: Optional[str] = None) -> dict:

@@ -118,7 +118,7 @@
       "level": "core",
       "params": [
         { "name": "value", "type": "string | number" },
-        { "name": "options", "type": "FormatCurrencyOptions", "optional": true, "fields": [{ "name": "symbol", "type": "boolean", "optional": true }, { "name": "precision", "type": "number", "optional": true }] }
+        { "name": "options", "type": "FormatCurrencyOptions", "optional": true, "fields": [{ "name": "symbol", "type": "boolean", "optional": true }, { "name": "precision", "type": "integer", "optional": true }] }
       ],
       "returns": "string",
       "tests": [
@@ -234,7 +234,7 @@
       "references": ["https://www.planalto.gov.br/ccivil_03/leis/l9069.htm"],
       "params": [
         { "name": "value", "type": "string" },
-        { "name": "options", "type": "ParseCurrencyOptions", "optional": true, "fields": [{ "name": "precision", "type": "number", "optional": true }] }
+        { "name": "options", "type": "ParseCurrencyOptions", "optional": true, "fields": [{ "name": "precision", "type": "integer", "optional": true }] }
       ],
       "returns": "number",
       "tests": [
