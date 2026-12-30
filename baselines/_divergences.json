@@ -265,7 +265,10 @@
     "dotnet,go,javascript | python,ruby",
     "dotnet,go,javascript,ruby | python",
     "dotnet,go,javascript,ruby,rust | python",
+    "dotnet,javascript | go,ruby | python",
     "dotnet,javascript,ruby | go | python",
+    "dotnet,javascript,rust | go,ruby | python",
+    "dotnet,rust | go,javascript,ruby | python",
     "go,ruby | javascript"
   ],
   "currency.parse": [
