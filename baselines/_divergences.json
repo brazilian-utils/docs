@@ -34,6 +34,7 @@
   ],
   "boleto.getInfo": [
     "go | javascript | ruby",
+    "go | javascript,ruby",
     "go,ruby | javascript",
     "javascript | ruby"
   ],
@@ -110,7 +111,8 @@
     "dotnet,go,rust | javascript | ruby"
   ],
   "certidao.isValid": [
-    "go,ruby,rust | javascript"
+    "go,ruby,rust | javascript",
+    "javascript | ruby"
   ],
   "certidao.parse": [
     "dotnet,javascript | ruby",
@@ -159,7 +161,8 @@
   ],
   "cnh.isValid": [
     "dotnet,erlang,go,python,ruby,rust | javascript",
-    "dotnet,go,javascript,ruby,rust | erlang,python"
+    "dotnet,go,javascript,ruby,rust | erlang,python",
+    "dotnet,python | erlang,javascript,ruby"
   ],
   "cnh.parse": [
     "dotnet,javascript | ruby",
@@ -268,6 +271,7 @@
     "dotnet,javascript | go,ruby | python",
     "dotnet,javascript,ruby | go | python",
     "dotnet,javascript,rust | go,ruby | python",
+    "go,javascript | python,ruby",
     "go,ruby | javascript"
   ],
   "currency.parse": [
@@ -275,6 +279,7 @@
     "dotnet | go,javascript,ruby | rust",
     "dotnet | go,javascript,ruby,rust",
     "dotnet | go,ruby | javascript,rust",
+    "dotnet | javascript,ruby",
     "dotnet,go,javascript,ruby | rust",
     "go | javascript,ruby"
   ],
@@ -287,6 +292,7 @@
   "date.convertToWords": [
     "dotnet,go,javascript,ruby,rust | python",
     "dotnet,go,javascript,rust | python | ruby",
+    "dotnet,javascript,ruby | python",
     "dotnet,javascript,rust | go,ruby | python",
     "dotnet,ruby | go,javascript,rust | python",
     "javascript,ruby | python"
@@ -302,14 +308,27 @@
   "date.isBusinessDay": [
     "dotnet | go,javascript,ruby,rust",
     "dotnet,go,ruby,rust | javascript",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,ruby,rust | go,javascript",
     "javascript | ruby"
   ],
   "date.isHoliday": [
     "dotnet | go,javascript,ruby,rust",
     "dotnet,go,javascript | ruby,rust",
     "dotnet,go,javascript,ruby | rust",
+    "dotnet,go,javascript,rust | ruby",
     "dotnet,go,ruby | javascript | rust",
+    "dotnet,go,ruby | javascript,rust",
     "dotnet,go,ruby,rust | javascript",
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript | go,ruby,rust",
+    "dotnet,javascript,ruby | go,rust",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,javascript,rust | go,ruby",
+    "dotnet,ruby | go,javascript,rust",
+    "dotnet,ruby,rust | go,javascript",
+    "dotnet,rust | go,javascript,ruby",
     "go,javascript,ruby | rust",
     "javascript | ruby"
   ],
@@ -619,7 +638,9 @@
   "registroProfissional.isValid": [
     "dotnet,go,javascript | ruby,rust",
     "dotnet,go,ruby,rust | javascript",
-    "dotnet,go,rust | javascript,ruby"
+    "dotnet,go,rust | javascript,ruby",
+    "dotnet,javascript,ruby,rust | go",
+    "dotnet,ruby,rust | go,javascript"
   ],
   "renavam.isValid": [
     "dotnet,erlang,go,python,ruby,rust | javascript",

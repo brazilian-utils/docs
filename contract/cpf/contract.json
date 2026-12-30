@@ -151,7 +151,33 @@
         { "name": "generated-is-valid", "args": [], "satisfies": "cpf.isValid", "repeat": 5, "note": "every generated value must pass the lib's own validator" },
         { "name": "state-sp", "args": ["SP"], "matches": "^[0-9]{8}8[0-9]{2}$", "repeat": 5, "note": "the 9th digit is the fiscal region of the state (8 for SP)" },
         { "name": "state-lower-case", "args": ["sp"], "matches": "^[0-9]{8}8[0-9]{2}$", "repeat": 5, "note": "changed in 2.5.0 (#604): the state code is read ignoring case" },
-        { "name": "state-whitespace", "args": [" rs "], "matches": "^[0-9]{8}0[0-9]{2}$", "repeat": 5, "note": "changed in 2.5.0 (#604): the state code is read ignoring case and surrounding whitespace" }
+        { "name": "state-whitespace", "args": [" rs "], "matches": "^[0-9]{8}0[0-9]{2}$", "repeat": 5, "note": "changed in 2.5.0 (#604): the state code is read ignoring case and surrounding whitespace" },
+        { "args": ["AC"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["AL"], "matches": "^[0-9]{8}4[0-9]{2}$", "note": "every state" },
+        { "args": ["AP"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["AM"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["BA"], "matches": "^[0-9]{8}5[0-9]{2}$", "note": "every state" },
+        { "args": ["CE"], "matches": "^[0-9]{8}3[0-9]{2}$", "note": "every state" },
+        { "args": ["DF"], "matches": "^[0-9]{8}1[0-9]{2}$", "note": "every state" },
+        { "args": ["ES"], "matches": "^[0-9]{8}7[0-9]{2}$", "note": "every state" },
+        { "args": ["GO"], "matches": "^[0-9]{8}1[0-9]{2}$", "note": "every state" },
+        { "args": ["MA"], "matches": "^[0-9]{8}3[0-9]{2}$", "note": "every state" },
+        { "args": ["MT"], "matches": "^[0-9]{8}1[0-9]{2}$", "note": "every state" },
+        { "args": ["MS"], "matches": "^[0-9]{8}1[0-9]{2}$", "note": "every state" },
+        { "args": ["MG"], "matches": "^[0-9]{8}6[0-9]{2}$", "note": "every state" },
+        { "args": ["PA"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["PB"], "matches": "^[0-9]{8}4[0-9]{2}$", "note": "every state" },
+        { "args": ["PR"], "matches": "^[0-9]{8}9[0-9]{2}$", "note": "every state" },
+        { "args": ["PE"], "matches": "^[0-9]{8}4[0-9]{2}$", "note": "every state" },
+        { "args": ["PI"], "matches": "^[0-9]{8}3[0-9]{2}$", "note": "every state" },
+        { "args": ["RJ"], "matches": "^[0-9]{8}7[0-9]{2}$", "note": "every state" },
+        { "args": ["RN"], "matches": "^[0-9]{8}4[0-9]{2}$", "note": "every state" },
+        { "args": ["RS"], "matches": "^[0-9]{8}0[0-9]{2}$", "note": "every state" },
+        { "args": ["RO"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["RR"], "matches": "^[0-9]{8}2[0-9]{2}$", "note": "every state" },
+        { "args": ["SC"], "matches": "^[0-9]{8}9[0-9]{2}$", "note": "every state" },
+        { "args": ["SE"], "matches": "^[0-9]{8}5[0-9]{2}$", "note": "every state" },
+        { "args": ["TO"], "matches": "^[0-9]{8}1[0-9]{2}$", "note": "every state" }
       ]
     },
     "getInfo": {
@@ -286,7 +312,8 @@
         { "args": ["12345678909 "], "returns": true, "note": "JavaScript's own test: should return true when is a CPF valid with leading/trailing whitespace" },
         { "args": ["28001238938"], "returns": true, "note": "JavaScript's own test: should return true when it is the worked example the RFB Manual da e-Financeira prints" },
         { "args": ["280.012.389-38"], "returns": true, "note": "JavaScript's own test: should return true when it is the worked example the RFB Manual da e-Financeira prints" },
-        { "name": "decision-masked", "args": ["821.785.374-64"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
+        { "name": "decision-masked", "args": ["821.785.374-64"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     },
     "parse": {

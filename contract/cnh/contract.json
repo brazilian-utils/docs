@@ -158,7 +158,8 @@
         { "args": ["00000000119ab"], "returns": false, "note": "JavaScript's own test: should return false when a letter is attached to the digits" },
         { "args": ["000000001/19"], "returns": true, "note": "JavaScript's own test: should accept a slash among the mask characters, as isValidCpf does, and reject any other character (changed in 2.5.0 (#615): a slash is a mask character)" },
         { "args": ["000000001_19"], "returns": false, "note": "JavaScript's own test: should accept a slash among the mask characters, as isValidCpf does, and reject any other character" },
-        { "args": ["0000.0000 1/19"], "returns": true, "note": "mask characters (whitespace, dot, hyphen, slash) are ignored in any position" }
+        { "args": ["0000.0000 1/19"], "returns": true, "note": "mask characters (whitespace, dot, hyphen, slash) are ignored in any position" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     },
     "parse": {

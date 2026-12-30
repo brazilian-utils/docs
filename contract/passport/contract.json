@@ -151,7 +151,8 @@
         { "name": "empty", "args": [""], "returns": "" },
         { "args": [".AB.1.23.456."], "returns": "AB123456", "note": "JavaScript's own test: should return the string without symbols when there are dots" },
         { "args": [".A B.1.2-3.45 -. 6."], "returns": "AB123456", "note": "JavaScript's own test: should return the string without symbols when there are multiple symbols" },
-        { "args": ["AB-123.456"], "returns": "AB123456", "note": "JavaScript docs example" }
+        { "args": ["AB-123.456"], "returns": "AB123456", "note": "JavaScript docs example" },
+        { "args": [null], "returns": "", "note": "a value that is not a string" }
       ]
     }
   }

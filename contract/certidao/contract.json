@@ -116,7 +116,13 @@
           "note": "JavaScript's own test: should return the parsed matrícula for a matrícula whose first modulus 11 remainder is 10 (826683 01 55 2015 2 09245 842 9990114 18)"
         },
         { "args": ["10453901552013800012021000012343"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "emancipation", "typeCode": 8, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "43" }, "note": "JavaScript's own test: should return the fields for an emancipation act, book code 8 of the revoked Provimento CNJ nº 3/2009" },
-        { "args": ["10453901552013900012021000012398"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "interdiction", "typeCode": 9, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "98" }, "note": "JavaScript's own test: should return the fields for an interdiction act, book code 9 of the revoked Provimento CNJ nº 3/2009" }
+        { "args": ["10453901552013900012021000012398"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "interdiction", "typeCode": 9, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "98" }, "note": "JavaScript's own test: should return the fields for an interdiction act, book code 9 of the revoked Provimento CNJ nº 3/2009" },
+        { "args": ["10453901552013300012021000012310"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "religious-marriage", "typeCode": 3, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "10" }, "note": "book code 3: religious-marriage" },
+        { "args": ["10453901552013400012021000012365"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "death", "typeCode": 4, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "65" }, "note": "book code 4: death" },
+        { "args": ["10453901552013500012021000012301"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "stillbirth", "typeCode": 5, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "01" }, "note": "book code 5: stillbirth" },
+        { "args": ["10453901552013600012021000012354"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "banns", "typeCode": 6, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "54" }, "note": "book code 6: banns" },
+        { "args": ["10453901552013700012021000012315"], "returns": { "registryCns": "104539", "acervo": "01", "service": "55", "year": 2013, "type": "other", "typeCode": 7, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "15" }, "note": "book code 7: other" },
+        { "args": ["10453902552013100012021000012302"], "returns": { "registryCns": "104539", "acervo": "02", "service": "55", "year": 2013, "type": "birth", "typeCode": 1, "book": "00012", "page": "021", "term": "0000123", "checkDigits": "02" }, "note": "acervo 02, the first one the serventia absorbed" }
       ]
     },
     "isValid": {
@@ -195,7 +201,17 @@
         { "args": ["10453901552013900012021000012398"], "returns": true, "note": "from the maintainer briefing, #593 (book codes 8 and 9 back to the 2.4.0 behaviour). JavaScript's own test: should return true for the book codes 7, 8 and 9: art. 473, V, and the revoked Provimento CNJ nº 3/2009, art. 7º, V" },
         { "args": ["10453901552013800012021000012343", { "accept": ["emancipation"] }], "returns": true, "note": "JavaScript's own test: options.accept should accept the book codes 8 and 9 of the Provimento CNJ nº 3/2009 when their types are accepted" },
         { "args": ["10453901552013800012021000012343", { "accept": ["other"] }], "returns": false, "note": "JavaScript's own test: options.accept should accept the book codes 8 and 9 of the Provimento CNJ nº 3/2009 when their types are accepted" },
-        { "args": ["104539 01 55 2013 1 00012 021 0000123 21", { "accept": "birth" }], "returns": true, "note": "an accept that is not a list is ignored" }
+        { "args": ["104539 01 55 2013 1 00012 021 0000123 21", { "accept": "birth" }], "returns": true, "note": "an accept that is not a list is ignored" },
+        { "args": ["10453901552013200012021000012376", { "accept": ["marriage"] }], "returns": true, "note": "accept reads marriage" },
+        { "args": ["10453901552013300012021000012310", { "accept": ["religious-marriage"] }], "returns": true, "note": "accept reads religious-marriage" },
+        { "args": ["10453901552013500012021000012301", { "accept": ["stillbirth"] }], "returns": true, "note": "accept reads stillbirth" },
+        { "args": ["10453901552013600012021000012354", { "accept": ["banns"] }], "returns": true, "note": "accept reads banns" },
+        { "args": ["10453901552013300012021000012310", { "accept": ["marriage"] }], "returns": false, "note": "a religious marriage is not the marriage type" },
+        { "args": ["10453901552013100012021000012321", { "accept": ["nope"] }], "returns": false, "note": "an unknown type in accept matches no certidão; the known ones still count" },
+        { "args": ["10453901552013100012021000012321", { "accept": ["nope", "birth"] }], "returns": true, "note": "an unknown type in accept matches no certidão; the known ones still count" },
+        { "args": ["10453901552013100012021000012321", { "accept": null }], "returns": true, "note": "an accept that is not a list is ignored" },
+        { "args": ["10453901552013100012021000012321", { "accept": {} }], "returns": true, "note": "an accept that is not a list is ignored" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     },
     "parse": {

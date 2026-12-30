@@ -233,7 +233,8 @@
         { "name": "ltda-me-epp", "args": ["fulano ltda-me epp"], "returns": "Fulano LTDA-ME EPP", "note": "JavaScript's own test (#664): when a hyphen attaches ME to another designation" },
         { "name": "ltda-me-not-last", "args": ["fulano ltda-me centro"], "returns": "Fulano LTDA-Me Centro", "note": "JavaScript's own test (#664): when a hyphen attaches ME to another designation" },
         { "name": "ltda-me-own-list", "args": ["fulano ltda-me", { "upperCaseWords": ["ME"] }], "returns": "Fulano Ltda-ME", "note": "JavaScript's own test (#664): when a hyphen attaches ME to another designation" },
-        { "name": "hyphen-me-alone", "args": ["-me"], "returns": "-Me", "note": "JavaScript's own test (#664): when a hyphen attaches ME to another designation" }
+        { "name": "hyphen-me-alone", "args": ["-me"], "returns": "-Me", "note": "JavaScript's own test (#664): when a hyphen attaches ME to another designation" },
+        { "args": [null], "returns": "", "note": "a value that is not a string" }
       ]
     },
     "removeAccents": {

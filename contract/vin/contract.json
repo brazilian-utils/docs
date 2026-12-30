@@ -93,7 +93,8 @@
         { "args": ["1HGCM8263ſA004352"], "returns": false, "note": "changed in 2.5.0 (#615): `ſ` (long s) is no longer folded into `S`" },
         { "args": ["1HGCM8263ßA004352"], "returns": false, "note": "changed in 2.5.0 (#615): `ß` is no longer folded into ASCII letters" },
         { "args": ["ſ9BWZZZ377VT00425"], "returns": false, "note": "changed in 2.5.0 (#615): `ſ` is no longer folded into `S`" },
-        { "args": ["1HGCM82633A004352 ", { "checkDigit": true }], "returns": true, "note": "surrounding whitespace is trimmed" }
+        { "args": ["1HGCM82633A004352 ", { "checkDigit": true }], "returns": true, "note": "surrounding whitespace is trimmed" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     }
   }

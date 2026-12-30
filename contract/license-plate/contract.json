@@ -296,7 +296,13 @@
         { "args": ["ABC.1234"], "returns": true, "note": "the dot is a mask character" },
         { "args": ["ABC/1234"], "returns": true, "note": "the slash is a mask character" },
         { "args": ["ABC - 1234"], "returns": true, "note": "a run of mask characters is accepted" },
-        { "args": ["ABC-1234", { "format": "LLLNNNN" }], "returns": true, "note": "JavaScript docs example" }
+        { "args": ["ABC-1234", { "format": "LLLNNNN" }], "returns": true, "note": "JavaScript docs example" },
+        { "args": ["ABC1D23", { "format": "" }], "returns": true, "note": "a format that is not one of the two is ignored" },
+        { "args": ["ABC1234", { "format": "" }], "returns": true, "note": "a format that is not one of the two is ignored" },
+        { "args": ["ABC1D23", { "format": null }], "returns": true, "note": "a format that is not one of the two is ignored" },
+        { "args": ["ABC1234", { "format": null }], "returns": true, "note": "a format that is not one of the two is ignored" },
+        { "args": ["ABC1D23", { "format": "lllnnnn" }], "returns": true, "note": "a format that is not one of the two is ignored" },
+        { "args": ["ABC1234", { "format": "lllnnnn" }], "returns": true, "note": "a format that is not one of the two is ignored" }
       ]
     },
     "parse": {
@@ -334,7 +340,8 @@
         { "args": ["GJG8U82"], "returns": "GJG8U82", "note": "consensus of 3 libs (python, ruby, rust)" },
         { "args": ["KDS4W15"], "returns": "KDS4W15", "note": "consensus of 3 libs (python, ruby, rust)" },
         { "args": ["KDS4W16"], "returns": "KDS4W16", "note": "consensus of 3 libs (python, ruby, rust)" },
-        { "args": ["abc1d23xyz"], "returns": "ABC1D23", "note": "JavaScript's own test: should ignore characters after the license plate length" }
+        { "args": ["abc1d23xyz"], "returns": "ABC1D23", "note": "JavaScript's own test: should ignore characters after the license plate length" },
+        { "args": [null], "returns": "", "note": "a value that is not a string" }
       ]
     }
   }
