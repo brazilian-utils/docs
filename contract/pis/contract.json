@@ -223,7 +223,8 @@
         { "args": ["120 56874 10 7"], "returns": true, "note": "JavaScript's own test: should return true when is valid PIS with a whitespace mask" },
         { "args": ["120.1213.266-0"], "returns": true, "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0" },
         { "args": ["120.7041.469-0"], "returns": true, "note": "JavaScript's own test: should return true when is a valid PIS with last digit 0" },
-        { "name": "decision-masked", "args": ["120.56412.84-7"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
+        { "name": "decision-masked", "args": ["120.56412.84-7"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     },
     "parse": {

@@ -336,7 +336,21 @@
         { "name": "seven-digit-number", "args": [1310100], "returns": null, "note": "JavaScript's own test: should return null for a number that is not 8 digits: a CEP starting with 0 must be a string" },
         { "args": [-20040020], "returns": null, "note": "from the maintainer briefing, #562: a negative number is rejected" },
         { "args": [2004002.5], "returns": null, "note": "from the maintainer briefing, #562: a fractional number is rejected" },
-        { "args": [null], "returns": null, "note": "JavaScript's own test: should return null for a value that is neither a string nor a number" }
+        { "args": [null], "returns": null, "note": "JavaScript's own test: should return null for a value that is neither a string nor a number" },
+        { "args": ["57020000"], "returns": { "code": "AL", "name": "Alagoas", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 27 }, "note": "every state" },
+        { "args": ["40010000"], "returns": { "code": "BA", "name": "Bahia", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 29 }, "note": "every state" },
+        { "args": ["60010000"], "returns": { "code": "CE", "name": "Ceará", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 23 }, "note": "every state" },
+        { "args": ["29010000"], "returns": { "code": "ES", "name": "Espírito Santo", "regionCode": "SE", "regionName": "Sudeste", "ibgeCode": 32 }, "note": "every state" },
+        { "args": ["65010000"], "returns": { "code": "MA", "name": "Maranhão", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 21 }, "note": "every state" },
+        { "args": ["30110000"], "returns": { "code": "MG", "name": "Minas Gerais", "regionCode": "SE", "regionName": "Sudeste", "ibgeCode": 31 }, "note": "every state" },
+        { "args": ["58010000"], "returns": { "code": "PB", "name": "Paraíba", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 25 }, "note": "every state" },
+        { "args": ["80010000"], "returns": { "code": "PR", "name": "Paraná", "regionCode": "S", "regionName": "Sul", "ibgeCode": 41 }, "note": "every state" },
+        { "args": ["50010000"], "returns": { "code": "PE", "name": "Pernambuco", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 26 }, "note": "every state" },
+        { "args": ["64000000"], "returns": { "code": "PI", "name": "Piauí", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 22 }, "note": "every state" },
+        { "args": ["59010000"], "returns": { "code": "RN", "name": "Rio Grande do Norte", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 24 }, "note": "every state" },
+        { "args": ["88010000"], "returns": { "code": "SC", "name": "Santa Catarina", "regionCode": "S", "regionName": "Sul", "ibgeCode": 42 }, "note": "every state" },
+        { "args": ["49010000"], "returns": { "code": "SE", "name": "Sergipe", "regionCode": "NE", "regionName": "Nordeste", "ibgeCode": 28 }, "note": "every state" },
+        { "args": ["77001000"], "returns": { "code": "TO", "name": "Tocantins", "regionCode": "N", "regionName": "Norte", "ibgeCode": 17 }, "note": "every state" }
       ]
     },
     "isValid": {

@@ -318,7 +318,26 @@
         { "name": "apostrophe-acute-accent", "args": [{ "municipalityName": "Santa Bárbara d´Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
         { "name": "apostrophe-grave-accent", "args": [{ "municipalityName": "Santa Bárbara d`Oeste", "stateCode": "SP" }], "returns": "3545803", "note": "javascript#663: every way to write the apostrophe reads as the straight one" },
         { "name": "renamed-new-name", "args": [{ "municipalityName": "Ribeirãozinho do Maranhão", "stateCode": "MA" }], "returns": "2104552", "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" },
-        { "name": "renamed-old-name", "args": [{ "municipalityName": "Governador Edison Lobão", "stateCode": "MA" }], "returns": null, "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" }
+        { "name": "renamed-old-name", "args": [{ "municipalityName": "Governador Edison Lobão", "stateCode": "MA" }], "returns": null, "note": "IBGE renamed 2104552, from Governador Edison Lobão; JavaScript dataset of 2026-12-28 (#661)" },
+        { "args": [{ "municipalityName": "Rio Branco", "stateCode": "AC" }], "returns": "1200401", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Maceió", "stateCode": "AL" }], "returns": "2704302", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Macapá", "stateCode": "AP" }], "returns": "1600303", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Manaus", "stateCode": "AM" }], "returns": "1302603", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Fortaleza", "stateCode": "CE" }], "returns": "2304400", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Brasília", "stateCode": "DF" }], "returns": "5300108", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Vitória", "stateCode": "ES" }], "returns": "3205309", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Goiânia", "stateCode": "GO" }], "returns": "5208707", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Cuiabá", "stateCode": "MT" }], "returns": "5103403", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Campo Grande", "stateCode": "MS" }], "returns": "5002704", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Belém", "stateCode": "PA" }], "returns": "1501402", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "João Pessoa", "stateCode": "PB" }], "returns": "2507507", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Curitiba", "stateCode": "PR" }], "returns": "4106902", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Recife", "stateCode": "PE" }], "returns": "2611606", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Porto Velho", "stateCode": "RO" }], "returns": "1100205", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Boa Vista", "stateCode": "RR" }], "returns": "1400100", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Florianópolis", "stateCode": "SC" }], "returns": "4205407", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Aracaju", "stateCode": "SE" }], "returns": "2800308", "note": "the capital of every state" },
+        { "args": [{ "municipalityName": "Palmas", "stateCode": "TO" }], "returns": "1721000", "note": "the capital of every state" }
       ]
     }
   }

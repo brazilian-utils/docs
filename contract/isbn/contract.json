@@ -53,7 +53,9 @@
         { "args": ["978 85 333 0227 3"], "returns": "978-85-333-0227-3", "note": "JavaScript's own test: should read a value with other separators and give back the hyphenated form" },
         { "args": ["978.85.333.0227.3"], "returns": "978-85-333-0227-3", "note": "separators other than a hyphen are read, as in isbn.isValid" },
         { "name": "new-brazilian-registrant", "args": ["9786597000005"], "returns": "978-65-970000-0-5", "note": "RangeMessage of 2026-12-28 (javascript#661) assigns 978-65-970000" },
-        { "name": "registrant-new-length", "args": ["9786076800003"], "returns": "978-607-68-0000-3", "note": "RangeMessage of 2026-12-28 (javascript#661) gives 978-607-68 a registrant of 2 digits" }
+        { "name": "registrant-new-length", "args": ["9786076800003"], "returns": "978-607-68-0000-3", "note": "RangeMessage of 2026-12-28 (javascript#661) gives 978-607-68 a registrant of 2 digits" },
+        { "args": ["9781060500006"], "returns": "", "note": "a valid ISBN of a registration group or registrant range nobody has" },
+        { "args": ["9791200500001"], "returns": "", "note": "a valid ISBN of a registration group or registrant range nobody has" }
       ]
     },
     "getInfo": {
@@ -105,7 +107,12 @@
         { "args": [""], "returns": null, "note": "JavaScript's own test: should return null for a value isValidIsbn rejects" },
         { "args": ["978-65-89999-01-0"], "returns": { "isbn": "9786589999010", "prefix": "978", "registrationGroup": "65", "registrant": "89999", "publication": "01", "checkDigit": 0, "agency": "Brazil", "isBrazilian": true }, "note": "JavaScript's own test: should split a Brazilian ISBN of the group 65" },
         { "name": "new-brazilian-registrant", "args": ["9786597000005"], "returns": { "isbn": "9786597000005", "prefix": "978", "registrationGroup": "65", "registrant": "970000", "publication": "0", "checkDigit": 5, "agency": "Brazil", "isBrazilian": true }, "note": "RangeMessage of 2026-12-28 (javascript#661) assigns 978-65-970000" },
-        { "name": "registrant-new-length", "args": ["9786076800003"], "returns": { "isbn": "9786076800003", "prefix": "978", "registrationGroup": "607", "registrant": "68", "publication": "0000", "checkDigit": 3, "agency": "Mexico", "isBrazilian": false }, "note": "RangeMessage of 2026-12-28 (javascript#661) gives 978-607-68 a registrant of 2 digits" }
+        { "name": "registrant-new-length", "args": ["9786076800003"], "returns": { "isbn": "9786076800003", "prefix": "978", "registrationGroup": "607", "registrant": "68", "publication": "0000", "checkDigit": 3, "agency": "Mexico", "isBrazilian": false }, "note": "RangeMessage of 2026-12-28 (javascript#661) gives 978-607-68 a registrant of 2 digits" },
+        { "args": ["9799999999990"], "returns": null, "note": "a valid ISBN of a registration group or registrant range nobody has" },
+        { "args": ["9786999999990"], "returns": null, "note": "a valid ISBN of a registration group or registrant range nobody has" },
+        { "args": ["9789999999991"], "returns": null, "note": "a valid ISBN of a registration group or registrant range nobody has" },
+        { "args": ["9781060500006"], "returns": null, "note": "a valid ISBN of a registration group or registrant range nobody has" },
+        { "args": ["9791200500001"], "returns": null, "note": "a valid ISBN of a registration group or registrant range nobody has" }
       ]
     },
     "isValid": {

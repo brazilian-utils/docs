@@ -71,7 +71,10 @@
         { "name": "null", "args": [null], "returns": "", "note": "not a finite number" },
         { "name": "feminine-one-million", "args": [1000000, { "gender": "feminine" }], "returns": "um milhão" },
         { "name": "feminine-two-million", "args": [2000000, { "gender": "feminine" }], "returns": "dois milhões" },
-        { "name": "feminine-million-and-hundreds", "args": [1000200, { "gender": "feminine" }], "returns": "um milhão e duzentas" }
+        { "name": "feminine-million-and-hundreds", "args": [1000200, { "gender": "feminine" }], "returns": "um milhão e duzentas" },
+        { "args": [2, { "gender": "masculine" }], "returns": "dois", "note": "the default gender" },
+        { "args": [201, { "gender": "masculine" }], "returns": "duzentos e um", "note": "the default gender" },
+        { "args": [2, { "gender": "other" }], "returns": "dois", "note": "an unknown gender is ignored" }
       ]
     }
   }

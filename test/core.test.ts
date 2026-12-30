@@ -14,6 +14,8 @@ import { SymbolIndex, proposeBindings, resolve, score, suggestFunctions, suggest
 import { nativeCall } from "../src/core/signature.js";
 import type { ApiSurface, LibConfig, NativeSymbol, RunnerCall, TypeNode } from "../src/core/model.js";
 import { lookupKey, snake, words } from "../src/core/naming.js";
+import { REPOS_DIR } from "../src/core/paths.js";
+import { workDirName } from "../src/core/workspace.js";
 import { getAdapter } from "../src/languages/registry.js";
 import type { LanguageAdapter } from "../src/languages/types.js";
 
@@ -569,5 +571,15 @@ describe("value comparison", () => {
     assert.ok(valuesEqual([1, 2.0000000001], [1, 2]));
     assert.ok(!valuesEqual({ a: 1 }, { a: 2 }));
     assert.ok(!valuesEqual(null, ""));
+  });
+});
+
+describe("work dir", () => {
+  it("is one per checkout, and the plain name for the synced clone", () => {
+    assert.equal(workDirName("lib", path.resolve(REPOS_DIR, "lib")), "lib");
+    const [a, b] = ["/tmp/a", "/tmp/b"].map((root) => workDirName("lib", root));
+    assert.match(a, /^lib-[0-9a-f]{12}$/);
+    assert.notEqual(a, b);
+    assert.equal(a, workDirName("lib", "/tmp/a"));
   });
 });

@@ -370,7 +370,8 @@
         { "args": [{ "value": null, "stateCode": "SP" }], "returns": false, "note": "JavaScript's own test: a missing value is invalid" },
         { "args": [{ "value": 62545372, "stateCode": "RJ" }], "returns": false, "note": "JavaScript's own test: a number value is not a string, so it is invalid" },
         { "args": [{ "value": "0000000062521-3", "stateCode": "RO" }], "returns": true, "note": "JavaScript's own test: RO 14-digit form, the SINTEGRA page's masked example" },
-        { "args": [{ "value": "101.62521-3", "stateCode": "RO" }], "returns": false, "note": "the pre-2000 9-digit form the SINTEGRA page still prints is rejected (2.4.0 rejected it too)" }
+        { "args": [{ "value": "101.62521-3", "stateCode": "RO" }], "returns": false, "note": "the pre-2000 9-digit form the SINTEGRA page still prints is rejected (2.4.0 rejected it too)" },
+        { "args": [null], "returns": false, "note": "no argument object" }
       ]
     }
   }

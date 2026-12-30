@@ -348,7 +348,8 @@
         { "args": ["1z000000000039", { "version": 2 }], "returns": true, "note": "JavaScript's own test: should return true when the lowercase letter is exactly the boundary z, which must still be uppercased and counted" },
         { "args": ["15515147234255"], "returns": false, "note": "JavaScript docs example" },
         { "args": ["q0slfmbd7vx439"], "returns": false, "note": "default version 1 rejects an alphanumeric CNPJ" },
-        { "name": "decision-masked", "args": ["03.560.714/0001-42"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" }
+        { "name": "decision-masked", "args": ["03.560.714/0001-42"], "returns": true, "note": "decided by the maintainer on 2026-12-24, as the reference (JS) does: isValid accepts masked input" },
+        { "args": [null], "returns": false, "note": "a value that is not a string" }
       ]
     },
     "parse": {

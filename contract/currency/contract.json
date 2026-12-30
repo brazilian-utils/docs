@@ -204,7 +204,8 @@
         { "name": "negative-zero-string", "args": ["-0,00"], "returns": "0,00", "note": "brazilian-utils/javascript#653: a negative value that rounds to zero has no sign (as text: JSON has no portable negative zero, so the number -0 cannot be a shared case)" },
         { "name": "negative-rounds-away-from-zero", "args": [-0.006], "returns": "-0,01", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" },
         { "name": "negative-kept-by-precision", "args": [-0.001, { "precision": 3 }], "returns": "-0,001", "note": "brazilian-utils/javascript#653: a negative value that does not round to zero keeps its sign" },
-        { "name": "trailing-dot", "args": ["R$ 1.234,56."], "returns": "1.234,56", "note": "javascript#662: a string is read as currency.parse reads it" }
+        { "name": "trailing-dot", "args": ["R$ 1.234,56."], "returns": "1.234,56", "note": "javascript#662: a string is read as currency.parse reads it" },
+        { "args": [{}], "returns": "", "note": "neither a string nor a number" }
       ]
     },
     "parse": {
@@ -282,7 +283,8 @@
         { "name": "trailing-text-and-dot", "args": ["R$ 10,00 (dez reais)."], "returns": 10, "note": "JavaScript's own test (#662): when the value ends in punctuation" },
         { "name": "trailing-dot-only-separator", "args": ["1234."], "returns": 1234, "note": "JavaScript's own test (#662): when the value ends in punctuation" },
         { "name": "trailing-ellipsis", "args": ["R$ 10,00..."], "returns": 10, "note": "JavaScript's own test (#662): every separator after the last digit is ignored" },
-        { "name": "trailing-dot-negative", "args": ["-1.234,56."], "returns": -1234.56, "note": "javascript#662: the sign is kept" }
+        { "name": "trailing-dot-negative", "args": ["-1.234,56."], "returns": -1234.56, "note": "javascript#662: the sign is kept" },
+        { "args": [null], "returns": 0, "note": "a value that is not a string" }
       ]
     }
   }
