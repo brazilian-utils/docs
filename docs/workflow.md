@@ -169,8 +169,9 @@ A new function, from start to end:
 The docs site (`site/`) shows the status. The badge in the README of every library links to
 it.
 
-- **Library page** (`/libs/<lib>/`): core coverage and passing cases, next to every other
-  library. The work list, in this order: failing first, then signatures, then missing core,
+- **Library page** (`/libs/<lib>/`): core functions that conform and passing cases, next to every
+  other library. A function conforms when at least one shared case passes and none fails. One
+  with no case that ran is "not verified", and does not count. The work list, in this order: failing first, then signatures, then missing core,
   then extended. Inside each group, the order is by how many libraries already have each
   function. Failing cases with expected and actual values. Functions it implements without a
   usage example. Public API outside the contract.

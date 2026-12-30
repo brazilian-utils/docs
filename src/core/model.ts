@@ -222,7 +222,7 @@ export interface Issue {
 }
 
 export type FunctionStatus =
-  | "ok" // present, signature compatible, tests (if run) passing
+  | "ok" // present, signature compatible, no case fails (maybe none ran: see parityState)
   | "signature" // present, signature incompatible
   | "failing" // present, conformance tests failing
   | "missing" // not found
@@ -276,7 +276,10 @@ export interface LibReport {
 
 export interface LibSummary {
   total: number;
+  /** Conform: at least one shared case passes and none fails, known failures included. */
   ok: number;
+  /** Signature compatible, but no shared case ran: nothing proves they conform. */
+  unverified: number;
   signature: number;
   failing: number;
   missing: number;
@@ -285,8 +288,8 @@ export interface LibSummary {
   testsPassed: number;
   testsFailed: number;
   testsSkipped: number;
-  /** % of non-waived contract functions with status ok. */
+  /** % of non-waived contract functions that conform (see `ok`). */
   coverage: number;
-  /** % of core functions with status ok. */
+  /** % of core functions that conform. */
   coreCoverage: number;
 }

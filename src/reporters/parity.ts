@@ -6,8 +6,9 @@
  * The nightly job commits these files from the reports of a job that ran the libraries' code, so
  * nothing a library controls is printed as it came: only known states, counts and a checked commit id.
  */
+import { stateOf } from "../core/analyze.js";
 import type { Contract, LibConfig, LibReport } from "../core/model.js";
-import { PARITY_STATES, parityState, type ParityState } from "../../site/src/lib/parity-state.mjs";
+import { PARITY_STATES, type ParityState } from "../../site/src/lib/parity-state.mjs";
 import { repoSlug, shortName, slugOf } from "../../site/src/lib/usage-format.mjs";
 
 export type Locale = "en" | "pt-BR";
@@ -98,9 +99,8 @@ const label = (lib: LibConfig) => lib.site?.label ?? shortName(lib.name);
 function states(report: LibReport) {
   return new Map(
     report.functions.map((f) => {
-      const passed = f.tests.filter((t) => t.status === "pass").length;
       const failed = f.tests.filter((t) => t.status === "fail" || t.status === "known-failure").length;
-      const state = parityState({ status: f.status, passed, failed });
+      const state = stateOf(f);
       if (!PARITY_STATES.includes(state)) throw new Error(`${report.library}: ${f.id} has an unknown status`);
       return [f.id, { state, failed }] as const;
     })

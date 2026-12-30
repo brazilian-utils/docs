@@ -65,7 +65,7 @@ export function HomePage({ locale }: { locale: Locale }) {
   // The same first call in every language: install, then validate a CPF.
   const firstCalls = libs.map((lib: any) => {
     const summary = status?.libs?.[lib.id]?.summary;
-    return { lib, code: firstCode(loadUsage(lib.id, 'cpf', 'isValid', locale)?.body), done: summary ? summary.ok + summary.failing : null, total: summary?.total };
+    return { lib, code: firstCode(loadUsage(lib.id, 'cpf', 'isValid', locale)?.body), done: summary ? summary.ok + (summary.unverified ?? 0) + summary.failing : null, total: summary?.total };
   });
 
   const steps = [

@@ -4,13 +4,16 @@
  * A lib's README links it to its status page:
  *   [![API contract](https://<site>/badges/<lib>.svg)](https://<site>/libs/<lib>/)
  */
+import { stateOf } from "../core/analyze.js";
 import type { LibReport } from "../core/model.js";
 
 export function badge(report: LibReport) {
   const s = report.summary;
   const tests = report.testsRan ? ` · ${s.testsPassed}/${s.testsPassed + s.testsFailed} tests` : "";
-  const color = s.failing + s.signature > 0 || s.missingCore > 0 ? (s.coreCoverage >= 75 ? "yellow" : "orange") : "brightgreen";
-  return { schemaVersion: 1, label: "api contract", message: `core ${s.coreCoverage}%${tests}`, color };
+  // A function with no case to run at all (it calls a remote service) is said, but is not a problem to fix.
+  const blind = report.functions.some((f) => f.tests.length > 0 && stateOf(f) === "unverified");
+  const color = s.failing + s.signature > 0 || s.missingCore > 0 || s.testsPassed === 0 || blind ? (s.coreCoverage >= 75 ? "yellow" : "orange") : "brightgreen";
+  return { schemaVersion: 1, label: "api contract", message: `core ${s.coreCoverage}%${s.unverified ? ` · ${s.unverified} not verified` : ""}${tests}`, color };
 }
 
 /** Width of Verdana 11px text, approximately (what shields-style badges use). */

@@ -3,6 +3,7 @@
  * Also used as the GitHub job summary when running inside a lib's CI.
  */
 import type { BaselineDiff } from "../core/baseline.js";
+import { stateOf } from "../core/analyze.js";
 import type { Contract, FunctionReport, LibReport } from "../core/model.js";
 import { proposeBindings } from "../core/match.js";
 import { sig } from "../core/signature.js";
@@ -19,6 +20,13 @@ function fnLine(contract: Contract, f: FunctionReport): string {
   return `${code(f.id)} ${code(sig(fn))}`;
 }
 
+/** Why no case of a function ran, in one line. */
+export function whyUnverified(f: FunctionReport): string {
+  if (!f.tests.length) return "no case to run (the function calls a remote service, has no cases, or was filtered out)";
+  const first = f.tests.find((t) => t.message)?.message?.split("\n")[0];
+  return `${f.tests.length} case${f.tests.length === 1 ? "" : "s"} not run${first ? `: ${first.slice(0, 200)}` : ""}`;
+}
+
 export function libMarkdown(report: LibReport, contract: Contract, diff?: BaselineDiff): string {
   const s = report.summary;
   const out: string[] = [];
@@ -26,9 +34,9 @@ export function libMarkdown(report: LibReport, contract: Contract, diff?: Baseli
   out.push("");
   if (report.revision) out.push(`Revision ${code(report.revision.slice(0, 12))}`);
   out.push("");
-  out.push("| Coverage | Core coverage | OK | Signature issues | Failing tests | Missing (core) | Waived |");
-  out.push("|---|---|---|---|---|---|---|");
-  out.push(`| **${s.coverage}%** | **${s.coreCoverage}%** | ${s.ok} | ${s.signature} | ${s.failing} | ${s.missing} (${s.missingCore}) | ${s.waived} |`);
+  out.push("| Coverage | Core coverage | OK | Not verified | Signature issues | Failing tests | Missing (core) | Waived |");
+  out.push("|---|---|---|---|---|---|---|---|");
+  out.push(`| **${s.coverage}%** | **${s.coreCoverage}%** | ${s.ok} | ${s.unverified} | ${s.signature} | ${s.failing} | ${s.missing} (${s.missingCore}) | ${s.waived} |`);
   out.push("");
   if (report.testsRan) out.push(`Conformance tests: ${s.testsPassed} passed, ${s.testsFailed} failed, ${s.testsSkipped} skipped.`);
   else out.push(`Conformance tests: not run${report.runnerNote ? ` (${report.runnerNote})` : ""}.`);
@@ -80,6 +88,16 @@ export function libMarkdown(report: LibReport, contract: Contract, diff?: Baseli
       out.push(`- [ ] ${code(f.id)} → ${code(f.symbol!)}${where(f)}`);
       for (const t of f.tests.filter((x) => x.status === "fail")) out.push(`  - ${code(t.id)}: ${esc(t.message ?? "")}`);
     }
+    out.push("");
+  }
+
+  const unverified = report.testsRan ? report.functions.filter((f) => stateOf(f) === "unverified") : [];
+  if (unverified.length > 0) {
+    out.push(`### ❔ Not verified: no shared case ran (${unverified.length})`);
+    out.push("");
+    out.push("The signature matches, but nothing proves the behaviour. These do not count as conforming.");
+    out.push("");
+    for (const f of unverified) out.push(`- ${code(f.id)} → ${code(f.symbol!)}${where(f)}: ${esc(whyUnverified(f))}`);
     out.push("");
   }
 
@@ -156,11 +174,11 @@ function missingItem(contract: Contract, f: FunctionReport): string {
 
 /** Cross-lib overview: one row per lib. */
 export function overviewMarkdown(reports: LibReport[]): string {
-  const out = ["| Library | Coverage | Core | OK | Signature | Failing | Missing | Tests (pass/fail/skip) |", "|---|---|---|---|---|---|---|---|"];
+  const out = ["| Library | Coverage | Core | OK | Not verified | Signature | Failing | Missing | Tests (pass/fail/skip) |", "|---|---|---|---|---|---|---|---|---|"];
   for (const r of reports) {
     const s = r.summary;
     const tests = r.testsRan ? `${s.testsPassed}/${s.testsFailed}/${s.testsSkipped}` : "not run";
-    out.push(`| ${r.library} | ${s.coverage}% | ${s.coreCoverage}% | ${s.ok} | ${s.signature} | ${s.failing} | ${s.missing} | ${tests} |`);
+    out.push(`| ${r.library} | ${s.coverage}% | ${s.coreCoverage}% | ${s.ok} | ${s.unverified} | ${s.signature} | ${s.failing} | ${s.missing} | ${tests} |`);
   }
   return out.join("\n");
 }
