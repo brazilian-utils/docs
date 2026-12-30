@@ -32,7 +32,7 @@ export function Team({ locale = 'en' }: { locale?: Locale }) {
           )}
           <a
             href={`https://github.com/${p.login}`}
-            aria-label={`GitHub: ${p.name} (@${p.login})`}
+            aria-label={`@${p.login} (GitHub, ${p.name})`}
             className="mt-auto inline-flex items-center gap-1.5 pt-5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className="size-4">

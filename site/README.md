@@ -11,7 +11,7 @@ como HTML estático (`output: 'export'`). Não há servidor: o Cloudflare Pages 
 
 ## Rodar localmente
 
-Requer **Node 22.12 ou mais novo** e npm 10.9+.
+Requer **Node 22.15 ou mais novo** e npm 10.9+.
 
 ```bash
 npm ci            # instalação reproduzível

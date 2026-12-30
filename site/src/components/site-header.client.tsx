@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/
 import { buttonVariants } from 'fumadocs-ui/components/ui/button';
 import { usePathname } from 'next/navigation';
 import { Languages, Menu } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, use } from 'react';
 
 export interface Section {
   title: string;
@@ -31,13 +31,24 @@ export interface HeaderProps {
   menuLabel: string;
   /** Accessible name of the section links. */
   sectionsLabel: string;
-  /** "Skip to content", the first thing the keyboard reaches. */
+  /** "Skip to content", the first thing the keyboard reaches on the home page. */
   skipLabel: string;
+}
+
+// Fumadocs draws the header from a slot, a component with no props: what it shows comes from here.
+const HeaderContext = createContext<HeaderProps | null>(null);
+export function HeaderProvider({ value, children }: { value: HeaderProps; children: ReactNode }) {
+  return <HeaderContext value={value}>{children}</HeaderContext>;
+}
+export function useHeaderProps() {
+  const props = use(HeaderContext);
+  if (!props) throw new Error('The site header needs a <HeaderProvider> above the layout.');
+  return props;
 }
 
 type Slots = ReturnType<typeof useHomeLayout>['slots'];
 
-export function HeaderRow({ sections, sectionsLabel, skipLabel, title, homeUrl, prefix, github, slots, menu, className, main }: HeaderProps & { slots: Slots; menu: ReactNode; className: string; main: string }) {
+export function HeaderRow({ sections, sectionsLabel, title, homeUrl, prefix, github, slots, menu, className, skip }: HeaderProps & { slots: Slots; menu: ReactNode; className: string; skip?: ReactNode }) {
   const base = (process.env.NEXT_PUBLIC_BASE ?? '') + prefix;
   const pathname = usePathname().replace(/\/$/, '');
   const path = pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname;
@@ -48,11 +59,7 @@ export function HeaderRow({ sections, sectionsLabel, skipLabel, title, homeUrl, 
   // The bar spans the window; its content sits in the site's column, with the page's edges.
   return (
     <header className={`site-header z-40 ${className}`}>
-      {/* Keyboard users go past the header in one step (WCAG 2.4.1); the link shows only when focused.
-          Positioned inside the bar (never a line of its own, which would change the bar's height). */}
-      <a href={`#${main}`} className="absolute top-0 left-0 z-50 size-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)] focus:top-2 focus:left-2 focus:size-auto focus:rounded-md focus:bg-fd-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:[clip-path:none]">
-        {skipLabel}
-      </a>
+      {skip}
       <div className="mx-auto flex h-14 w-full max-w-(--site-width) items-center gap-2 px-4 sm:px-6">
         <Link href={homeUrl} className="inline-flex shrink-0 items-center">
           {title}
@@ -99,14 +106,22 @@ export function HeaderRow({ sections, sectionsLabel, skipLabel, title, homeUrl, 
 }
 
 /** On the home page: the same row; the menu is a list of the sections, theme and language. */
-export function HomeHeader(props: HeaderProps) {
+export function HomeHeader() {
+  const props = useHeaderProps();
   const { slots } = useHomeLayout();
   return (
     <HeaderRow
       {...props}
       slots={slots}
-      main="nd-home-layout"
       className="sticky top-0"
+      // Keyboard users go past the header in one step (WCAG 2.4.1); the link shows only when focused.
+      // Positioned inside the bar (never a line of its own, which would change the bar's height).
+      // The documentation layout has its own.
+      skip={
+        <a href="#nd-home-layout" className="absolute top-2 left-2 z-50 -translate-y-20 rounded-md bg-fd-background px-3 py-2 text-sm font-medium whitespace-nowrap focus:translate-y-0">
+          {props.skipLabel}
+        </a>
+      }
       menu={
         <Popover>
           <PopoverTrigger aria-label={props.menuLabel} className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: '-me-1.5 p-2 text-fd-muted-foreground lg:hidden' })}>

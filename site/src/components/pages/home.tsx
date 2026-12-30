@@ -12,7 +12,7 @@ import { breakdownUrl } from '@/lib/breakdown-data';
 import { libraryBreakdown } from '@/lib/breakdown';
 import { type Locale, pick, prefixOf, translator } from '@/lib/i18n';
 import { baseOptions, headerProps } from '@/lib/layout';
-import { HomeHeader } from '@/components/site-header.client';
+import { HeaderProvider, HomeHeader } from '@/components/site-header.client';
 import { SiteFooter } from '@/components/site-footer';
 import { Markdown } from '@/lib/markdown';
 import { loadUsage } from '@/lib/usage';
@@ -76,7 +76,8 @@ export function HomePage({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <HomeLayout {...baseOptions(locale)} nav={{ ...baseOptions(locale).nav, component: <HomeHeader {...headerProps(locale)} /> }}>
+    <HeaderProvider value={headerProps(locale)}>
+    <HomeLayout {...baseOptions(locale)} slots={{ header: HomeHeader }}>
       <HomeJsonLd locale={locale} description={L(locale, `Validate, format, parse and generate Brazilian documents in ${libList}, with one shared contract.`, `Valide, formate, interprete e gere documentos brasileiros em ${libList}, com um contrato compartilhado.`)} />
       <div className="flex flex-1 flex-col">
         <section className="band">
@@ -225,5 +226,6 @@ export function HomePage({ locale }: { locale: Locale }) {
         <SiteFooter locale={locale} />
       </div>
     </HomeLayout>
+    </HeaderProvider>
   );
 }

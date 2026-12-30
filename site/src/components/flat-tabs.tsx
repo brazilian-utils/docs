@@ -22,9 +22,9 @@ const LIST = {
   file: 'not-prose flex overflow-x-auto overflow-y-hidden rounded-t-xl border border-b-0 bg-fd-card px-2',
 };
 const TRIGGER = {
-  line: 'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2.5 pt-1 pb-2 text-sm font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground',
-  compact: 'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-[state=active]:bg-fd-accent data-[state=active]:text-fd-foreground',
-  file: 'inline-flex shrink-0 items-center border-b-2 border-transparent px-2 py-2 font-mono text-xs whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-[state=active]:border-fd-primary data-[state=active]:text-fd-foreground',
+  line: 'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2.5 pt-1 pb-2 text-sm font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-active:border-fd-primary data-active:text-fd-foreground',
+  compact: 'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-active:bg-fd-accent data-active:text-fd-foreground',
+  file: 'inline-flex shrink-0 items-center border-b-2 border-transparent px-2 py-2 font-mono text-xs whitespace-nowrap text-fd-muted-foreground transition-colors hover:text-fd-foreground data-active:border-fd-primary data-active:text-fd-foreground',
 };
 
 export function FlatTabs({
@@ -48,7 +48,8 @@ export function FlatTabs({
   if (items.length === 0) return null;
   return (
     <Tabs groupId={groupId} persist={persist} defaultValue={items[0].value} className={`${{ line: 'my-6', compact: 'my-3', file: 'my-4' }[variant]} ${className}`}>
-      <TabsList aria-label={label} className={LIST[variant]}>
+      {/* The arrow keys show the tab they reach, with no Enter: the panels are already on the page. */}
+      <TabsList activateOnFocus aria-label={label} className={LIST[variant]}>
         {items.map((item) => (
           <TabsTrigger key={item.value} value={item.value} className={TRIGGER[variant]}>
             {item.label}
@@ -56,7 +57,7 @@ export function FlatTabs({
         ))}
       </TabsList>
       {items.map((item) => (
-        <TabsContent key={item.value} value={item.value} forceMount={keepMounted || undefined} className={`${{ line: 'pt-4', compact: 'pt-2', file: '[&_figure]:mt-0 [&_figure]:rounded-t-none' }[variant]} outline-none data-[state=inactive]:hidden [&>:first-child]:mt-0 [&>:last-child]:mb-0`}>
+        <TabsContent key={item.value} value={item.value} keepMounted={keepMounted} className={`${{ line: 'pt-4', compact: 'pt-2', file: '[&_figure]:mt-0 [&_figure]:rounded-t-none' }[variant]} outline-none data-hidden:hidden [&>:first-child]:mt-0 [&>:last-child]:mb-0`}>
           {item.content}
         </TabsContent>
       ))}
