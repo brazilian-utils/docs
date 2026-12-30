@@ -50,13 +50,13 @@ Measured on **2026-12-30**, on the default branch of each library, at the commit
 
 | Library | ✅ Conforms | ❔ Not verified | ❌ Fails cases | ⚠️ Other signature | ⬜ Missing | ➖ Waived | Cases: pass / fail / not run | Commit | Commit date |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
-| JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5202 / 0 / 0 | [`faa08d9`](https://github.com/brazilian-utils/javascript/commit/faa08d98fa5eb70b47fb7ddb1b8d1986f638d65e) | 2026-12-30 |
-| Python | 9 | 0 | 30 | 8 | 135 | 0 | 507 / 515 / 345 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
-| Go | 47 | 2 | 89 | 0 | 44 | 0 | 2873 / 896 / 446 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
-| Ruby | 24 | 1 | 110 | 3 | 44 | 0 | 2707 / 1076 / 150 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
-| Rust | 53 | 2 | 80 | 2 | 45 | 0 | 2502 / 795 / 877 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
-| .NET | 37 | 3 | 95 | 1 | 46 | 0 | 2554 / 802 / 767 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
-| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 342 / 369 / 293 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
+| JavaScript | 178 | 2 | 0 | 0 | 0 | 2 | 5992 / 0 / 0 | [`ff7eef9`](https://github.com/brazilian-utils/javascript/commit/ff7eef96b056d07f7fae9ef5e35e1d01c6a6f793) | 2026-12-30 |
+| Python | 9 | 0 | 30 | 8 | 135 | 0 | 598 / 522 / 398 | [`b5714a9`](https://github.com/brazilian-utils/python/commit/b5714a9cb40e01ef490579ff9bff26b8ed36aba8) | 2026-10-29 |
+| Go | 46 | 2 | 90 | 0 | 44 | 0 | 3205 / 1108 / 558 | [`0b6d06a`](https://github.com/brazilian-utils/go/commit/0b6d06a8ce872578e1aa1586486076d436d0b28a) | 2026-12-23 |
+| Ruby | 24 | 1 | 110 | 3 | 44 | 0 | 3113 / 1238 / 203 | [`fa705df`](https://github.com/brazilian-utils/ruby/commit/fa705df70ab231583fcb82f735cf6234935c98ee) | 2026-09-30 |
+| Rust | 52 | 2 | 81 | 2 | 45 | 0 | 2825 / 921 / 991 | [`cbb7dfb`](https://github.com/brazilian-utils/rust/commit/cbb7dfb49beaa73e6534458c725561b8802de4de) | 2026-09-29 |
+| .NET | 37 | 2 | 96 | 1 | 46 | 0 | 2878 / 987 / 862 | [`4f27bed`](https://github.com/brazilian-utils/dotnet/commit/4f27bed812fdf9c749ef341f2a6ee212762279f6) | 2026-09-29 |
+| Erlang | 6 | 0 | 23 | 0 | 153 | 0 | 380 / 390 / 319 | [`48dd38d`](https://github.com/brazilian-utils/erlang/commit/48dd38dfb27d7576a425fcf79a0b02efff0b05eb) | 2026-07-04 |
 
 - ✅ conforms: every shared case that could run passes
 - ❔ exists, not verified: no shared case could run (the validator cannot make the call, the function has no cases, or it calls a remote service)
