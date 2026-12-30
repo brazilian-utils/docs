@@ -258,6 +258,8 @@ export interface LibReport {
   library: string;
   language: string;
   revision?: string;
+  /** When the revision was committed (ISO 8601). */
+  revisionDate?: string;
   functions: FunctionReport[];
   unmapped: UnmappedSymbol[];
   configIssues: Issue[];
