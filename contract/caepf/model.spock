@@ -1,0 +1,113 @@
+// CAEPF: 12 digits and 2 check digits. The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {0, 4, 8};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [
+    (3, mask::DOT),
+    (3, mask::DOT),
+    (3, mask::SLASH),
+    (3, mask::DASH),
+    (2, 0),
+];
+
+// Both check digits come from the pair (a, b) of the usual two: the pair plus 12, modulo 100. As
+// `a` is not written anywhere, there is one layout for each remainder `r` it comes from.
+fn pair(r: Int, second: Int) -> Int {
+    let a = r % 10;
+    let b = (second + 9 * a) % 11 % 10;
+    (10 * a + b + 12) % 100
+}
+
+fn tens(r: Int, n: Int) -> Seq<Set<Int>> {
+    if n == 0 { [] } else { tens(r, n - 1).push({pair(r, n - 1) / 10}) }
+}
+
+fn units(r: Int, n: Int) -> Seq<Set<Int>> {
+    if n == 0 { [] } else { units(r, n - 1).push({pair(r, n - 1) % 10}) }
+}
+
+fn caepf(r: Int) -> number::Layout {
+    let second = [5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8];
+    number::Layout {
+        ..number::plain(14),
+        checks:
+            [
+                number::check(11, [6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9], number::only(r, 11)),
+                number::check(12, second, tens(r, 11)),
+                number::check(13, second, units(r, 11)),
+            ],
+        varied: [(0, 12)],
+    }
+}
+
+fn caepfs(n: Int) -> Seq<number::Layout> {
+    if n == 0 { [] } else { caepfs(n - 1).push(caepf(n - 1)) }
+}
+
+const LAYOUTS: Seq<number::Layout>;
+
+model validate {
+    const LAYOUTS = caepfs(11);
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+// The 100 pairs give 100 different check digits, so a typo goes unseen exactly when it does with the
+// pair itself written at the end. That is one layout and not eleven.
+model one_wrong_digit {
+    const LAYOUTS = [
+        number::Layout {
+            ..number::plain(14),
+            checks:
+                [
+                    number::check(12, [6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9], number::remainder11()),
+                    number::check(
+                        13,
+                        [5, 6, 7, 8, 9, 2, 3, 4, 5, 6, 7, 8, 9],
+                        number::remainder11()
+                    ),
+                ],
+        },
+    ];
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    const LAYOUTS = [];
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}

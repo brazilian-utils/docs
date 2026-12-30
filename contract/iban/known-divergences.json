@@ -1,0 +1,21 @@
+[
+  {
+    "fn": "iban.isValid",
+    "libs": ["go", "ruby"],
+    "calls": "^\\[\"BR[0-9A-Z]*[A-Z]",
+    "answer": "^false$",
+    "reason": "Rejects letters in the ISPB, which the contract allows."
+  },
+  {
+    "fn": "iban.isValid",
+    "libs": ["go"],
+    "answer": "^true$",
+    "reason": "Accepts 0 as the account holder."
+  },
+  {
+    "fn": "iban.isValid",
+    "libs": ["dotnet", "rust"],
+    "answer": "^true$",
+    "reason": "Accepts 0 as the account holder, and letters in the branch or the account."
+  }
+]

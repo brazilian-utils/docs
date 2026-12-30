@@ -1,0 +1,8 @@
+[
+  {
+    "fn": "vin.isValid",
+    "libs": ["dotnet", "go", "ruby", "rust"],
+    "answer": "^false$",
+    "reason": "Checks the North American check digit of every VIN. The contract checks it only on request."
+  }
+]

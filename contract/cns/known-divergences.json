@@ -1,0 +1,15 @@
+[
+  {
+    "fn": "cns.isValid",
+    "libs": ["ruby"],
+    "answer": "^false$",
+    "reason": "Rejects a definitive number whose first remainder is 1 (the `001` ending). A bug in the library."
+  },
+  {
+    "fn": "cns.isValid",
+    "libs": ["rust"],
+    "calls": "^\\[\"[12]",
+    "answer": "^true$",
+    "reason": "Checks only the weighted sum of a definitive number (first digit 1 or 2), not that it ends in `000` or `001` plus the check digit."
+  }
+]

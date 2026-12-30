@@ -1,0 +1,201 @@
+// Brazilian IBAN, 29 characters: BR, 2 check digits, ISPB (8), branch (5), account (10), type (a
+// letter) and owner. The number written with the first 4 characters at the end, and each letter as
+// two digits (A is 10), is 1 modulo 97.
+//
+// The state is that remainder and the check digits, never the characters.
+//
+// A character is its ASCII code minus 48: 0 to 9 for the digits, 17 (A) to 42 (Z) for the letters.
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = fours(7) ++ [(1, 0)];
+
+fn fours(n: Int) -> Seq<(Int, Int)> {
+    if n == 0 { [] } else { fours(n - 1).push((4, mask::SPACE)) }
+}
+
+const B: Int = 18;
+const R: Int = 34;
+const LETTERS: Set<Int> = 17..=42;
+// The check digits `check` explores. A trace may have any.
+const CHECK_DIGITS: Set<Int>;
+
+fn then(remainder: Int, v: Int) -> Int {
+    if v <= 9 { (10 * remainder + v) % 97 } else { (100 * remainder + v - 7) % 97 }
+}
+
+fn allowed(at: Int, v: Int) -> Bool {
+    if at == 0 {
+        v == B
+    } else if at == 1 {
+        v == R
+    } else if at < 4 || (at > 11 && at < 27) {
+        v <= 9
+    } else if at < 12 {
+        true
+    } else if at == 27 {
+        v > 9
+    } else {
+        v != 0
+    }
+}
+
+struct State {
+    // Characters read. -1: no Brazilian IBAN starts like this.
+    read: Int,
+    check: Int,
+    remainder: Int,
+}
+
+impl State {
+    fn start() -> State {
+        State { read: 0, check: 0, remainder: 0 }
+    }
+
+    action init() -> State {
+        State::start()
+    }
+
+    fn with_symbol(self, v: Int) -> State {
+        if self.read < 0 || self.read > 28 || !allowed(self.read, v) {
+            State { read: -1, check: 0, remainder: 0 }
+        } else {
+            State {
+                read: self.read + 1,
+                check: if self.read in {2, 3} { 10 * self.check + v } else { self.check },
+                remainder: if self.read < 4 { 0 } else { then(self.remainder, v) },
+            }
+        }
+    }
+
+    // B, R and the check digits come last: 11, 27 and the two digits.
+    fn valid(self) -> Bool {
+        self.read == 29 && (self.remainder * 1000000 + 112700 + self.check) % 97 == 1
+    }
+
+    action symbol(self, v: Int) -> State {
+        self.with_symbol(v)
+    }
+
+    action answer(self, valid: Bool) -> State {
+        require valid == self.valid();
+        State::start()
+    }
+
+    action next(self) -> State {
+        any {
+            any v in 0..=9 | LETTERS {
+                self.symbol(v)
+            },
+            any v: Bool {
+                self.answer(v)
+            },
+        }
+    }
+
+    fn explored(self) -> Bool {
+        self.read != 4 || self.check in CHECK_DIGITS
+    }
+}
+
+// Explored in part: with a few of the check digits, every remainder and every position.
+model validate {
+    const CHECK_DIGITS = {0, 2, 15, 97, 98};
+    init = State::init;
+    next = State::next;
+    constraints = [State::explored];
+}
+
+// ---------------------------------------------------------------- one wrong character
+
+// Two IBANs with one character changed for another of its kind, digit or letter. The remainder of
+// their difference is enough: both are valid only when it is 0. Any check digits, any characters.
+struct Typo {
+    read: Int,
+    difference: Int,
+    changed: Bool,
+}
+
+impl Typo {
+    action init() -> Typo {
+        Typo { read: 0, difference: 0, changed: false }
+    }
+
+    // What follows the changed character, digit or letter, moves the difference left.
+    action same(self, letter: Bool) -> Typo {
+        require self.changed && self.read < 25;
+        Typo {
+            ..self,
+            read: self.read + 1,
+            difference: self.difference * (if letter { 100 } else { 10 }) % 97,
+        }
+    }
+
+    action unchanged(self) -> Typo {
+        require !self.changed && self.read < 25;
+        Typo {
+            ..self,
+            read: self.read + 1,
+        }
+    }
+
+    action change(self, by: Int) -> Typo {
+        require !self.changed && self.read < 25;
+        Typo { read: self.read + 1, difference: by, changed: true }
+    }
+
+    action next(self) -> Typo {
+        any {
+            self.unchanged(),
+            any by in 1..=25 {
+                self.change(by)
+            },
+            any letter: Bool {
+                self.same(letter)
+            },
+        }
+    }
+
+    fn every_typo_detected(self) -> Bool {
+        self.changed ==> self.difference != 0
+    }
+}
+
+model one_wrong_character {
+    const CHECK_DIGITS = {};
+    init = Typo::init;
+    next = Typo::next;
+    invariants = [Typo::every_typo_detected];
+    deadlock = false;
+}
+
+model mask {
+    const CHECK_DIGITS = {};
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const CHECK_DIGITS = {};
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

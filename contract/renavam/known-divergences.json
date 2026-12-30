@@ -1,0 +1,9 @@
+[
+  {
+    "fn": "renavam.isValid",
+    "libs": ["dotnet", "erlang", "go", "python", "ruby", "rust"],
+    "calls": "^\\[\"[0-9]{9}\"\\]$",
+    "answer": "^false$",
+    "reason": "Rejects the older 9-digit RENAVAM, which the contract reads with two leading zeros."
+  }
+]

@@ -1,0 +1,292 @@
+// State registration (IE): one rule for each state, as the SINTEGRA pages give them. The rules are
+// data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int>;
+const UNSEEN: Set<Int> = {};
+
+// A number with its first digits between `low` and `high`.
+fn starting(l: number::Layout, low: Seq<Int>, high: Seq<Int>) -> number::Layout {
+    number::Layout {
+        ..l,
+        spans: [number::Span { from: 0, low: low, high: high }],
+    }
+}
+
+fn prefix(l: number::Layout, values: Set<Int>) -> number::Layout {
+    number::Layout {
+        ..l,
+        codes: [number::Code { from: 0, length: 2, values: values }],
+    }
+}
+
+// The rule most states share: 8 digits with weights 9 to 2, and one check digit.
+fn common(digits: Seq<Set<Int>>) -> number::Layout {
+    number::Layout {
+        ..number::plain(9),
+        checks: [number::check(8, number::from_to(9, 2), digits)],
+    }
+}
+
+// Two check digits at the end, both with weights that go up from `low` to `high`.
+fn two_checks(length: Int, low: Int, high: Int) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        checks:
+            [
+                number::check(length - 2, number::cycle(length - 2, low, high), number::mod11()),
+                number::check(length - 1, number::cycle(length - 1, low, high), number::mod11()),
+            ],
+    }
+}
+
+fn one_check(length: Int, low: Int, high: Int) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        checks: [number::check(length - 1, number::cycle(length - 1, low, high), number::mod11())],
+    }
+}
+
+// ---------------------------------------------------------------- states with a rule of their own
+
+// AP adds `add` to the sum, and the digit is `zero` when the total is a multiple of 11. Both
+// depend on where the number falls.
+fn amapa(add: Int, zero: Int, low: Seq<Int>, high: Seq<Int>) -> number::Layout {
+    starting(common(shifted(add, zero, 11)), low, high)
+}
+
+fn shifted(add: Int, zero: Int, n: Int) -> Seq<Set<Int>> {
+    if n == 0 {
+        []
+    } else {
+        let r = (n - 1 + add) % 11;
+        shifted(add, zero, n - 1).push(
+            if r == 0 { {zero} } else if r == 1 { {0} } else { {11 - r} }
+        )
+    }
+}
+
+// BA: the last digit is computed first, and the one before it reads that one. The modulus depends
+// on the 1st digit (8 digits) or the 2nd (9 digits).
+fn bahia(length: Int, digits: Seq<Set<Int>>, values: Set<Int>) -> number::Layout {
+    let base = length - 2;
+    number::Layout {
+        ..number::plain(length),
+        checks:
+            [
+                number::check(length - 1, number::from_to(base + 1, 2), digits),
+                number::Check {
+                    ..number::check(base, number::from_to(base + 2, 3) ++ [0, 2], digits),
+                    end: length - 1,
+                },
+            ],
+        codes: [number::Code { from: length - 8, length: 1, values: values }],
+    }
+}
+
+const BAHIA_10: Set<Int> = {0, 1, 2, 3, 4, 5, 8};
+const BAHIA_11: Set<Int> = {6, 7, 9};
+// GO: in one range the remainder 1 gives 1, and one registration has two check digits.
+const GOIAS: Seq<number::Layout> = [
+    starting(common(number::mod11()), [1, 0, 0, 0, 0, 0, 0, 0], [1, 0, 1, 0, 3, 1, 0, 4]),
+    starting(
+        common(number::mod11().update(1, {1})),
+        [1, 0, 1, 0, 3, 1, 0, 5],
+        [1, 0, 1, 1, 9, 9, 9, 7],
+    ),
+    starting(common(number::mod11()), [1, 0, 1, 1, 9, 9, 9, 8], [1, 1, 0, 9, 4, 4, 0, 1]),
+    starting(
+        number::Layout {
+            ..number::plain(9),
+            codes: [number::Code { from: 8, length: 1, values: {0, 1} }],
+        },
+        [1, 1, 0, 9, 4, 4, 0, 2],
+        [1, 1, 0, 9, 4, 4, 0, 2],
+    ),
+    starting(common(number::mod11()), [1, 1, 0, 9, 4, 4, 0, 3], [1, 1, 9, 9, 9, 9, 9, 9]),
+    prefix(common(number::mod11()), {15} | 20..=29),
+];
+// MG: the first digit is Luhn over the base with a 0 after its 3rd digit. The weights skip that 0.
+const MINAS: number::Layout = number::Layout {
+    ..number::plain(13),
+    checks:
+        [
+            number::luhn(11, [1, 2, 1, 1, 2, 1, 2, 1, 2, 1, 2]),
+            number::check(12, number::cycle(12, 2, 11), number::mod11()),
+        ],
+};
+
+// PE before 2007: 14 digits. 11 minus the remainder, minus 10 when that is above 9.
+fn above_9() -> Seq<Set<Int>> {
+    number::mod11().update(0, {1})
+}
+
+const OLD_PERNAMBUCO: number::Layout = number::Layout {
+    ..number::plain(14),
+    checks: [number::check(13, [5, 4, 3, 2, 1, 9, 8, 7, 6, 5, 4, 3, 2], above_9())],
+};
+const RONDONIA: number::Layout = number::Layout {
+    ..number::plain(14),
+    checks: [number::check(13, number::cycle(13, 2, 9), above_9())],
+};
+// RR: modulus 9, and the remainder is the digit.
+const RORAIMA: number::Layout = number::Layout {
+    ..number::plain(9),
+    checks:
+        [number::check(8, number::from_to(1, 8), [{0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}]),],
+};
+// SP: the digits 9 and 12 are check digits, and the second sum reads the first one.
+const SAO_PAULO: number::Layout = number::Layout {
+    ..number::plain(12),
+    checks:
+        [
+            number::check(8, [1, 3, 4, 5, 6, 7, 8, 10], number::remainder11()),
+            number::check(11, [3, 2, 10, 9, 8, 7, 6, 5, 4, 3, 2], number::remainder11()),
+        ],
+};
+// A rural producer: P (32), 0, and only the first of the two check digits.
+const SAO_PAULO_RURAL: number::Layout = number::Layout {
+    ..number::plain(13),
+    checks: [number::check(9, [0, 1, 3, 4, 5, 6, 7, 8, 10], number::remainder11())],
+    spans: [number::Span { from: 0, low: [32, 0], high: [32, 0] }],
+    letters: [(0, 1)],
+};
+// TO before 2002: the 3rd and 4th digits are the type, and the sum skips them.
+const OLD_TOCANTINS: number::Layout = number::Layout {
+    ..number::plain(11),
+    checks: [number::check(10, [9, 8, 0, 0, 7, 6, 5, 4, 3, 2], number::mod11())],
+    codes: [number::Code { from: 2, length: 2, values: {1, 2, 3, 99} }],
+};
+
+// ---------------------------------------------------------------- one model for each state
+
+// AM, CE, ES, PB, PI, SC and SE share the rule.
+model validate_common {
+    const SYMBOLS = 0..=9;
+    const LAYOUTS = [common(number::mod11())];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model validate_ac {
+    ..validate_common;
+    const LAYOUTS = [prefix(two_checks(13, 2, 9), {1})];
+}
+
+model validate_al {
+    ..validate_common;
+    const LAYOUTS = [
+        number::Layout {
+            ..common(number::mod11()),
+            codes: [number::Code { from: 0, length: 3, values: {240, 243, 245, 247, 248} }],
+        },
+    ];
+}
+
+model validate_ap {
+    ..validate_common;
+    const LAYOUTS = [
+        amapa(0, 0, [0, 3, 0, 0, 0, 0, 0, 0], [0, 3, 0, 0, 0, 0, 0, 0]),
+        amapa(5, 0, [0, 3, 0, 0, 0, 0, 0, 1], [0, 3, 0, 1, 7, 0, 0, 0]),
+        amapa(9, 1, [0, 3, 0, 1, 7, 0, 0, 1], [0, 3, 0, 1, 9, 0, 2, 2]),
+        amapa(0, 0, [0, 3, 0, 1, 9, 0, 2, 3], [0, 3, 9, 9, 9, 9, 9, 9]),
+    ];
+}
+
+model validate_ba {
+    ..validate_common;
+    const LAYOUTS = [
+        bahia(8, number::mod10(), BAHIA_10),
+        bahia(8, number::mod11(), BAHIA_11),
+        bahia(9, number::mod10(), BAHIA_10),
+        bahia(9, number::mod11(), BAHIA_11),
+    ];
+}
+
+model validate_df {
+    ..validate_common;
+    const LAYOUTS = [prefix(two_checks(13, 2, 9), {7, 8})];
+}
+
+model validate_go {
+    ..validate_common;
+    const LAYOUTS = GOIAS;
+}
+
+model validate_ma {
+    ..validate_common;
+    const LAYOUTS = [prefix(common(number::mod11()), {12})];
+}
+
+model validate_mg {
+    ..validate_common;
+    const LAYOUTS = [MINAS];
+}
+
+model validate_ms {
+    ..validate_common;
+    const LAYOUTS = [prefix(common(number::mod11()), {28, 50})];
+}
+
+model validate_mt {
+    ..validate_common;
+    const LAYOUTS = [one_check(9, 2, 9), one_check(11, 2, 9)];
+}
+
+model validate_pa {
+    ..validate_common;
+    const LAYOUTS = [prefix(common(number::mod11()), {15} | 75..=79)];
+}
+
+model validate_pe {
+    ..validate_common;
+    const LAYOUTS = [two_checks(9, 2, 9), OLD_PERNAMBUCO];
+}
+
+model validate_pr {
+    ..validate_common;
+    const LAYOUTS = [two_checks(10, 2, 7)];
+}
+
+model validate_rj {
+    ..validate_common;
+    const LAYOUTS = [one_check(8, 2, 7)];
+}
+
+model validate_rn {
+    ..validate_common;
+    const LAYOUTS = [prefix(one_check(9, 2, 9), {20}), prefix(one_check(10, 2, 10), {20})];
+}
+
+model validate_ro {
+    ..validate_common;
+    const LAYOUTS = [RONDONIA];
+}
+
+model validate_rr {
+    ..validate_common;
+    const LAYOUTS = [prefix(RORAIMA, {24})];
+}
+
+model validate_rs {
+    ..validate_common;
+    const LAYOUTS = [one_check(10, 2, 9)];
+}
+
+model validate_sp {
+    ..validate_common;
+    const SYMBOLS = 0..=9 | {32};
+    const LAYOUTS = [SAO_PAULO, SAO_PAULO_RURAL];
+}
+
+model validate_to {
+    ..validate_common;
+    const LAYOUTS = [common(number::mod11()), OLD_TOCANTINS];
+}

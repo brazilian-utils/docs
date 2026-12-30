@@ -1,0 +1,9 @@
+[
+  {
+    "fn": "passport.isValid",
+    "libs": ["rust"],
+    "calls": "^\\[\"[A-Z]{2}[0-9]{7}\"\\]$",
+    "answer": "^true$",
+    "reason": "Accepts seven digits. A Brazilian passport has six."
+  }
+]

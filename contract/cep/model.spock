@@ -1,0 +1,39 @@
+// CEP: 8 digits. No check digit, so for validation the model only says what `verify` compares.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+const LAYOUTS: Seq<number::Layout> = [number::plain(8)];
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [(5, mask::DASH), (3, 0)];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model mask {
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}

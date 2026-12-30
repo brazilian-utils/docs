@@ -1,0 +1,78 @@
+// CNS, the health card: a definitive number (starts with 1 or 2) or a provisional one (7, 8 or 9),
+// each with its own modulus 11 rule. The rules are data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {4};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [(3, mask::SPACE), (4, mask::SPACE), (4, mask::SPACE), (4, 0)];
+
+fn definitive(suffix: Int, digits: Seq<Set<Int>>) -> number::Layout {
+    number::Layout {
+        ..number::plain(15),
+        checks: [number::check(14, number::from_to(15, 5), digits)],
+        codes:
+            [
+                number::Code { from: 0, length: 1, values: {1, 2} },
+                number::Code { from: 11, length: 3, values: {suffix} },
+            ],
+    }
+}
+
+const LAYOUTS: Seq<number::Layout> = [
+    definitive(0, [{0}, {}, {9}, {8}, {7}, {6}, {5}, {4}, {3}, {2}, {1}]),
+    // 11 minus the remainder would be 10: 2 is added to the sum, and the suffix is 001.
+    definitive(1, [{}, {8}, {}, {}, {}, {}, {}, {}, {}, {}, {}]),
+    // The sum of all 15 digits is a multiple of 11.
+    number::Layout {
+        ..number::plain(15),
+        checks: [number::check(14, number::from_to(15, 1), number::only(0, 11))],
+        codes: [number::Code { from: 0, length: 1, values: {7, 8, 9} }],
+    },
+];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model one_wrong_digit {
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}

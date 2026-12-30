@@ -19,7 +19,7 @@ behavior.
   in every library that does not have it. A merged bug-fix case opens an issue in every
   library that fails it. The pipeline closes these issues automatically when the work is
   done. A bot also opens a PR in a library when its copy of the suite changes.
-- **Formal models**: for some rules (CPF, CNPJ, currency) the contract also has a model that
+- **Formal models**: every rule (check digits, masks, formats, words) also has a model that
   [Spock](https://spock.leostera.dev) checks for every input. The answers of every library are
   compared with the same model. Read
   [Formal models](site/content/docs/contributing/formal-models.mdx) for what this proves and

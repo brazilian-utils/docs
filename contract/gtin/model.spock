@@ -1,0 +1,58 @@
+// GTIN-8, 12, 13 and 14: the last digit completes a sum with weights 3 and 1 to a multiple of 10.
+// The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+
+fn gtin(length: Int) -> number::Layout {
+    number::Layout {
+        ..number::plain(length),
+        checks: [number::check(length - 1, weights(length - 1), number::mod10())],
+        // Not all zeros.
+        spans:
+            [
+                number::Span {
+                    from: 0,
+                    low: number::repeat(0, length - 1).push(1),
+                    high: number::repeat(9, length),
+                },
+            ],
+    }
+}
+
+fn weights(n: Int) -> Seq<Int> {
+    if n == 0 { [] } else { [if n % 2 == 1 { 3 } else { 1 }] ++ weights(n - 1) }
+}
+
+model validate {
+    const LAYOUTS = [gtin(8), gtin(12), gtin(13), gtin(14)];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model one_wrong_digit {
+    const LAYOUTS = [gtin(14)];
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const LAYOUTS = [];
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

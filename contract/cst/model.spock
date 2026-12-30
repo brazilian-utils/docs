@@ -1,0 +1,52 @@
+// CST: the codes of each tax. The model only says what `verify` compares.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {};
+const ICMS: Set<Int> = {0, 2, 10, 15, 20, 30, 40, 41, 50, 51, 53, 60, 61, 70, 90};
+const IPI: Set<Int> = 0..=5 | {49} | 50..=55 | {99};
+const PIS_COFINS: Set<Int> = 1..=9 | {49} | 50..=56 | 60..=67 | 70..=75 | {98, 99};
+
+fn two_digits(values: Set<Int>) -> number::Layout {
+    number::Layout {
+        ..number::plain(2),
+        codes: [number::Code { from: 0, length: 2, values: values }],
+    }
+}
+
+// The origin of the goods, 0 to 8, before the ICMS code.
+const WITH_ORIGIN: number::Layout = number::Layout {
+    ..number::plain(3),
+    codes:
+        [
+            number::Code { from: 0, length: 1, values: 0..=8 },
+            number::Code { from: 1, length: 2, values: ICMS },
+        ],
+};
+
+model validate_icms {
+    const LAYOUTS = [two_digits(ICMS), WITH_ORIGIN];
+    init = number::State::init;
+    next = number::State::next;
+}
+
+model validate_ipi {
+    ..validate_icms;
+    const LAYOUTS = [two_digits(IPI)];
+}
+
+model validate_pis_cofins {
+    ..validate_icms;
+    const LAYOUTS = [two_digits(PIS_COFINS)];
+}
+
+model validate_any {
+    ..validate_icms;
+    const LAYOUTS = [two_digits(ICMS | IPI | PIS_COFINS), WITH_ORIGIN];
+}

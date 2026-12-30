@@ -1,0 +1,75 @@
+// CNH: 9 digits and 2 check digits. The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const SYMBOLS: Set<Int> = 0..=9;
+const UNSEEN: Set<Int> = {3, 8};
+
+use _models::mask {
+    const GROUPS = GROUPS;
+}
+
+const GROUPS: Seq<(Int, Int)> = [(9, mask::DASH), (2, 0)];
+
+// When the first remainder is 10, the first check digit is 0 and 2 is taken from the second
+// remainder: two layouts, split by that remainder.
+fn cnh(first: Seq<Set<Int>>, second: Seq<Set<Int>>) -> number::Layout {
+    number::Layout {
+        ..number::plain(11),
+        checks:
+            [
+                number::check(9, number::from_to(9, 1), first),
+                number::check(10, number::from_to(1, 9), second),
+            ],
+        varied: [(0, 11)],
+    }
+}
+
+const LAYOUTS: Seq<number::Layout> = [
+    cnh([{0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}, {9}, {}], number::remainder11()),
+    cnh(
+        [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {0}],
+        [{9}, {0}, {0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}, {8}],
+    ),
+];
+
+model validate {
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+model one_wrong_digit {
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// Not a bug of a library: the rule itself misses these.
+model limit_some_typos_pass {
+    ..one_wrong_digit;
+    invariants = [number::Typo::every_typo_detected];
+    expect = invariant(number::Typo::every_typo_detected);
+}
+
+model mask {
+    init = mask::Mask::init;
+    next = mask::Mask::type_position;
+    invariants = [
+        mask::Mask::parse_undoes_format,
+        mask::Mask::separators_stand_alone,
+    ];
+    deadlock = false;
+}
+
+// The model `verify` compares format and parse with.
+model mask_trace {
+    ..mask;
+    next = mask::Mask::next;
+    constraints = [mask::Mask::short];
+}

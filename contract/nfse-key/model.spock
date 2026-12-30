@@ -1,0 +1,93 @@
+// Access key of a national NFS-e, 50 characters, with the CPF or the CNPJ of the provider inside.
+// The rule is data for _models/number.spock.
+
+use _models::number {
+    const LAYOUTS = LAYOUTS;
+    const SYMBOLS = SYMBOLS;
+    const UNSEEN = UNSEEN;
+}
+
+const LAYOUTS: Seq<number::Layout>;
+const SYMBOLS: Set<Int>;
+const UNSEEN: Set<Int> = 0..=48;
+const STATES: Set<Int> = 11..=17 | 21..=29 | 31..=33 | {35} | 41..=43 | 50..=53;
+const KEY: number::Layout = number::Layout {
+    ..number::plain(50),
+    checks: [number::check(49, number::cycle(49, 2, 9), number::mod11())],
+    spans:
+        [
+            // The NFS-e number is not all zeros, and the month.
+            number::Span {
+                from: 23,
+                low: number::repeat(0, 12).push(1),
+                high: number::repeat(9, 13),
+            },
+            number::Span { from: 38, low: [0, 1], high: [1, 2] },
+        ],
+};
+
+fn codes(tax_id: Int) -> Seq<number::Code> {
+    [
+        number::Code { from: 0, length: 2, values: STATES },
+        // Who generated the NFS-e: the municipality or the national system.
+        number::Code { from: 7, length: 1, values: {1, 2} },
+        number::Code { from: 8, length: 1, values: {tax_id} },
+    ]
+}
+
+const CPF: number::Layout = number::Layout {
+    ..KEY,
+    checks:
+        KEY.checks ++ [
+            number::check(21, number::repeat(0, 12) ++ number::from_to(10, 2), number::mod11()),
+            number::check(22, number::repeat(0, 12) ++ number::from_to(11, 2), number::mod11()),
+        ],
+    codes: codes(1) ++ [number::Code { from: 9, length: 3, values: {0} }],
+    varied: [(12, 23)],
+};
+const CNPJ: number::Layout = number::Layout {
+    ..KEY,
+    checks:
+        KEY.checks ++ [
+            number::check(21, number::repeat(0, 9) ++ number::cycle(12, 2, 9), number::mod11()),
+            number::check(22, number::repeat(0, 9) ++ number::cycle(13, 2, 9), number::mod11()),
+        ],
+    codes: codes(2),
+    varied: [(9, 23)],
+    letters: [(9, 21)],
+};
+
+model validate {
+    const SYMBOLS = 0..=9 | 17..=42;
+    const LAYOUTS = [CPF, CNPJ];
+    init = number::State::init;
+    next = number::State::next;
+    invariants = [number::State::one_layout];
+}
+
+// Of the check digit of the key alone.
+model one_wrong_digit {
+    const SYMBOLS = 0..=9;
+    const LAYOUTS = [
+        number::Layout {
+            ..number::plain(50),
+            checks: KEY.checks,
+        },
+    ];
+    init = number::Typo::init;
+    next = number::Typo::next;
+    invariants = [number::Typo::other_typos_detected];
+    deadlock = false;
+}
+
+// ---------------------------------------------------------------- isValid and getInfo
+
+use _models::agreement;
+
+// Both answers for one value. Nothing to prove: this is what `verify` compares.
+model agree {
+    const SYMBOLS = {};
+    const LAYOUTS = [];
+    init = agreement::State::init;
+    next = agreement::State::next;
+}

@@ -1,0 +1,8 @@
+[
+  {
+    "fn": "certidao.isValid",
+    "libs": ["go", "ruby", "rust"],
+    "answer": "^false$",
+    "reason": "Rejects a number whose remainder is 10, which the rule writes as the check digit 1."
+  }
+]

@@ -1,0 +1,135 @@
+// Integers written out in Portuguese.
+
+use _models::words;
+
+const MAX: Int = 999999999999999;
+
+struct State {
+    // A number was asked, and not written yet.
+    asked: Bool,
+    n: Int,
+    feminine: Bool,
+}
+
+impl State {
+    fn ready() -> State {
+        State { asked: false, n: 0, feminine: false }
+    }
+
+    action init() -> State {
+        State::ready()
+    }
+
+    action number(self, n: Int, feminine: Bool) -> State {
+        require !self.asked;
+        require -MAX <= n && n <= MAX;
+        State { asked: true, n, feminine }
+    }
+
+    // The same, typed: a trace may have any number.
+    action digit(self, d: Int) -> State {
+        require self.n >= 0;
+        let n = 10 * self.n + d;
+        require n <= MAX;
+        State {
+            ..self,
+            asked: true,
+            n,
+        }
+    }
+
+    // Asked for in the feminine, or negative. Before what the library answered.
+    action feminine(self) -> State {
+        require self.asked && !self.feminine;
+        State {
+            ..self,
+            feminine: true,
+        }
+    }
+
+    action negative(self) -> State {
+        require self.asked && self.n > 0;
+        State {
+            ..self,
+            n: -self.n,
+        }
+    }
+
+    action typed(self) -> State {
+        any {
+            any d in 0..=9 {
+                self.digit(d)
+            },
+            self.feminine(),
+            self.negative(),
+            self.written(self.words()),
+        }
+    }
+
+    fn short(self) -> Bool {
+        self.n <= 99
+    }
+
+    fn words(self) -> Seq<words::Word> {
+        words::integer(self.n, self.feminine)
+    }
+
+    // What the library's convertToWords returned.
+    action written(self, words: Seq<words::Word>) -> State {
+        require self.asked;
+        require words == self.words();
+        State::ready()
+    }
+
+    action next(self) -> State {
+        any {
+            any n in SAMPLE | {-n for n in SAMPLE},
+            feminine: Bool {
+                self.number(n, feminine)
+            },
+            self.written(self.words()),
+        }
+    }
+
+    // The words of a number are of no other: reading them gives it back.
+    fn reads_back(self) -> Bool {
+        words::value(self.words()) == self.n
+    }
+}
+
+const SAMPLE: Set<Int>;
+
+fn five(a: Int, b: Int, c: Int, d: Int, e: Int) -> Int {
+    1000 * (1000 * (1000 * (1000 * a + b) + c) + d) + e
+}
+
+// Every group of three digits, alone in each of the five places, and then the five places together
+// with one group of each shape: none, one, tens and units, cem, a round hundred, all three digits.
+const GROUPS: Set<Int> = 0..=999;
+const SHAPES: Set<Int> = {0, 1, 21, 100, 200, 345};
+
+model one_group {
+    const SAMPLE = {g * words::power(s) for g in GROUPS, s in 0..=4};
+    init = State::init;
+    next = State::next;
+    invariants = [State::reads_back];
+}
+
+model all_groups {
+    ..one_group;
+    const SAMPLE = {
+        five(a, b, c, d, e) for a in SHAPES,
+        b in SHAPES,
+        c in SHAPES,
+        d in SHAPES,
+        e in SHAPES
+    };
+}
+
+// The model `verify` compares convertToWords with. `check` stops at two digits.
+model trace {
+    ..one_group;
+    const SAMPLE = {};
+    next = State::typed;
+    constraints = [State::short];
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "fn": "licensePlate.isValid",
+    "libs": ["python", "ruby"],
+    "calls": "\"format\"",
+    "answer": "^true$",
+    "reason": "Ignores `format`: a Mercosul plate passes as an old one, and an old one as Mercosul."
+  },
+  {
+    "fn": "licensePlate.isValid",
+    "libs": ["erlang"],
+    "calls": "\"format\"",
+    "answer": "^error: ",
+    "reason": "Its second argument is not the options of the contract, so a call with `format` raises."
+  }
+]
