@@ -1,0 +1,128 @@
+---
+title: Modelos formais
+description: Como as regras de CPF, CNPJ e moeda são verificadas para toda entrada com o Spock, como cada biblioteca é comparada com elas, e o que isso prova e não prova.
+---
+
+Um caso de teste verifica uma entrada. Um modelo formal verifica a regra para toda entrada. Alguns utilitários têm os dois: os casos em `contract.json` e um modelo em `contract/<domínio>/model.spock`.
+
+O [Spock](https://spock.leostera.dev) verifica os modelos. Ele é um model checker, não o framework de testes Java de mesmo nome. O modelo é um arquivo só para todas as bibliotecas, e nenhuma biblioteca ganha uma dependência nova.
+
+## Como rodar
+
+```bash
+npm run verify
+```
+
+O comando instala o Spock na versão fixada em `tools/spock` e faz três coisas:
+
+1. **Modelos.** O Spock explora todos os estados de cada modelo, ou prova o modelo por indução.
+2. **Erros plantados.** Implementações erradas passam pela mesma comparação. O comando falha se um modelo aceitar uma delas.
+3. **Bibliotecas.** As mesmas chamadas vão para todas as bibliotecas. O Spock compara cada resposta com o modelo e aponta o primeiro passo que não encaixa.
+
+A terceira parte precisa das bibliotecas e das ferramentas de cada linguagem: rode `npx tsx src/cli.ts sync` antes. Para rodar menos:
+
+```bash
+npx tsx src/cli.ts verify --models            # sem bibliotecas
+npx tsx src/cli.ts verify -d currency -l go   # um domínio, uma biblioteca
+```
+
+O workflow CI roda os modelos em todo pull request. O workflow Conformance também roda as bibliotecas, nos pull requests que mudam o contrato e toda noite.
+
+## O que está provado e o que está testado
+
+Aqui estas palavras não significam a mesma coisa:
+
+- **Provado**: vale para toda entrada da regra, como o modelo a descreve.
+- **Explorado em parte**: vale para toda entrada de um mundo menor, por exemplo com dois dígitos em vez de dez.
+- **Testado**: vale para as chamadas que rodaram. É só isso que a comparação com uma biblioteca pode dizer.
+
+| Afirmação | Nível |
+| --- | --- |
+| Todo CPF e CNPJ montado pela regra é válido, e um CNPJ gerado nunca tem a filial `0000` | Provado |
+| As duas fórmulas de CPF em uso (pesos de 10 a 2, e pesos de 1 a 9) dão os mesmos dígitos | Provado |
+| Um dígito errado num CPF ou num CNPJ numérico é detectado, menos nos casos abaixo | Provado |
+| Um valor é arredondado para a unidade mais próxima, e zero nunca tem sinal de menos | Provado, para todo valor com uma casa decimal a mais que o texto |
+| `parse` desfaz `format` em CPF e CNPJ | Explorado em parte: todos os tamanhos, com dois caracteres |
+| `parse` desfaz `format` em moeda, com os pontos e a vírgula no lugar | Explorado em parte: até 8 dígitos, só com 0, 1, 5 e 9 |
+| Cada biblioteca dá as respostas do modelo | Testado: as chamadas de `src/formal/` |
+
+Um CPF tem um bilhão de bases possíveis, mas os dígitos verificadores só dependem de duas somas módulo 11. O modelo guarda os dois restos, e não os dígitos. Assim ele tem cerca de 16 mil estados, e o Spock visita todos. Que os restos bastam é aritmética, conferida por uma pessoa: `(a + b) mod 11` só precisa de `a mod 11` e `b mod 11`.
+
+O modelo de arredondamento não tem limite de valor. O Spock o prova por indução, com um solver.
+
+### Dígitos errados que a regra aceita
+
+Os restos 0 e 1 dão o mesmo dígito verificador, 0. Por isso alguns dígitos errados passam, e nenhuma biblioteca consegue detectá-los:
+
+- **CPF**: o 1º dígito com diferença de 1, ou o 6º com diferença de 2 ou 9. Por exemplo, `12345678909` e `22345678909` são os dois válidos.
+- **CNPJ**: o 1º ou o 9º caractere com diferença de 2 ou 9, ou o 5º com diferença de 5 ou 6.
+- **CNPJ alfanumérico**: também dois caracteres quaisquer com o mesmo resto módulo 11, como `6` e `A`. A regra nunca os distingue.
+
+São os únicos. O Spock prova que qualquer outro dígito errado, um por vez, é detectado.
+
+## O que fica de fora
+
+- O código das bibliotecas. A comparação cobre as chamadas que rodaram, e um bug fora delas continua escondido.
+- Máscaras, espaços e outros textos em `isValid`. Os modelos leem dígitos, e o que fazer com o resto ainda é uma decisão pendente no contrato.
+- Valores bem no meio de duas unidades, como `0.125`. O contrato não diz para onde eles vão, e as bibliotecas divergem, então o modelo aceita os dois vizinhos.
+- O prefixo `R$ `, que também é uma decisão pendente.
+- Chamadas que o executor de uma linguagem não consegue fazer. O comando as lista como "not run". Por exemplo, `currency.format` não tem opções em Python.
+- O próprio Spock. Ele é novo, por isso a versão é fixa.
+
+## Divergências conhecidas
+
+Algumas bibliotecas dão hoje uma resposta errada, ou ainda sem decisão. O arquivo `contract/<domínio>/known-divergences.json` lista essas respostas, com o motivo. O comando falha numa resposta que não está na lista. Quando uma biblioteca é corrigida, o comando diz qual entrada remover.
+
+```json
+{
+  "fn": "currency.format",
+  "libs": ["go", "ruby"],
+  "answer": "^\"-0(,0+)?\"$",
+  "reason": "A negative amount that rounds to zero keeps its sign."
+}
+```
+
+`calls` e `answer` são expressões regulares sobre o JSON dos argumentos e da resposta. Outra resposta errada para a mesma chamada é nova, e o comando falha.
+
+## Como escrever um modelo
+
+<Steps>
+
+1. **Escolha o estado.** Leia a entrada um caractere por vez e guarde só o que a regra precisa: a posição, uma soma módulo 11, uma marca. É o estado pequeno que torna possível cobrir toda entrada.
+
+2. **Escreva os passos** em `contract/<domínio>/model.spock`: uma ação por caractere, e uma última ação para a resposta da biblioteca, como `answer(valid)`. A última ação volta ao começo, e assim um log guarda muitas chamadas.
+
+3. **Escreva o que precisa valer** como uma invariante, e um `model` que a lista.
+
+4. **Escreva um modelo com um erro**, com o nome `bug_...` e `expect = invariant(...)`. Se o Spock não acha o erro, a invariante não verifica nada. Para um limite da própria regra, use o nome `limit_...`.
+
+5. **Liste as chamadas** em `src/formal/<domínio>.ts` e adicione o domínio em `src/formal/registry.ts`. O último passo de um trace é sempre a resposta que a biblioteca deu, nunca a que você espera. Adicione pelo menos um erro plantado.
+
+6. **Rode** `tools/spock/node_modules/.bin/spock fmt contract` e `npm run verify`.
+
+</Steps>
+
+Se o estado não pode ser pequeno, use `constraints` e diga num comentário que o modelo é explorado em parte. Para provar uma regra sobre números sem limite, escreva uma invariante em `inductive` e deixe uma constante aberta, como faz o `rounding` no modelo de moeda.
+
+O `verify` guarda o log de cada biblioteca em `output/formal/`. Para seguir um deles à mão:
+
+```bash
+tools/spock/node_modules/.bin/spock trace contract/cpf/model.spock \
+  output/formal/go.cpf.validate.jsonl --model validate
+```
+
+## Quais utilitários vêm depois
+
+| Utilitários | Vale um modelo? | Por quê |
+| --- | --- | --- |
+| PIS, CNH, RENAVAM, título de eleitor | Sim, primeiro | Todas as bibliotecas têm. Módulo 11 com casos especiais, e o estado é tão pequeno quanto o do CPF |
+| Boleto, chave da NF-e, CEI, CNO, CAEPF, CNS, certidão | Sim, em seguida | Dígitos verificadores na maioria das bibliotecas. O boleto tem vários, em dois layouts |
+| Processo judicial, IBAN | Sim, em seguida | Módulo 97: cerca de 100 restos por posição |
+| Número de cartão, GTIN, ISBN, SUFRAMA | Sim, mais tarde | Modelos pequenos. Poucas bibliotecas têm GTIN, ISBN e SUFRAMA |
+| Inscrição estadual (`ie`) | Um estado por vez | São 27 regras diferentes, e um modelo errado é tão provável quanto uma biblioteca errada |
+| `currency.convertToWords`, `number.convertToWords` | Talvez | As regras de "e" e "de" cabem num modelo de grupos de três dígitos. As palavras são uma tabela |
+| Dias úteis | Talvez | A aritmética do calendário cabe. Os feriados são uma tabela |
+| Payload do PIX | Só o CRC | O CRC tem 65.536 estados. Os campos aninhados combinam mais com casos de teste |
+| Telefone, CEP, placa, passaporte, e-mail, chave PIX, VIN | Não | É um padrão sem aritmética. Um modelo só repetiria a expressão regular |
+| Bancos, municípios, estados, CFOP, CNAE, NCM, CBO e outras tabelas | Não | O risco é o dado velho, e um modelo não enxerga isso. Compare com a fonte oficial |
+| `capitalize`, `removeAccents` | Não | Unicode e listas de palavras |

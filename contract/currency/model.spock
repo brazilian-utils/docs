@@ -1,0 +1,309 @@
+// currency.format: a number to `1.234,56`, rounded to PRECISION decimals.
+//
+// The amount is an integer that counts tenths of the last decimal shown: with PRECISION 2,
+// -1 is -0.001. That is the one extra decimal rounding needs. What each model shows, and what
+// it does not: site/content/docs/contributing/formal-models.mdx.
+
+type Digit = 0..=9;
+
+type Char =
+    | D(Digit)
+    | Dot
+    | Comma
+    | Minus
+
+// ---------------------------------------------------------------- rounding and the sign
+
+fn size(n: Int) -> Int {
+    if n < 0 { -n } else { n }
+}
+
+struct Rounded {
+    amount: Int,
+    units: Int,
+    minus: Bool,
+}
+
+impl Rounded {
+    action init() -> Rounded {
+        Rounded { amount: 0, units: 0, minus: false }
+    }
+
+    // To the nearest unit. Halfway goes away from zero.
+    fn of(n: Int) -> Rounded {
+        let units = (size(n) + 5) / 10;
+        Rounded { amount: n, units: units, minus: n < 0 && units > 0 }
+    }
+
+    action up(self) -> Rounded {
+        Rounded::of(self.amount + 1)
+    }
+
+    action down(self) -> Rounded {
+        Rounded::of(self.amount - 1)
+    }
+
+    action next(self) -> Rounded {
+        any { self.up(), self.down() }
+    }
+
+    // Bug: the sign of the amount, not of what is shown (`-0,00`).
+    action down_signed(self) -> Rounded {
+        let r = Rounded::of(self.amount - 1);
+        Rounded {
+            ..r,
+            minus: r.amount < 0,
+        }
+    }
+
+    action next_signed(self) -> Rounded {
+        any { self.up(), self.down_signed() }
+    }
+
+    fn rounding(self) -> Bool {
+        self.units == (size(self.amount) + 5) / 10
+        && self.minus == (self.amount < 0 && self.units > 0)
+    }
+
+    fn zero_has_no_sign(self) -> Bool {
+        self.units == 0 ==> !self.minus
+    }
+
+    fn negative_keeps_its_sign(self) -> Bool {
+        self.amount <= -5 ==> self.minus
+    }
+
+    fn small(self) -> Bool {
+        size(self.amount) < 20
+    }
+
+    // The amount shown is at most half a unit away.
+    fn nearest(self) -> Bool {
+        let shown = if self.minus { -10 * self.units } else { 10 * self.units };
+        size(self.amount - shown) <= 5
+    }
+}
+
+// No bound on the amount. The constants below, which it does not use, are left open, so
+// `spock check` hands this model to the prover, which shows by induction that it holds for every
+// integer.
+model rounding {
+    init = Rounded::init;
+    next = Rounded::next;
+    invariants = [
+        Rounded::zero_has_no_sign,
+        Rounded::negative_keeps_its_sign,
+        Rounded::nearest,
+    ];
+    inductive = [Rounded::rounding];
+    deadlock = false;
+}
+
+// The same steps with the bug, on a few amounts.
+model bug_minus_zero {
+    const PRECISION = 2;
+    const LONGEST = 1;
+    const DIGITS = {0};
+    init = Rounded::init;
+    next = Rounded::next_signed;
+    invariants = [Rounded::zero_has_no_sign];
+    constraints = [Rounded::small];
+    deadlock = false;
+    expect = invariant(Rounded::zero_has_no_sign);
+}
+
+// ---------------------------------------------------------------- the text
+
+const PRECISION: Int;
+// What `check` explores: amounts of up to LONGEST digits, made of these.
+const LONGEST: Int;
+const DIGITS: Set<Digit>;
+
+// What follows the digit at place `i`, counting from the right.
+fn after(i: Int) -> Seq<Char> {
+    if i == 0 {
+        []
+    } else if i == PRECISION {
+        [Comma]
+    } else if i > PRECISION && (i - PRECISION) % 3 == 0 {
+        [Dot]
+    } else {
+        []
+    }
+}
+
+// The digits of `rest` from place `i` on: at least one before the comma.
+fn write(rest: Int, i: Int) -> Seq<Char> {
+    if rest == 0 && i > PRECISION {
+        []
+    } else {
+        write(rest / 10, i + 1) ++ [D(rest % 10)] ++ after(i)
+    }
+}
+
+fn show(negative: Bool, units: Int) -> Seq<Char> {
+    let digits = write(units, 0);
+    if negative && units > 0 { [Minus] ++ digits } else { digits }
+}
+
+// What currency.parse reads, in units of the last decimal.
+fn read_units(s: Seq<Char>, so_far: Int) -> Int {
+    if s.len() == 0 {
+        so_far
+    } else {
+        match s.head() {
+            D(d) => read_units(s.tail(), 10 * so_far + d),
+            Dot => read_units(s.tail(), so_far),
+            Comma => read_units(s.tail(), so_far),
+            Minus => -read_units(s.tail(), so_far),
+        }
+    }
+}
+
+// An amount typed one digit at a time, so a trace can hold one of any size.
+struct Text {
+    typed: Int,
+    negative: Bool,
+    amount: Int,
+}
+
+impl Text {
+    fn start() -> Text {
+        Text { typed: 0, negative: false, amount: 0 }
+    }
+
+    action init() -> Text {
+        Text::start()
+    }
+
+    action minus(self) -> Text {
+        require self.typed == 0 && !self.negative;
+        Text {
+            ..self,
+            negative: true,
+        }
+    }
+
+    action digit(self, d: Digit) -> Text {
+        Text {
+            ..self,
+            typed: self.typed + 1,
+            amount: 10 * self.amount + d,
+        }
+    }
+
+    fn units(self) -> Int {
+        (self.amount + 5) / 10
+    }
+
+    // The contract does not say where halfway goes, and in binary floating point 1.005 is a
+    // little less than that: both neighbors are right.
+    fn right(self, text: Seq<Char>) -> Bool {
+        text == show(self.negative, self.units())
+        || (self.amount % 10 == 5 && text == show(self.negative, self.amount / 10))
+    }
+
+    // What the library's format returned for the amount typed.
+    action formatted(self, text: Seq<Char>) -> Text {
+        require self.right(text);
+        Text::start()
+    }
+
+    // What the library's parse returned, in units, for the text of the amount typed.
+    action parsed(self, units: Int) -> Text {
+        require units == read_units(show(self.negative, self.units()), 0);
+        Text::start()
+    }
+
+    action next(self) -> Text {
+        any {
+            self.minus(),
+            any d: Digit {
+                self.digit(d)
+            },
+            any text in {
+                show(self.negative, self.units()),
+                show(self.negative, self.amount / 10),
+            } {
+                self.formatted(text)
+            },
+            self.parsed(read_units(show(self.negative, self.units()), 0)),
+        }
+    }
+
+    action type_amount(self) -> Text {
+        any {
+            self.minus(),
+            any d in DIGITS {
+                self.digit(d)
+            },
+        }
+    }
+
+    fn text(self) -> Seq<Char> {
+        show(self.negative, self.units())
+    }
+
+    fn parse_undoes_format(self) -> Bool {
+        read_units(self.text(), 0) == (if self.negative { -self.units() } else { self.units() })
+    }
+
+    fn minus_only_before_a_nonzero(self) -> Bool {
+        (self.text().head() == Minus) == (self.negative && self.units() > 0)
+    }
+
+    // Nothing in front but the one zero of an amount below 1.
+    fn no_leading_zero(self) -> Bool {
+        let digits = write(self.units(), 0);
+        digits.head() != D(0) || digits.len() == (if PRECISION == 0 { 1 } else { PRECISION + 2 })
+    }
+
+    fn within_longest(self) -> Bool {
+        self.typed < LONGEST
+    }
+}
+
+// Reduced scale: every amount of up to 8 digits, positive and negative, made of 0, 1, 5 and 9
+// (nothing, a digit, halfway and a carry).
+model text {
+    const PRECISION = 2;
+    const LONGEST = 8;
+    const DIGITS = {0, 1, 5, 9};
+    init = Text::init;
+    next = Text::type_amount;
+    invariants = [
+        Text::parse_undoes_format,
+        Text::minus_only_before_a_nonzero,
+        Text::no_leading_zero,
+    ];
+    constraints = [Text::within_longest];
+    deadlock = false;
+}
+
+model text_whole {
+    ..text;
+    const PRECISION = 0;
+}
+
+model text_thousandths {
+    ..text;
+    const PRECISION = 3;
+}
+
+// The models `verify` compares currency.format and currency.parse with, with every digit. `check`
+// stops at 3 digits; a trace is followed to the end.
+model text_trace {
+    ..text;
+    const LONGEST = 3;
+    next = Text::next;
+}
+
+model text_trace_whole {
+    ..text_trace;
+    const PRECISION = 0;
+}
+
+model text_trace_thousandths {
+    ..text_trace;
+    const PRECISION = 3;
+}

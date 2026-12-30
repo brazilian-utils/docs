@@ -1,0 +1,128 @@
+---
+title: Formal models
+description: How the CPF, CNPJ and currency rules are checked for every input with Spock, how each library is compared with them, and what this proves and does not prove.
+---
+
+A test case checks one input. A formal model checks the rule for every input. Some utilities have both: the cases in `contract.json`, and a model in `contract/<domain>/model.spock`.
+
+[Spock](https://spock.leostera.dev) checks the models. It is a model checker, not the Java test framework of the same name. The model is one file for all the libraries, and no library gets a new dependency.
+
+## Run it
+
+```bash
+npm run verify
+```
+
+The command installs the pinned Spock in `tools/spock`, then does three things:
+
+1. **Models.** Spock explores every state of each model, or proves it by induction.
+2. **Planted mistakes.** Wrong implementations go through the same comparison. The command fails if a model accepts one.
+3. **Libraries.** The same calls go to every library. Spock compares each answer with the model and names the first step that does not fit.
+
+The third part needs the libraries and their toolchains: run `npx tsx src/cli.ts sync` first. To run less:
+
+```bash
+npx tsx src/cli.ts verify --models            # no library
+npx tsx src/cli.ts verify -d currency -l go   # one domain, one library
+```
+
+The CI workflow runs the models on every pull request. The Conformance workflow also runs the libraries, on pull requests that change the contract and every night.
+
+## What is proved and what is tested
+
+These words are not the same thing here:
+
+- **Proved**: true for every input of the rule, as the model states it.
+- **Explored in part**: true for every input of a smaller world, such as two digits instead of ten.
+- **Tested**: true for the calls that ran. This is all that a comparison with a library can say.
+
+| Statement | Level |
+| --- | --- |
+| Every CPF and CNPJ built with the rule is valid, and a generated CNPJ never has the branch `0000` | Proved |
+| The two CPF formulas in use (weights 10 to 2, and weights 1 to 9) give the same digits | Proved |
+| A wrong digit in a CPF or a numeric CNPJ is detected, except in the cases below | Proved |
+| An amount is rounded to the nearest unit, and zero never has a minus sign | Proved, for every amount with one decimal more than the text shows |
+| `parse` undoes `format` for CPF and CNPJ | Explored in part: every length, with two characters |
+| `parse` undoes `format` for currency, with the dots and the comma in place | Explored in part: up to 8 digits, made of 0, 1, 5 and 9 |
+| Each library gives the answers of the model | Tested: the calls of `src/formal/` |
+
+A CPF has a billion possible bases, but the check digits depend only on two sums modulo 11. The model keeps the two remainders and not the digits. It then has about 16,000 states, and Spock visits all of them. That the remainders are enough is arithmetic, and a person checked it: `(a + b) mod 11` needs only `a mod 11` and `b mod 11`.
+
+The rounding model has no limit on the amount. Spock proves it by induction, with a solver.
+
+### Wrong digits that the rule accepts
+
+The remainders 0 and 1 both give the check digit 0. So a few wrong digits pass, and no library can detect them:
+
+- **CPF**: the 1st digit off by 1, or the 6th digit off by 2 or 9. For example, `12345678909` and `22345678909` are both valid.
+- **CNPJ**: the 1st or the 9th character off by 2 or 9, or the 5th off by 5 or 6.
+- **Alphanumeric CNPJ**: also any two characters with the same remainder modulo 11, such as `6` and `A`. The rule never tells them apart.
+
+These are the only ones. Spock proves that every other single wrong digit is detected.
+
+## What it does not cover
+
+- The code of a library. A comparison covers the calls that ran, and a bug outside them stays hidden.
+- Masks, spaces and other text in `isValid`. The models read digits, and what to do with the rest is still a pending decision in the contract.
+- Amounts halfway between two units, such as `0.125`. The contract does not say where they go, and the libraries differ, so the model accepts both neighbors.
+- The `R$ ` prefix, which is also a pending decision.
+- Calls that a language runner cannot make. The command lists them as "not run". For example, `currency.format` has no options in Python.
+- Spock itself. It is young, so the version is pinned.
+
+## Known divergences
+
+Some libraries give a wrong or undecided answer today. `contract/<domain>/known-divergences.json` lists them, with the reason. The command fails on an answer that is not in the list. When a library is fixed, the command says which entry to remove.
+
+```json
+{
+  "fn": "currency.format",
+  "libs": ["go", "ruby"],
+  "answer": "^\"-0(,0+)?\"$",
+  "reason": "A negative amount that rounds to zero keeps its sign."
+}
+```
+
+`calls` and `answer` are regular expressions on the JSON of the arguments and of the answer. Another wrong answer to the same call is new, and it fails.
+
+## Write a model
+
+<Steps>
+
+1. **Choose the state.** Read the input one character at a time and keep only what the rule needs: the position, a sum modulo 11, a flag. A small state is what makes every input possible.
+
+2. **Write the steps** in `contract/<domain>/model.spock`: one action per character, and one last action for the answer of the library, such as `answer(valid)`. The last action returns to the start, so one log holds many calls.
+
+3. **Write what must hold** as an invariant, and a `model` that lists it.
+
+4. **Write a model with a mistake**, named `bug_...`, with `expect = invariant(...)`. If Spock does not find the mistake, the invariant checks nothing. For a limit of the rule itself, use the name `limit_...`.
+
+5. **List the calls** in `src/formal/<domain>.ts` and add the domain to `src/formal/registry.ts`. The last step of a trace is always the answer that the library gave, never the one that you expect. Add at least one planted mistake.
+
+6. **Run** `tools/spock/node_modules/.bin/spock fmt contract` and `npm run verify`.
+
+</Steps>
+
+If the state cannot be small, set `constraints` and say in a comment that the model is explored in part. To prove a rule about numbers with no limit, write an `inductive` invariant and leave a constant open, as `rounding` does in the currency model.
+
+`verify` keeps the log of each library in `output/formal/`. To follow one by hand:
+
+```bash
+tools/spock/node_modules/.bin/spock trace contract/cpf/model.spock \
+  output/formal/go.cpf.validate.jsonl --model validate
+```
+
+## Which utilities come next
+
+| Utilities | Worth a model? | Why |
+| --- | --- | --- |
+| PIS, CNH, RENAVAM, voter ID | Yes, first | Every library has them. Modulus 11 with special cases, and the state is as small as in CPF |
+| Boleto, NF-e key, CEI, CNO, CAEPF, CNS, certidão | Yes, second | Check digits in most libraries. Boleto has several, on two layouts |
+| Legal process, IBAN | Yes, second | Modulus 97: about 100 remainders for each position |
+| Card number, GTIN, ISBN, SUFRAMA | Yes, but later | Small models. Few libraries have GTIN, ISBN and SUFRAMA |
+| State registration (`ie`) | One state at a time | 27 different rules, and a wrong model is as likely as a wrong library |
+| `currency.convertToWords`, `number.convertToWords` | Maybe | The rules for "e" and "de" fit a model of three-digit groups. The words themselves are a table |
+| Business days | Maybe | The calendar arithmetic fits. The holidays are a table |
+| PIX payload | Only the CRC | The CRC has 65,536 states. The nested fields fit test cases better |
+| Phone, CEP, license plate, passport, e-mail, PIX key, VIN | No | A pattern with no arithmetic. A model would only repeat the regular expression |
+| Banks, municipalities, states, CFOP, CNAE, NCM, CBO and other tables | No | The risk is old data, and a model cannot see that. Compare them with the official source |
+| `capitalize`, `removeAccents` | No | Unicode and word lists |
