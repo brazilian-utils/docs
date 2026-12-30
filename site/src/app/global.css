@@ -55,10 +55,6 @@
   --animate-fd-popover-out: fd-popover-out 100ms cubic-bezier(0.23, 1, 0.32, 1);
   --animate-fd-sidebar-in: fd-sidebar-in 250ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-fd-sidebar-out: fd-sidebar-out 200ms cubic-bezier(0.32, 0.72, 0, 1);
-  --animate-fd-collapsible-down: fd-collapsible-down 150ms cubic-bezier(0.23, 1, 0.32, 1);
-  --animate-fd-collapsible-up: fd-collapsible-up 150ms cubic-bezier(0.23, 1, 0.32, 1);
-  --animate-fd-accordion-down: fd-accordion-down 200ms cubic-bezier(0.23, 1, 0.32, 1);
-  --animate-fd-accordion-up: fd-accordion-up 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* With reduced motion, things still fade (a change that is not announced at all is easy to miss),
@@ -69,10 +65,10 @@
     --animate-fd-popover-out: fd-fade-out 100ms ease;
     --animate-fd-sidebar-in: fd-fade-in 150ms ease;
     --animate-fd-sidebar-out: fd-fade-out 150ms ease;
-    --animate-fd-collapsible-down: none;
-    --animate-fd-collapsible-up: none;
-    --animate-fd-accordion-down: none;
-    --animate-fd-accordion-up: none;
+  }
+  /* Folders and the phone's "On this page" open by animating their height: here they only fade. */
+  .h-\(--collapsible-panel-height\) {
+    transition-property: opacity;
   }
 }
 
@@ -135,6 +131,19 @@ html {
   --fd-layout-width: var(--site-width);
 }
 
+/* The documentation's "skip to content" waits above the window at its full size, as the home page's
+   does, so focus only brings it in. (Fumadocs shrinks it to a pixel and grows it on focus.) */
+#nd-notebook-layout > a[href='#nd-page']:not(:focus-visible) {
+  position: fixed;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-width: 1px;
+  clip-path: none;
+  translate: 0 -5rem;
+}
+
 /* The header (site-header.client.tsx) stands apart from the page: its own paper tone, a rule under it. */
 .site-header {
   background: var(--color-header);
@@ -151,11 +160,11 @@ figure.shiki {
 /* Where there is a mouse, the copy button shows on hover or keyboard focus, so it never sits on
    the code while it is being read; on touch screens it stays. */
 @media (hover: hover) {
-  figure.shiki > div:has(> button[aria-label]) {
+  figure.shiki > div:has(> button) {
     opacity: 0;
     transition: opacity 0.15s var(--ease-out);
   }
-  figure.shiki:is(:hover, :focus-within) > div:has(> button[aria-label]) {
+  figure.shiki:is(:hover, :focus-within) > div:has(> button) {
     opacity: 1;
   }
 }
@@ -237,6 +246,14 @@ tr:hover > .pinned {
 .mark {
   border-bottom: 1px solid var(--color-fd-border);
   padding: 0.375rem 0.75rem;
+}
+
+/* No single word alone on the last line of a paragraph, and headings of even lines. */
+:is(p, li, dd) {
+  text-wrap: pretty;
+}
+:is(h2, h3) {
+  text-wrap: balance;
 }
 
 /* Headings as on the home page: the title clearly above its sections, both set tight. */

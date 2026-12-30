@@ -57,21 +57,21 @@ jobs:
         env:
           CONFIGURED: ${{ vars.SITE_URL }}
         run: echo "SITE_URL=${CONFIGURED:-https://brazilian-utils.com.br}" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the PR step compares the contract with the base branch
           persist-credentials: false # no token left in .git/config for the libraries' code
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             site/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
       - uses: ruby/setup-ruby@v1
@@ -80,7 +80,7 @@ jobs:
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27"
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "8.0.x"
       - uses: dtolnay/rust-toolchain@stable
@@ -173,7 +173,7 @@ jobs:
           npm run check:i18n -- --strict
           npm run lint -- --max-warnings 0
           npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: conformance-report
@@ -193,7 +193,7 @@ jobs:
           echo "ok=true" >> "$GITHUB_OUTPUT"
         env:
           PUBLISH_SITE: ${{ vars.PUBLISH_SITE }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         id: pages
         if: ${{ !cancelled() && steps.complete.outputs.ok == 'true' }}
         with:
@@ -224,19 +224,19 @@ jobs:
         env:
           CONFIGURED: ${{ vars.SITE_URL }}
         run: echo "SITE_URL=${CONFIGURED:-https://brazilian-utils.com.br}" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAS_LIBS_TOKEN == 'true'
         with:
           fetch-depth: 0 # issues --since compares the contract with the commit before the merge
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.HAS_LIBS_TOKEN == 'true'
         with:
           node-version: 22
           cache: npm
       - if: env.HAS_LIBS_TOKEN == 'true'
         run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: env.HAS_LIBS_TOKEN == 'true'
         with:
           name: conformance-report
@@ -323,15 +323,15 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the push may need to rebase on a merge that came in meanwhile
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: conformance-report
           path: output/
@@ -366,7 +366,7 @@ jobs:
       name: production
       url: ${{ vars.SITE_URL || 'https://brazilian-utils.com.br' }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: out/
@@ -377,5 +377,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         # The first deploy creates the project; "already exists" afterwards is expected.
         run: |
-          npx --yes wrangler@4.149.0 pages project create brazilian-utils-docs --production-branch main > /dev/null 2>&1 || true
-          npx --yes wrangler@4.149.0 pages deploy out --project-name brazilian-utils-docs --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+          npx --yes wrangler@4.177.0 pages project create brazilian-utils-docs --production-branch main > /dev/null 2>&1 || true
+          npx --yes wrangler@4.177.0 pages deploy out --project-name brazilian-utils-docs --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true

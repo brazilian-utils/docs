@@ -3,7 +3,7 @@ import { RootProvider } from 'fumadocs-ui/provider/base';
 import { FrameworkProvider } from 'fumadocs-core/framework';
 import NextLink from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { LOCALE_NAMES, type Locale } from '@/lib/i18n';
 import { A11yFixes } from './a11y.client';
 import { BreakdownHost } from './breakdown.client';
@@ -15,7 +15,13 @@ import dynamic from 'next/dynamic';
 const Link = NextLink as ComponentProps<typeof FrameworkProvider>['Link'];
 
 // The search engine and its index load when the reader opens the search, not with the page.
+// Fumadocs mounts the dialog with every page, so it is held back until the first opening.
 const SearchDialog = dynamic(() => import('./search'), { ssr: false });
+function LazySearchDialog(props: ComponentProps<typeof SearchDialog>) {
+  const [used, setUsed] = useState(props.open);
+  if (props.open && !used) setUsed(true);
+  return used ? <SearchDialog {...props} /> : null;
+}
 
 // Fumadocs' own interface strings, in Portuguese.
 const PT: Record<string, string> = {
@@ -29,7 +35,6 @@ const PT: Record<string, string> = {
   'Last updated on(page footer)': 'Atualizado em',
   'Edit on GitHub(edit page)': 'Editar no GitHub',
   'Choose a language(language switcher)': 'Idioma',
-  'Choose a language(language switcher)(aria-label)': 'Escolher idioma',
   'Toggle Theme(theme switcher)(aria-label)': 'Alternar tema',
   'Light(theme switcher)(aria-label)': 'Claro',
   'Dark(theme switcher)(aria-label)': 'Escuro',
@@ -37,19 +42,21 @@ const PT: Record<string, string> = {
   'Copy Text(code block)(aria-label)': 'Copiar código',
   'Copied Text(code block)(aria-label)': 'Copiado',
   'Copy Anchor Link(heading anchor)(aria-label)': 'Copiar link',
+  'Copied Anchor Link(heading anchor)(aria-label)': 'Link copiado',
   'Open Search(search trigger)(aria-label)': 'Abrir busca',
   'Close Search(search dialog)(aria-label)': 'Fechar busca',
   'Open Sidebar(sidebar)(aria-label)': 'Abrir menu',
   'Close Sidebar(sidebar)(aria-label)': 'Fechar menu',
   'Collapse Sidebar(sidebar)(aria-label)': 'Recolher menu',
-  'Toggle Menu(mobile menu)(aria-label)': 'Menu',
+  'Toggle Menu(home layout header)(aria-label)': 'Menu',
+  'Skip to Content(skip link)': 'Pular para o conteúdo',
   'Parameters(type table)': 'Parâmetros',
   'Returns(type table)': 'Retorno',
   'Type(type table)': 'Tipo',
   'Prop(type table)': 'Nome',
   'Default(type table)': 'Padrão',
-  'Page Not Found(404 page)': 'Página não encontrada',
-  'Back to Home(404 page)': 'Voltar ao início',
+  'Page Not Found(404 not found page)': 'Página não encontrada',
+  'Back to Home(404 not found page)': 'Voltar ao início',
   'Table of Contents(inline table of contents)': 'Sumário',
 };
 
@@ -65,7 +72,7 @@ export function Provider({ locale, children }: { locale: Locale; children: React
   return (
     <FrameworkProvider usePathname={usePathname} useRouter={useRouter} useParams={useParams} Link={Link}>
       <RootProvider
-        search={{ SearchDialog, preload: false }}
+        search={{ SearchDialog: LazySearchDialog }}
         i18n={{
           locale,
           locales: (Object.keys(LOCALE_NAMES) as Locale[]).map((l) => ({ locale: l, name: LOCALE_NAMES[l] })),
@@ -80,7 +87,6 @@ export function Provider({ locale, children }: { locale: Locale; children: React
       >
         <A11yFixes
           code={locale === 'en' ? 'Code' : 'Código'}
-          toc={locale === 'en' ? 'On this page' : 'Nesta página'}
           scroll={locale === 'en' ? 'Scrollable content' : 'Conteúdo com rolagem'}
         />
         <BreakdownHost>{children}</BreakdownHost>
