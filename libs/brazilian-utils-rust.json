@@ -36,6 +36,10 @@
     "voter_id.calculate_vd*",
     "*remove*symbols*"
   ],
+  "knownFailures": {
+    "date.isHoliday#[]": "without a date, Rust checks today (`chrono::Local::now()`, as its docs say), and the contract says false. So it fails on a holiday and passes by chance on any other day. Remove this entry when the library returns false.",
+    "date.isHoliday#null-options": "without a date, Rust checks today (`chrono::Local::now()`, as its docs say), and the contract says false. So it fails on a holiday and passes by chance on any other day. Remove this entry when the library returns false."
+  },
   "site": {
     "label": "Rust",
     "order": 5,
